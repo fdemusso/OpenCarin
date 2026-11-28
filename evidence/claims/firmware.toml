@@ -144,11 +144,11 @@ needs = []
 
 [[claim]]
 id = "FW-0007"
-statement = "RR rpmod sub_01fd80 stores 1 at edge +0x1D when S4 +0x10 bit 7 is set (the UAG bit), and stores 0 at edge +0x20."
+statement = "RR rpmod sub_01fd80 stores 1 at edge +0x1D when S4 +0x10 bit 7 is set (the UAG bit), and, on the path where edge +0x1C != 0, stores 0 at edge +0x20 (0x130dac); on the other path it stores S4 +0x1D bits 4-6 there (FW-0048)."
 status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#2-the-segment-unpacker-sub_01fd80-and-variant-sub_04e02c"]
 source = "own"
-notes = "Instruction-level (0x130db0..0x130dd0 and sb zero at 0x130dac). The doc table also says layout 1 never fills +0x20 from +0x1D bits 4-6 in this builder; consistent with the sb zero. Role of the bit: FW-0030 (partial)."
+notes = "Instruction-level (0x130db0..0x130dd0 and sb zero at 0x130dac). CORRECTED 2026-11-28 (Ghidra pass): the earlier note here, that layout 1 never fills +0x20 from +0x1D bits 4-6 and that this is 'consistent with the sb zero', was wrong: the sb zero at 0x130dac is the path where edge +0x1C != 0; with edge +0x1C == 0 the code at 0x130d3c..0x130d60 stores (u16 at S4 + descriptor[0x30] + 2 & 0x70) >> 4 at edge +0x20 (FW-0048). Role of the bit: FW-0030 (partial)."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -236,7 +236,7 @@ statement = "The buffer read at db_bh_read 0xa1cf8 is the superblock, so superbl
 status = "partial"
 docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2", "docs/fw/04-rr-rpmod-edge-record.md#1-setup"]
 source = "issue #6"
-notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0. Ghidra 12.1.3 (MIPS:BE:32:default, base 0, raw bytes, program not auto-analysed) re-read 0xa1cf8 on 2026-11-28: lh t1,0x22(s1); sh t1,0x16(t0); lh t1,0x1a(s1); sh t1,0x14(t0) in the delay slot of the jalr at 0xa1d20. Still open: what s1 is (the caller chain was not traced, no function analysis run)."
+notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0. Ghidra 12.1.3 (MIPS:BE:32:default, base 0, raw bytes, program not auto-analysed) re-read 0xa1cf8 on 2026-11-28: lh t1,0x22(s1); sh t1,0x16(t0); lh t1,0x1a(s1); sh t1,0x14(t0) in the delay slot of the jalr at 0xa1d20. Still open: what s1 is (the caller chain was not traced, no function analysis run). Item 1 of the Ghidra queue done on 2026-11-28 in a work copy (rr_bsw2_work, function created at 0xa1104 and decompiled): $s1 is the buffer the function allocates and fills with the first ((u16 at +2 of the first 8 bytes) & 0x7f) * 2048 bytes read from offset 0 of the DB device, so the data flow does support 'superblock' (FW-0039, verified; the identity as 'the superblock' is still interpretation, the disc side is FW-0038); the only caller chain is the db_bh_read command dispatcher, command 8 (FW-0040). Still open here: that +0x22 is a 'sub-revision selecting 14/16 bit' rests on FW-0010's comparison with 9, whose input was not traced."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -378,7 +378,7 @@ statement = "No RR rpmod code reads the S4 speed category (+0x0A bits 0-4): the 
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09", "docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
 source = "own"
-notes = "FW-0017 gives the first half of the doc's argument (only two & 0x1F). The word sweep of rpmod also finds 9 non-stack 'lbu rX, 0xa(base)' loads (0x12cea0, 0x130cf4, 0x130d84, 0x15ada0, 0x15d874, 0x15f064, 0x15f0f4, 0x1665e0, 0x176470); two are the built-up tests of sub_01fd80, the other seven are not accounted for in this audit (doc 19.3 'two accessor families that read +0x0A but are not S4, inconclusive on role'). A register-role analysis in Ghidra is needed to turn the negative into a proof. Ghidra 12.1.3 pass on 2026-11-28 (raw MIPS bytes, no function analysis, so register roles are read from the code around each site, not proven): 0x15ada0 and 0x15f064 test only bit 7 of the byte (andi 0x80, srl 4; the DB-REL < 0x15 branch reads a halfword at +2 of base + layout-table[0x30] instead) and feed edge +0x1b, so they do not read the speed bits 0-4; 0x12cea0 is a field-by-field copy of one struct into another (lbu +0xa then lw +0xc..+0x1c), not a use of the value; 0x15d874 reads a byte of a GP-global structure and compares it with zero; 0x1665e0 is a generic accessor returning byte +0xa of array element [idx] (callers not traced); 0x176470 loads byte +0xa of a record in a per-block u16 offset list inside an unpacking loop (record type not identified). So 5 of the 7 unexplained sites are accounted for and 2 (0x1665e0, 0x176470) stay open; the claim remains partial."
+notes = "FW-0017 gives the first half of the doc's argument (only two & 0x1F). The word sweep of rpmod also finds 9 non-stack 'lbu rX, 0xa(base)' loads (0x12cea0, 0x130cf4, 0x130d84, 0x15ada0, 0x15d874, 0x15f064, 0x15f0f4, 0x1665e0, 0x176470); two are the built-up tests of sub_01fd80, the other seven are not accounted for in this audit (doc 19.3 'two accessor families that read +0x0A but are not S4, inconclusive on role'). A register-role analysis in Ghidra is needed to turn the negative into a proof. Ghidra 12.1.3 pass on 2026-11-28 (raw MIPS bytes, no function analysis, so register roles are read from the code around each site, not proven): 0x15ada0 and 0x15f064 test only bit 7 of the byte (andi 0x80, srl 4; the DB-REL < 0x15 branch reads a halfword at +2 of base + layout-table[0x30] instead) and feed edge +0x1b, so they do not read the speed bits 0-4; 0x12cea0 is a field-by-field copy of one struct into another (lbu +0xa then lw +0xc..+0x1c), not a use of the value; 0x15d874 reads a byte of a GP-global structure and compares it with zero; 0x1665e0 is a generic accessor returning byte +0xa of array element [idx] (callers not traced); 0x176470 loads byte +0xa of a record in a per-block u16 offset list inside an unpacking loop (record type not identified). So 5 of the 7 unexplained sites are accounted for and 2 (0x1665e0, 0x176470) stay open; the claim remains partial. Ghidra pass 2 (same day, work copy): both open sites are now read. 0x1665e0 is the accessor at 0x1665a0 whose only six callers compare the byte for equality with 0x5f, 0x3f, 0x2f, 0x0f, 0x1f, 0x4f (FW-0046); 0x176470 loads a key that is only compared with the previous record's value and copied (FW-0047). So all nine +0x0A loads are accounted for and none masks 0x1F or compares by magnitude. The claim stays partial because the record type behind those two sites is not identified (it is not shown that they are not S4 records) and a speed read through a register-held offset or a different shift pair was not swept."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -390,7 +390,7 @@ statement = "The numeric route cost function of the RoadRunner route planner has
 status = "unknown"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#206-what-this-means-for-the-roadmap", "docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
 source = "own"
-notes = "Roadmap item 6. In memory notes: 'numeric cost still unfound'."
+notes = "Roadmap item 6. In memory notes: 'numeric cost still unfound'. Ghidra pass 2026-11-28: STILL NOT FOUND as a search cost, but the picture changed. (1) The 'no mult / div' negative of fw/04 sections 19-20 held for sub_04e56c / sub_04757c / sub_0476f4 / sub_047830 / sub_047990 (word sweep: zero), but it also missed instructions: rpmod uses a three-operand R-type multiply (rd != 0, e.g. words 0x01094818, 0x02028818) that capstone and Ghidra render as invalid, so mult sweeps by mnemonic undercount; a word sweep of the code range finds 133 functions with mult / div words. (2) A length-proportional numeric term exists: FW-0049 (route-option penalty: count of avoid-style criteria hit * scaled (length * K / 1000 - length)), K from FW-0050; its two callers are in the 350-entry route-store ring (48-byte entries at gp-0x5940, index modulo 0x15e, cumulative total at entry +0x10, running-total propagation loop at 0x11b3fc..0x11b42c), so it prices the chain the planner already chose; whether the search itself uses the same term is not shown. (3) The 'search routine' at file 0x13aa90 (module offset 0x29da0) is NOT a search: it is a map-matching / position-on-route routine with floating-point rounding (x * 100 / distance, +-0.5), initial best 0x7fffffff, helper pointers gp-0x7cc0 (distance) and gp-0x7f40 (percent). (4) The functions with the largest mult / div counts (0x1751ec, 0x17482c, 0x14dc1c, 0x14c9b8, 0x11d8c4, 0x123eb0, 0x127xxx cluster) were not read; 0x14dc1c uses 36000 (0x8ca0) and looks like heading arithmetic. Next step: find the callers of the ring-entry builder 0x11aeec / 0x11babc upwards (0x11abc8 calls 0x11aeec at 0x11acdc) and look for the open-list structure between them."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -402,7 +402,7 @@ statement = "RR rpmod sub_04e56c follows the S4 +0x06 / +0x08 next-segment links
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#20-the-third-caller-cluster-sub_04e56c-is-a-traversaltile-crossing-primitive-and-it-gates-turns-2026-10-09-follow-up-to-19"]
 source = "own"
-notes = "Hand-read from a generated listing (build/rr_rpmod.asm), the doc's own words 'read in full'. Only the +0x15 helper (FW-0012) was re-checked. Ghidra queue: sub_04e56c (file 0x15f25c), its callers sub_04757c (file 0x15826c) and sub_047990 (file 0x158680). Cross-check against S10 / +0x15 values on real tiles was never done."
+notes = "Hand-read from a generated listing (build/rr_rpmod.asm), the doc's own words 'read in full'. Only the +0x15 helper (FW-0012) was re-checked. Ghidra queue: sub_04e56c (file 0x15f25c), its callers sub_04757c (file 0x15826c) and sub_047990 (file 0x158680). Cross-check against S10 / +0x15 values on real tiles was never done. Ghidra pass 2026-11-28 (work copy rr_bsw2_work): sub_04e56c, sub_04757c, sub_0476f4 and sub_047990 re-read on the real bytes and now verified separately as FW-0041, FW-0042, FW-0043, FW-0044 (plus FW-0045 partial for sub_047830). The traversal / tile-crossing description and the nine call sites hold; the 'mirror-image pair that both gate by junction + one-way + S10' does NOT: sub_04757c has no S10 lookup, sub_0476f4 does, and the one-way helpers are used by sub_04757c directly and by sub_0476f4 only through sub_047830. This claim stays partial because 'turn feasibility gate' is a reading of what the accept / skip rules mean for the planner, not something the code states (neither function accumulates a cost; no mult / div in any of them)."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -467,15 +467,25 @@ needs = []
 
 [[claim]]
 id = "FW-0025"
-statement = "RR sub_01fd80 sets edge +0x1B ('open to cars') to 0 when the road class is 6, or when the junction type is 3 or 4 and the high nibble is not 4, and to 1 otherwise (the CC-93 can_traverse rule)."
-status = "partial"
+statement = "RR sub_01fd80 sets edge +0x1B ('open to cars') to 0 when edge +0x17 (S4 +0x10 & 0xF, the road class) is 6, or when edge +0x14 (S4 +0x11 & 0xF, the junction type) is 3 or 4 and edge +0x18 (S4 +0x11 high nibble) is not 4, and to 1 otherwise; this is the only store to +0x1B in the function (0x130c48)."
+status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#2-the-segment-unpacker-sub_01fd80-and-variant-sub_04e02c", "docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Hand-read from the listing; the branch sequence between 0x130b30 and 0x130c60 was not followed here. Ghidra queue: sub_01fd80 0x130b98..0x130c60. Also the CC-93 can_traverse (rpmod+$4360) is CC-93 only."
+notes = "Re-read on the real bytes in Ghidra on 2026-11-28 (0x130bfc..0x130c48, branch-likely delay slots followed one by one): class 6 -> beql with move t0,zero in the delay slot; junction 3 or 4 -> the high nibble must be 4 (the delay slot addiu t0,1 at 0x130c38 is overwritten by move t0,zero at 0x130c44 when the compare fails); every other case -> 1. The statement matches the doc. Narrowed to RR: that the CC-93 can_traverse (rpmod+$4360) applies the same rule is NOT checked, so the CC-93 half of the old statement was dropped. The 'open to cars' name is the doc's; the other lines of 0x130b30..0x130b94 only decode the two node pointers (descriptor +0x28 / +0x40 and the call through gp-0x7ce4), they do not touch +0x1B. Neighbouring stores: +0x28 / +0x29 (node +6 & 7 == 1, dead end) at 0x130bb8 / 0x130bcc and +0x3C / +0x3D (3 - (node +6 >> 6), level) at 0x130be4 / 0x130bf8, which are also FW-0028 reads."
 [claim.scope]
 discs = []
 db_rel = [34]
-units = ["roadrunner", "cc93"]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x130bfc..0x130c48"
+what = "lbu 0x17 == 6 -> 0; lbu 0x14 in {3,4} and lbu 0x18 != 4 -> 0; else 1; sb 0x1b"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '130bfc: lbu $t0, 0x17($s0)' '130c00: addiu $t1, $zero, 6' '130c04: beql $t0, $t1, 0x130c48' '130c08: move $t0, $zero' '130c0c: lbu $t0, 0x14($s0)' '130c10: addiu $t1, $zero, 3' '130c14: beql $t0, $t1, 0x130c30' '130c18: lbu $t0, 0x18($s0)' '130c1c: lbu $t0, 0x14($s0)' '130c20: addiu $t1, $zero, 4' '130c24: bne $t0, $t1, 0x130c38' '130c2c: lbu $t0, 0x18($s0)' '130c30: addiu $t1, $zero, 4' '130c34: bne $t0, $t1, 0x130c44' '130c38: addiu $t0, $zero, 1' '130c3c: b 0x130c48' '130c44: move $t0, $zero' '130c48: sb $t0, 0x1b($s0)' '130bb8: sb $t0, 0x28($s0)' '130bcc: sb $t0, 0x29($s0)' '130be4: sb $t0, 0x3c($s0)' '130bf8: sb $t0, 0x3d($s0)'"
+needs = []
 
 [[claim]]
 id = "FW-0026"
@@ -495,7 +505,7 @@ statement = "S4 +0x1D bits 4-6 are read as a 3-bit number by dbq sub_00fc28 (des
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01", "docs/fw/04-rr-rpmod-edge-record.md#6-dbq-builds-a-52-byte-segment-descriptor-2026-10-01"]
 source = "own"
-notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from tools/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023)."
+notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from tools/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023). Ghidra pass 2026-11-28: the three readers are confirmed on the real bytes and chained in FW-0048 (dbq 0xc7dd0..0xc7ddc -> descriptor +0x29 -> gd_bjl item +0x5e -> gd_bjl sub_00a810 0x1ddee4..; rpmod sub_04e02c edge +0x1E at 0x15f0c4); the planner side of that category is sub_047830 (FW-0045, a boolean, not a cost). New finding: rpmod's first layout also carries it, at edge +0x20 (sub_01fd80 0x130d54), and several planner functions test edge +0x20 for non-zero behind a global option byte (gp+0x6630), see FW-0049. Stays partial: the value meaning is unknown and 'one place adds a cost' (layout 2) was not located."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -507,7 +517,7 @@ statement = "Node record +6 flags have readers in the RR code: & 7 == 1 dead end
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#12-node-6-flags-in-the-firmware-2026-10-01"]
 source = "own"
-notes = "Hand-read. The dead-end and level reads are visible in sub_01fd80 (0x130ba4 andi 7, 0x130bd4 andi 0xc0 on lbu 6($s3)) and could be asserted with fw_ins; not done. 'Nobody reads bit 3' is a negative claim. Data: ROAD-0007 verifies bit 13 on S5 / S6."
+notes = "Hand-read. The dead-end and level reads are visible in sub_01fd80 (0x130ba4 andi 7, 0x130bd4 andi 0xc0 on lbu 6($s3)) and could be asserted with fw_ins; not done. 'Nobody reads bit 3' is a negative claim. Data: ROAD-0007 verifies bit 13 on S5 / S6. Ghidra pass 2026-11-28: the sub_01fd80 reads are confirmed on the real bytes (0x130b98 lbu 6(s3), 0x130ba4 andi 7, == 1 stored at edge +0x28; same for s4 at +0x29; 0x130bd4 andi 0xc0 / srl 6 / 3 - x stored at +0x3C / +0x3D); the store instructions are asserted in the FW-0025 check. The other readers (sub_04e02c, dbq, gd_bjl) and the 'bit 3 is read by nobody' negative are still not re-read."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -637,3 +647,275 @@ kind = "check"
 cmd = "uv run --with pytest python evidence/checks/sb_subrel.py dataset/NAV_DB_21708.ISO 34 0x60"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
+
+# ---- Ghidra pass 2026-11-28 (program rr_bsw2_work, a copy of the RR bsw2 module; see evidence/FINDINGS-ghidra.md) ----
+
+[[claim]]
+id = "FW-0039"
+statement = "The function at db_bh_read file 0xa1104 (module offset 0x17cc, the one containing 0xa1cf8) first reads 8 bytes from offset 0 into a stack buffer, takes (u16 at +2 & 0x7f) << 11 as the size, reads that many bytes from offset 0 into a freshly allocated buffer ($s1), then copies $s1 +0x22 to global +0x16 and $s1 +0x1A to global +0x14 (global = *(gp-0x7f34)), and afterwards re-reads global +0x14 through the accessor at 0xa4ab0: below 0x1F it copies $s1 +0x0C / +0x10 / +0x12 to global +0x0C / +0x10 / +0x12, otherwise $s1 +0x44 / +0x48 / +0x4A."
+status = "verified"
+docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
+source = "own"
+notes = "Instruction-level on the real binary. The call targets are resolved as imm + 0x7FF0 + module base 0x9f938 (the read call at 0xa1c5c / 0xa1ca4 goes to 0xa0640, the allocation at 0xa1c88 to 0xab920); the roles 'read' and 'alloc' of those callees are interpretation (the decompile shows the same two calls with the 0x800 first-sector read earlier in the function). The data side is FW-0038 / the codec area: +0x1A = DB-REL, +0x22 as in FW-0038. New fact not in the docs: DB-REL >= 0x1F (31) takes three fields from superblock +0x44 / +0x48 / +0x4A instead of +0x0C / +0x10 / +0x12; what they are is open."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0xa1c44..0xa1d94, 0xa4ab0..0xa4ac0"
+what = "li 8; lhu 0x332(sp); andi 0x7f; sll 11; move s1,v0 (alloc result); lh 0x22(s1) -> g+0x16; lh 0x1a(s1) -> g+0x14; slti v0,0x1f; two field triples"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 'a1c44: addiu $t0, $zero, 8' 'a1c60: addiu $a1, $sp, 0x330' 'a1c70: lhu $t0, 0x332($sp)' 'a1c78: andi $t0, $t0, 0x7f' 'a1c80: sll $a0, $t0, 0xb' 'a1c98: move $s1, $v0' 'a1ca8: move $a1, $s1' 'a1cf8: lh $t1, 0x22($s1)' 'a1d00: sh $t1, 0x16($t0)' 'a1d0c: lh $t1, 0x1a($s1)' 'a1d24: sh $t1, 0x14($t0)' 'a1d28: slti $t0, $v0, 0x1f' 'a1d2c: bnez $t0, 0xa1d64' 'a1d38: lw $t1, 0x44($s1)' 'a1d4c: lh $t1, 0x48($s1)' 'a1d50: lh $t2, 0x4a($s1)' 'a1d6c: lw $t1, 0xc($s1)' 'a1d80: lh $t1, 0x10($s1)' 'a1d84: lh $t2, 0x12($s1)' 'a1db4: move $a0, $s1' 'a4ab8: lw $t0, -0x7f34($t0)' 'a4ac0: lhu $v0, 0x14($t0)'"
+needs = []
+
+[[claim]]
+id = "FW-0040"
+statement = "The function at db_bh_read file 0xa1104 has exactly one direct caller, the wrapper at 0xa008c (call at 0xa00ac), and that wrapper is reached only from the module's command dispatcher at 0x9fe54 (call at 0xa000c, shared tail), command value 8: the dispatcher loads a command from 0x10($sp), subtracts 1, bound-checks with sltiu 0x10 and jumps through the 16-word table at 0x9ff6c, whose entry 7 (0x88) lands at 0x9ffe0 and loads the wrapper's offset."
+status = "verified"
+docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
+source = "own"
+notes = "Instruction-level. Callers of 0xa1104 / 0xa008c were found by scanning the whole module for the call idiom 'lui at; addiu at,L; addu at,at,fp; jalr at' (including the variant where addiu sits in the delay slot of a branch to a shared 'addu; jalr' tail) and by searching all module words and addiu immediates for other uses of the two offsets: none. Who sends command 8 (another module through the OS-9 message path) is not traced; it is not in this module. The 'command' reading of 0x10($sp) is interpretation from the compare / table shape."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x9ff3c..0x9ff5c, 0x9ff6c, 0x9ffe0..0x9ffec, 0xa000c, 0xa009c..0xa00ac"
+what = "cmd-1; sltiu 0x10; table word 0x88 -> 0x9ffe0; addiu at,-0x789c (+0x7ff0 = 0x754 -> 0xa008c); wrapper addiu at,-0x6824 (+0x7ff0 = 0x17cc -> 0xa1104)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '9ff3c: lw $t0, 0x10($sp)' '9ff40: addiu $t0, $t0, -1' '9ff44: sltiu $ra, $t0, 0x10' '9ff50: bal 0x9ff58' '9ff58: addu $t0, $ra, $t0' '9ff5c: lw $t0, 0x14($t0)' '9ff6c: u32 0x54 0x64 0xe0 0xe0 0xe0 0xe0 0xe0 0x88 0x98 0xe0 0x74 0xe0 0xe0 0xe0 0xe0 0xc4' '9ffe0: lw $a0, 0x14($sp)' '9ffe8: b 0xa0008' '9ffec: addiu $at, $at, -0x789c' 'a0008: addu $at, $at, $fp' 'a000c: jalr $at' 'a008c: sw $ra, ($sp)' 'a009c: addiu $at, $at, -0x6824' 'a00ac: jalr $at'"
+needs = []
+
+[[claim]]
+id = "FW-0041"
+statement = "RR rpmod sub_04e56c (file 0x15f25c) takes (a0 = mode, a1 = target triple, a2 = walker record, a3 = out byte); it picks the start or end link of the S4 record at base + rec+0x08 (u16 at +6 or +8, chosen by mode and by the direction byte rec+0x0C), and when that link is 0 it crosses to the next block by loading a u32 at (base + node offset + u16 at descriptor+0x3E) with descriptor = *(gp-0x6064), taking the next S4 link from u16 at +4 of the new node; it stops with *a3 = 0 when rec +0x08 / +0x04 / +0x00 equal the target's, otherwise it recomputes the direction byte from the S4 record's u16 at +0 or +2, calls sub_04e02c (offset 0x4e02c) and sets *a3 = 1. It has exactly nine call sites in five functions: 0x13c4dc and 0x13c750 (sub_02b548), 0x150c90 (sub_03f608), 0x15829c and 0x158390 (sub_04757c), 0x158418 and 0x1584dc (sub_0476f4), 0x158b18 and 0x158c20 (sub_047df4)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#20-the-third-caller-cluster-sub_04e56c-is-a-traversaltile-crossing-primitive-and-it-gates-turns-2026-10-09-follow-up-to-19"]
+source = "own"
+notes = "Instruction-level, read in Ghidra (decompile of a work copy) and asserted by capstone. Matches doc 20.1 and 20.2 (nine sites, five callers). Differences from the doc text: the stop test compares the three words in the order u16 +8, s16 +4, u32 +0; the direction byte is recomputed by comparing the node offset we came from with the S4 record's u16 at +0 (mode 1) or +2 (mode 0). The call at 0x15f2fc goes to 0x4ffb0 (sub_04ffb0, resolved by the 0x7ff0 bias), the unpack call at 0x15f490 to 0x4e02c. That the u32 at descriptor+0x3E is the S6 twin reference is interpretation (the code only shows a block-id word read at node + descriptor[0x3E]). An immediate search for 'addiu at,at,0x657c' with the preceding lui 4 over the whole rpmod finds these nine and no other."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x15f25c..0x15f4a0; call sites 0x13c4dc 0x13c750 0x150c90 0x15829c 0x158390 0x158418 0x1584dc 0x158b18 0x158c20"
+what = "link select lhu 6/8 by rec+0xc; descriptor+0x3e block id; identity compare; direction recompute; call 0x4e02c"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '15f2ec: lui $at, 4' '15f2f0: addiu $at, $at, 0x7fc0' '15f320: lbu $t1, 0xc($s2)' '15f328: lhu $t1, 6($t0)' '15f330: lhu $t1, 8($t0)' '15f340: sh $t1, 8($s2)' '15f34c: lhu $t1, 8($t0)' '15f354: lhu $t1, 6($t0)' '15f360: sh $t1, 8($s2)' '15f38c: lw $t0, -0x6064($t0)' '15f390: lhu $t0, 0x3e($t0)' '15f394: addu $t0, $s4, $t0' '15f398: lw $t0, ($t0)' '15f3a8: sw $t0, ($s2)' '15f3d4: lhu $s5, 4($t0)' '15f3e0: lhu $t0, 4($t0)' '15f3e4: sh $t0, 8($s2)' '15f414: lhu $t0, 8($s2)' '15f418: lhu $t1, 8($s1)' '15f424: lh $t0, 4($s2)' '15f428: lh $t1, 4($s1)' '15f434: lw $t0, ($s2)' '15f438: lw $t1, ($s1)' '15f43c: beql $t0, $t1, 0x15f4a0' '15f440: sb $zero, ($s3)' '15f454: lhu $t0, ($a2)' '15f468: lhu $t0, 2($a2)' '15f478: sb $t0, 0xc($s2)' '15f488: addiu $at, $at, 0x603c' '15f49c: sb $t0, ($s3)' '13c4dc: addiu $at, $at, 0x657c' '13c750: addiu $at, $at, 0x657c' '150c90: addiu $at, $at, 0x657c' '15829c: addiu $at, $at, 0x657c' '158390: addiu $at, $at, 0x657c' '158418: addiu $at, $at, 0x657c' '1584dc: addiu $at, $at, 0x657c' '158b18: addiu $at, $at, 0x657c' '158c20: addiu $at, $at, 0x657c'"
+needs = []
+
+[[claim]]
+id = "FW-0042"
+statement = "RR rpmod sub_04757c (file 0x15826c, a0 = A, a1 = B, a2 = out word) repeatedly calls sub_04e56c(1, A, B, &flag) until flag == 0 or a step is accepted; a step is skipped when B's junction type (+0x14) is 3 or 4 and B +0x19 == 1; otherwise it is tested when (A +0x1A == 5 or B +0x1A != 5) and B +0x18 <= the byte at gp-0x7440, and accepted when sub_04e914(B) != 0 or sub_04e9ac(B) != 0 (the one-way decode of FW-0012 or the closed predicate of FW-0013); it writes *a2 = 1 when a step was accepted, otherwise 2. It does not call sub_047990."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level (decompile of a work copy plus capstone). Disagrees with doc 20.3, which says both sub_04757c and sub_0476f4 call sub_047990 and gate on junction compatibility + one-way + S10: sub_04757c has the junction test, a class threshold (B +0x18 against a global byte, not in the doc) and the one-way / closed pair, but NO S10 lookup. Polarity: a step is accepted when the edge is allowed in this direction (sub_04e914 != 0, FW-0012: two-way, or one-way in the matching direction) or closed (sub_04e9ac != 0); only a one-way edge against the walk direction is not accepted. What 'accepted' means for the planner is not determined here; the doc's name 'feasibility gate' is an interpretation. Callers of sub_04757c: sub_02db24 (0x13eb90), sub_031d70 (0x143214), sub_039780 (0x14a878), found by immediate search."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x15829c..0x1583e0"
+what = "call 0x4e56c with a0 = 1; lbu 0x14 vs 3/4; lbu 0x19 vs 1; lbu 0x1a vs 5; lbu 0x18 vs gp-0x7440; calls 0x4e914 and 0x4e9ac; s2 = 1; sw 1 or 2"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '15829c: addiu $at, $at, 0x657c' '1582b0: addiu $a0, $zero, 1' '1582c8: lbu $t0, 0x14($s1)' '1582d0: beql $t0, $t1, 0x1582ec' '1582dc: addiu $t1, $zero, 4' '1582e8: lbu $t0, 0x19($s1)' '1582f0: beq $t0, $t1, 0x158384' '1582f8: lbu $t0, 0x1a($s0)' '158300: beq $t0, $t1, 0x15831c' '158308: lbu $t0, 0x1a($s1)' '158310: bne $t0, $t1, 0x15831c' '158318: b 0x158384' '158324: lbu $t1, 0x18($s1)' '158328: lbu $t0, -0x7440($t0)' '15832c: sltu $t0, $t0, $t1' '158344: addiu $at, $at, 0x6924' '158354: bnez $v0, 0x158380' '158360: addiu $at, $at, 0x69bc' '158370: bnel $v0, $zero, 0x158384' '158374: addiu $s2, $zero, 1' '158380: addiu $s2, $zero, 1' '1583d8: addiu $t0, $zero, 2' '1583d4: sw $t0, ($s3)' '1583e0: sw $t0, ($s3)'"
+needs = []
+
+[[claim]]
+id = "FW-0043"
+statement = "RR rpmod sub_0476f4 (file 0x1583e4, a0 = A, a1 = B, a2 = out word) sets *a2 = 2, then repeatedly calls sub_04e56c(1, A, B, &flag) until flag == 0 or a step is accepted; it skips a step when B's junction type (+0x14) is 3 or 4 with B +0x19 == 1, or when A +0x1A != 5 and B +0x1A == 5, or when sub_047830(0, A, B) != 0, or when sub_047990(B, A) != 0 (S10 list membership); otherwise it accepts the step and writes *a2 = 1."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level. This is the function that consumes the S10 list (via sub_047990) and the sub_047830 predicate (FW-0045); sub_04757c (FW-0042) is NOT its mirror image: the junction test is negated, the class threshold is absent, and the S10 lookup and category test live here. 'Accepted' means no skip rule fired (a legal-transition reading is the doc's interpretation). Its one caller found by immediate search is at 0x118e70 (module offset 0x79a8 area, outside the cluster the doc names)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x158418..0x1584f8"
+what = "sw 2; call 0x4e56c(1,A,B); lbu 0x14 vs 3/4; lbu 0x19 vs 1; lbu 0x1a vs 5; bal 0x158520; call 0x47990(B,A); s2 = 1; sw s2"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '158418: addiu $at, $at, 0x657c' '158424: sw $t0, ($s3)' '158428: addiu $a0, $zero, 1' '158448: lbu $t0, 0x14($s0)' '158450: beql $t0, $t1, 0x15846c' '15845c: addiu $t1, $zero, 4' '158468: lbu $t0, 0x19($s0)' '158470: beql $t0, $t1, 0x1584d8' '158478: lbu $t0, 0x1a($s1)' '158480: beq $t0, $t1, 0x158494' '158488: lbu $t0, 0x1a($s0)' '158490: beq $t0, $t1, 0x1584d4' '15849c: bal 0x158520' '1584a4: bnez $v0, 0x1584d4' '1584b0: addiu $at, $at, -0x660' '1584c0: bnel $v0, $zero, 0x1584d8' '1584c8: addiu $s2, $zero, 1' '1584d0: sw $s2, ($s3)' '1584dc: addiu $at, $at, 0x657c'"
+needs = []
+
+[[claim]]
+id = "FW-0044"
+statement = "RR rpmod sub_047990 (file 0x158680, a0 = edge, a1 = target triple) returns 1 when any entry of the list at edge +0x50 + k*0x60 (k = (edge +0x0C != 1)), count at edge +0x48 + 4*k, 12-byte entries, has u16 +8, s16 +4 and u32 +0 equal to the target's; otherwise 0. Its callers are sub_031d70 (0x143114), sub_0357d4 (0x146970), sub_03f608 (0x150a28) and sub_0476f4 (0x1584b0)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level; the Ghidra decompile of the work copy shows exactly this loop. It confirms the doc's description of the reader (counts at +0x48 / +0x4C, lists at +0x50 / +0xB0, at most 8 x 12 bytes: 0x60 per list). Caller list found by immediate search (lui 4, addiu -0x660), not by a call-graph run. The loop has no early exit. What the three words identify (a target node address) and that the list is the S10 turn-restriction list are the doc's reading; this function only shows the list walk."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x158680..0x158714; call sites 0x143114 0x146970 0x150a28 0x1584b0"
+what = "lbu 0xc vs 1; list base a0+0x50 + k*0x60; counts a0+0x48; lhu/lh/lw compare against a1; v0 = 1 on hit"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '158680: lbu $t0, 0xc($a0)' '15868c: beql $t0, $t1, 0x158698' '158698: addiu $t1, $a0, 0x48' '1586ac: addiu $t2, $a0, 0x50' '1586b0: sll $t4, $t4, 5' '1586c8: lhu $t5, 8($t0)' '1586cc: lhu $t6, 8($a1)' '1586d8: lh $t5, 4($t0)' '1586dc: lh $t6, 4($a1)' '1586e8: lw $t0, ($t0)' '1586ec: lw $t5, ($a1)' '1586f4: addiu $v0, $zero, 1' '1586f8: addiu $t4, $t4, 0xc' '158700: lw $t0, ($t1)' '158704: slt $t0, $t3, $t0'"
+needs = []
+
+[[claim]]
+id = "FW-0045"
+statement = "RR rpmod sub_047830 (file 0x158520, a0 = mode, a1 = A, a2 = B) returns 1 when sub_04e914(B) == 0 and sub_04e9ac(B) == 0; when B +0x1C == 0 it also returns 1 if A +0x1C != 0 or if sub_04e914(A) != 0 and sub_04e9ac(B) != 0; when B +0x1C != 0 and B +0x1D == 0 it returns 1 for a category in B +0x1E: mode 1: 1 or 4, or 3 or 6 with A +0x18 < B +0x18; other modes: 2, 3, 5 or 6."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01"]
+source = "own"
+notes = "Read from the Ghidra decompile of the work copy and the instruction text around 0x158540..0x158660; not asserted instruction by instruction. It is the only reader of the layout-2 +0x1E category (FW-0027) found on the planner side in this pass: it returns a boolean, no cost arithmetic (no mult / div / mul between 0x15826c and 0x158ac8 or 0x15f25c and 0x15f604, checked by a word sweep). Whether B +0x1C / +0x1D / +0x1E of the layout-2 edge are the fields the doc names was not re-derived from sub_04e02c here. Callers: sub_0476f4 (bal 0x15849c) and two sites at 0x158a58 and 0x158be0."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+
+[[claim]]
+id = "FW-0046"
+statement = "The byte loaded at rpmod 0x1665e0 belongs to the accessor starting at 0x1665a0 (a0 = cursor object: s1 = a0[4] is an array block whose u16 at +6 is a count, the element offset comes from the call at 0x1665d4 to 0x166f10, which returns a0[0xC] or, if that is 0, the u32 at a0[4]); the accessor returns the byte +0xA of that element (0 when the count is not positive). Its only six callers (0x166138, 0x166190, 0x1661d8, 0x166220, 0x166268, 0x1662b0) are six one-compare wrappers, each comparing the returned byte for equality with one constant: 0x5f, 0x3f, 0x2f, 0x0f, 0x1f, 0x4f."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
+source = "own"
+notes = "Instruction-level; the callers were found by an immediate search for the call idiom (lui 5, addiu -0x2740) over the whole rpmod and checked by disassembly. The byte is therefore used for equality tests against values of the form 0xN0 | 0xF, never masked with 0x1F or compared by magnitude, so this site is not a read of the S4 speed category (+0x0A bits 0-4) as far as the code shows; that the record is not an S4 record is not proven (the enclosing function 0x1654b4 also calls a distance callback and divides by 100, which reads like a search with a radius, not the router; interpretation). Wrappers' results feed the larger function at 0x1654b4 (calls at 0x1655f8, 0x1656dc, 0x1656f0), not traced further."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x1665a0..0x1665e4, 0x166f10..0x166f1c, six wrappers 0x166124..0x1662c8"
+what = "lw s1,4(a0); lhu 6(s1); call 0x166f10; lbu 0xa(s1+v0); wrappers compare with 0x5f 0x3f 0x2f 0x0f 0x1f 0x4f"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '1665b8: lw $s1, 4($a0)' '1665bc: lhu $t0, 6($s1)' '1665dc: addu $t0, $s1, $v0' '1665e0: lbu $s0, 0xa($t0)' '1665e4: move $v0, $s0' '166f10: lw $v0, 0xc($a0)' '166f14: bnez $v0, 0x166f20' '166f18: lw $t0, 4($a0)' '166f1c: lw $v0, ($t0)' '166138: addiu $at, $at, -0x2740' '166150: addiu $t0, $zero, 0x5f' '166154: bne $v0, $t0, 0x1662d4' '166190: addiu $at, $at, -0x2740' '1661a8: addiu $t0, $zero, 0x3f' '1661d8: addiu $at, $at, -0x2740' '1661f0: addiu $t0, $zero, 0x2f' '166220: addiu $at, $at, -0x2740' '166238: addiu $t0, $zero, 0xf' '166268: addiu $at, $at, -0x2740' '166280: addiu $t0, $zero, 0x1f' '1662b0: addiu $at, $at, -0x2740' '1662c8: addiu $t0, $zero, 0x4f'"
+needs = []
+
+[[claim]]
+id = "FW-0047"
+statement = "The byte loaded at rpmod 0x176470 (function starting at 0x17639c, no direct caller found) is read from a record at s3 in a list whose stride is the descriptor halfword at +0xB4; it is held in $s6 and used only in an equality compare with the value stored at sp+0x0C from the previous record (0x1764f0 / 0x1764f4) and then stored there (0x176510); the same record's u16 at +4 is split into a 4-bit field (&0xF) and a 6-bit field (bits 4-9)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
+source = "own"
+notes = "Instruction-level: $s6 is written once (0x176470), read once for the compare (0x1764f4) and once for the store (0x176510), the rest of the function only saves and restores it (0x1763ac, 0x1765ac). So the byte is a change-detection key between consecutive records (the function emits a new 0x4c-byte item through the calls at 0x176518 and 0x176560 when the 4-bit field, the 6-bit field or this byte differs from the previous record), not an arithmetic input. It is not masked with 0x1F. The record type (which block's list starts at *(gp-0x6064)+0x28 + 4 in the block returned by the call at 0x176424) is NOT identified; DB-REL tests at 0x1763e4 (< 0x14, returns 0x1f3) and 0x176494 (< 0x15, selects the +0x08 field) show the record has a layout that changed in DB-REL 21. Interpretation only: a grouping pass over a name or index list."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x17646c..0x176510"
+what = "lhu 4(s3) split 4 / 6 bits; lbu 0xa(s3) -> s6; s6 only compared with sp+0xc and stored there"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '17646c: lhu $s5, 4($s3)' '176470: lbu $s6, 0xa($s3)' '176478: sll $s4, $s5, 0x1c' '176480: srl $s4, $s4, 0x1c' '176484: sll $s5, $s5, 0x16' '176490: srl $s5, $s5, 0x1a' '1764d8: lb $t0, 8($sp)' '1764f0: lhu $t0, 0xc($sp)' '1764f4: beql $s6, $t0, 0x17656c' '176510: sh $s6, 0xc($sp)' '1763ac: sw $s6, 0x68($sp)' '1765ac: lw $s6, 0x68($sp)'"
+needs = []
+
+[[claim]]
+id = "FW-0048"
+statement = "S4 +0x1D bits 4-6 are extracted as (u16 at S4 + descriptor[0x30] + 2) & 0x70 >> 4 in three RR places: rpmod sub_01fd80 stores it at edge +0x20 when edge +0x1C == 0 (0x130d50..0x130d60) and stores 0 there otherwise (0x130dac); rpmod sub_04e02c stores it at edge +0x1E when edge +0x1D == 0 (0x15f0b8..0x15f0d0) and 0 otherwise (0x15f11c); dbq sub_00fc28 stores it at descriptor +0x29 (sp+0x131 of the 52-byte descriptor at sp+0x108, 0xc7dd0..0xc7ddc), gd_bjl copies descriptor +0x29 to item +0x5e (0x1d5b8c / 0x1d5b90), and gd_bjl sub_00a810 reads item +0x5e at 0x1ddee4.. comparing it with 1, 3, 2, 3, 4, 6 and 5."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01", "docs/fw/04-rr-rpmod-edge-record.md#6-dbq-builds-a-52-byte-segment-descriptor-2026-10-01"]
+source = "own"
+notes = "Instruction-level on the real bytes (Ghidra pass 2026-11-28). The mapping 'u16 at +descriptor[0x30] + 2, mask 0x70' = S4 +0x1D bits 4-6 assumes descriptor[0x30] = 26 (fw/04 section 1: +0x30 = T[0x09] = 26, the S4 tail), which is a value read from the disc and not part of this check; with 26 the halfword is +0x1C / +0x1D and 0x70 selects bits 4-6 of +0x1D. That the base register in sub_00fc28 / gd_bjl is the dbq 52-byte descriptor is the doc's reading plus the length (+0x16, divided by 100 at 0x1d5b3c) and the 0xa / 0x10 / 0x1d byte copies around these sites. Correction to the registry: FW-0007's old note said layout 1 never fills edge +0x20 from +0x1D bits 4-6; it does, on the path where edge +0x1C == 0 (edge +0x1C comes from the byte at +3 of a 4-byte table entry indexed by the block's u16 at +4, 0x130c4c..0x130c68). Meaning of the three bits and the readers inside the planner: edge +0x20 (layout 1) is tested for non-zero by rpmod 0x11de4c, 0x1571ec / 0x1571f8 and 0x157cac behind a global flag byte (gp+0x6630), its bit 0 is repacked at 0x146334, and it is copied at 0x119610, 0x12ced0, 0x12d130; layout 2 edge +0x1E is the category read by sub_047830 (FW-0045)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x130ccc..0x130dac, 0x15f038..0x15f11c, 0xc7dc0..0xc7ddc, 0x1d5b8c, 0x1ddee4.."
+what = "lhu 2(S4 + desc[0x30]); andi 0x70; srl 4; sb to edge +0x20 / edge +0x1E / descriptor +0x29; copy +0x29 -> item +0x5e; item +0x5e compared with 1..6"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '130ccc: lbu $t0, 0x1c($s0)' '130cd0: bnez $t0, 0x130d64' '130d48: lhu $t0, 0x30($t0)' '130d4c: addu $t0, $s2, $t0' '130d50: lhu $t0, 2($t0)' '130d54: andi $t0, $t0, 0x70' '130d58: srl $t0, $t0, 4' '130d60: sb $t0, 0x20($s0)' '130dac: sb $zero, 0x20($s0)' '15f03c: lbu $t0, 0x1d($s0)' '15f040: bnez $t0, 0x15f0d4' '15f0b8: lhu $t0, 0x30($t0)' '15f0bc: addu $t0, $s1, $t0' '15f0c0: lhu $t0, 2($t0)' '15f0c4: andi $t0, $t0, 0x70' '15f0c8: srl $t0, $t0, 4' '15f0d0: sb $t0, 0x1e($s0)' '15f11c: sb $zero, 0x1e($s0)' 'c7dc0: lw $t0, -0x5ec4($t0)' 'c7dc4: addiu $t0, $t0, 0x30' 'c7dc8: lhu $t1, ($t0)' 'c7dcc: addu $t1, $s0, $t1' 'c7dd0: lhu $t1, 2($t1)' 'c7dd4: andi $t1, $t1, 0x70' 'c7dd8: srl $t1, $t1, 4' 'c7ddc: sb $t1, 0x131($sp)' '1d5b8c: lbu $t0, 0x29($s1)' '1d5b90: sb $t0, 0x5e($s6)' '1ddee4: lbu $t1, 0x5e($s5)' '1ddee8: addiu $t2, $zero, 1' '1ddf0c: addiu $t2, $zero, 3' '1ddf2c: addiu $t2, $zero, 2' '1ddf70: addiu $t2, $zero, 4' '1ddf80: addiu $t2, $zero, 6' '1ddf90: addiu $t2, $zero, 5'"
+needs = []
+
+[[claim]]
+id = "FW-0049"
+statement = "RR rpmod function 0x11ddc8 (a0 = edge in the first layout, a1 = flag) counts how many of five route-option criteria the edge hits: gp+0x6635 option with a1 != 0; gp+0x6631 option with edge +0x16 equal to 0x0E or 0x0F; gp+0x6630 option with edge +0x20 != 0; gp+0x6638 (halfword) == 3 with edge +0x18 < 4 and edge +0x16 < 4; gp+0x6632 option with edge +0x21 != 0. If the count is not zero it computes x = (edge +0x10 * gp[-0x7b64]) / 1000 - edge +0x10 and returns count * f(x, gp[-0x7b6c], 0x100), where f is the function pointer at gp[-0x7f40]; otherwise it returns 0."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09", "docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
+source = "own"
+notes = "Instruction-level. Two instructions are R-type multiplies with a non-zero rd field (words 0x01094818 at 0x11dec8, 0x02028818 at 0x11df00: mult rd,rs,rt, a three-operand form the stock MIPS32 decoders of capstone and Ghidra do not accept, they show '??' / bad data); the reading 'rd = low word of rs * rt' is the only one that makes the surrounding code coherent (x scaled by K, then count * result) and is an interpretation of the opcode, not a decoded fact. Edge +0x10 is the u32 length in metres (FW-0003, edge layout 1), +0x16 is the form of way, +0x18 the junction high nibble / class field of FW-0002, +0x20 the S4 +0x1D category (FW-0048); +0x21 comes from the packer, not re-derived here. Interpretation: this is a per-edge penalty for 'avoid' options (names of the gp bytes unknown), proportional to the edge length: with K = gp[-0x7b64] in permille (FW-0050) the extra is length * (K - 1000) / 1000, scaled by f and multiplied by the number of criteria hit. It is the first multiplicative numeric cost term found in the RR planner. Two callers: rpmod 0x11b2c8 (function 0x11aeec, stores the result at ring entry +0x18) and 0x11d49c (function 0x11babc, stores it in a local). It is NOT shown that the A* / Dijkstra edge cost uses this term; both callers belong to the 350-entry route-store ring (index modulo 0x15e, 48-byte entries at gp-0x5940, cumulative total at entry +0x10), see FW-0019."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x11ddc8..0x11df18"
+what = "five gp-option / edge-field tests; lw 0x10(edge); lw gp-0x7b64; word 0x01094818; div by 0x3e8; mflo; subu; callback gp-0x7f40(x, gp-0x7b6c, 0x100); word 0x02028818"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '11dde8: lbu $t1, 0x6635($t1)' '11ddfc: bnel $a1, $zero, 0x11de04' '11de0c: lbu $t1, 0x6631($t1)' '11de18: lbu $t1, 0x16($t0)' '11de1c: addiu $t2, $zero, 0xe' '11de2c: addiu $t2, $zero, 0xf' '11de40: lbu $t1, 0x6630($t1)' '11de4c: lbu $t1, 0x20($t0)' '11de60: lh $t1, 0x6638($t1)' '11de64: addiu $t2, $zero, 3' '11de70: lbu $t1, 0x18($t0)' '11de74: slti $t1, $t1, 4' '11de80: lbu $t1, 0x16($t0)' '11de84: slti $t1, $t1, 4' '11de98: lbu $t1, 0x6632($t1)' '11dea4: lbu $t1, 0x21($t0)' '11deb0: beql $s0, $zero, 0x11df08' '11dec0: lw $t0, 0x10($t0)' '11dec4: lw $t1, -0x7b64($t1)' '11dec8: u32 0x1094818' '11decc: addiu $t2, $zero, 0x3e8' '11ded0: div $zero, $t1, $t2' '11ded4: mflo $t1' '11ded8: subu $s1, $t1, $t0' '11dee4: lw $a1, -0x7b6c($t0)' '11def0: lw $t0, -0x7f40($t0)' '11def8: jalr $t0' '11defc: addiu $a2, $zero, 0x100' '11df00: u32 0x2028818' '11df04: move $v0, $s1'"
+needs = []
+
+[[claim]]
+id = "FW-0050"
+statement = "The rpmod function that ends at 0x11aee8 sets gp[-0x7b64] (the factor K read by FW-0049) to the word at gp-0x7b54 + 4 * (halfword at gp+0x6638) multiplied by gp[-0x6830] (the instruction at 0x11aeb4 is the three-operand multiply word 0x01284818, its result is stored in the delay slot at 0x11aed0), in a block that also clears gp[-0x7b58] and gp[-0x7b5c] and stores 0xFA at gp[-0x7b68]."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
+source = "own"
+notes = "Instruction-level reading with the same three-operand multiply caveat as FW-0049, so partial. The contents of the table at gp-0x7b54 and the value of gp[-0x6830] live in the module's initialised data (gp is a runtime base) and were not extracted, so the actual factors per criterion (gp+0x6638 = 3 is the special value tested in FW-0049) are unknown. The block belongs to the route-store set-up (it also resets the ring counters gp[-0x7b58] / gp[-0x7b5c] that FW-0049's callers use modulo 0x15e)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '11ae28: sw $zero, -0x7b58($t0)' '11ae38: sw $zero, -0x7b5c($t0)' '11ae6c: sw $t1, -0x7b68($t0)' '11ae8c: lh $t1, 0x6638($t1)' '11ae98: sll $t1, $t1, 2' '11ae9c: addiu $t0, $t0, -0x7b54' '11aea0: addu $t0, $t0, $t1' '11aeac: lw $t0, ($t0)' '11aeb0: lw $t1, -0x6830($t1)' '11aeb4: u32 0x1284818' '11aed0: sw $t1, -0x7b64($t0)'"
+needs = []
+
+[[claim]]
+id = "FW-0051"
+statement = "RR dbq sub_00fc28 (file 0xc7b08) reads the S4 byte +0x0A in its descriptor builder: 0xc7d58 loads it, 0xc7d64 masks 0x7f and 0xc7d70 stores it at descriptor +0x27 (sp+0x12f of the 52-byte descriptor at sp+0x108) before the DB-REL test; 0xc7d80 reads it again for bit 7 when DB-REL >= 0x15. In total dbq contains eleven 'lbu rX, 0xa(base)' loads with a non-stack base (0xbbd50, 0xbbe6c, 0xbcd48, 0xbce44, 0xbcf34, 0xbcfa0, 0xc78e0, 0xc7d58, 0xc7d80, 0xd8d38, 0x101334)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#205-sibling-module-field-reader-search-extended-negative-exhaustive"]
+source = "own"
+notes = "Instruction-level. Disagrees with fw/04 section 20.5, which states that a literal '+0x0A($reg)' byte-load search over rr_dbq.asm (and six other modules) gave zero hits: the real dbq has the eleven loads above, and the doc itself records the +0x27 copy in its own section 6 (line 'S4 +0x0A & 0x7f', descriptor +0x27). So the speed-category byte (+0x0A bits 0-4, inside the & 0x7f copy) IS carried by dbq into the segment descriptor; who reads descriptor +0x27 downstream (guidance modules gd_bjl / gd_man, not searched here) decides whether the speed is used for anything. The other ten dbq sites were not read. The load at 0xc7d58 sits right after S4 +0x10 bit tests with the same base register, which is why the base is taken to be an S4 record (interpretation)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0xc7d58, 0xc7d64, 0xc7d70, 0xc7d80 and the eleven sites in the statement"
+what = "lbu 0xa(s0); andi 0x7f; sb 0x12f(sp)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 'bbd50: lbu $a3, 0xa($s2)' 'bbe6c: lbu $t0, 0xa($s2)' 'bcd48: lbu $a3, 0xa($s2)' 'bce44: lbu $a3, 0xa($s2)' 'bcf34: lbu $a2, 0xa($s2)' 'bcfa0: lbu $t0, 0xa($s2)' 'c78e0: lbu $t0, 0xa($s0)' 'c7d58: lbu $t0, 0xa($s0)' 'c7d64: andi $t0, $t0, 0x7f' 'c7d70: sb $t0, 0x12f($sp)' 'c7d80: lbu $t0, 0xa($s0)' 'd8d38: lbu $s6, 0xa($s3)' '101334: lbu $t3, 0xa($a1)'"
+needs = []
