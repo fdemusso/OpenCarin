@@ -12,12 +12,17 @@ monolithic blueprint was removed on 2026-11-23.
 
 ## How to read these docs (agent guide)
 
-Every statement in these files is tagged by confidence:
-- **VERIFIED** — checked byte-for-byte against the dump. Trust and build on it.
-- **RESOLVED** — a previously open problem now fully understood.
-- **PARTIAL** — structure known, field *semantics* not. Do **not** assume meaning.
-- **UNKNOWN / RESERVED** — explicitly not determined. Do not guess silently.
-- **NEGATIVE KNOWLEDGE** — hypotheses proven *false*. Do not re-attempt.
+The prose here explains; the **evidence registry** ([`../../evidence/`](../../evidence/README.md)) decides.
+Every claim there has one status:
+
+- **verified** — a command in the registry reproduces it on every disc listed in its scope. Trust and build on it, inside that scope.
+- **partial** — structure known, field *semantics* not; or verified on fewer discs than the sentence implies. Do **not** assume meaning.
+- **hypothesis** — plausible, unproven. Never build on it.
+- **unknown** — explicitly not determined. Do not guess silently.
+- **refuted** — proven false. Do not re-attempt (see part 5).
+
+Older markers in these files (`VERIFIED`, `RESOLVED`, `PARTIAL`, ✅ 🟡 ❓) predate the registry and are being replaced claim by claim.
+A statement without a registry ID is background, not established fact.
 
 Load order for a cold agent: start here, then jump to the part matching your task.
 
