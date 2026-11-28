@@ -829,6 +829,7 @@ fn decode_14_16(ctx: &mut Ctx) {
 // ------------------------------------------------------------ dispatch
 
 /// Block types with a CF=1 decoder.
+#[allow(dead_code)]
 pub fn supports(btype: u16) -> bool {
     matches!(btype, 0x00 | 0x0E | 0x14 | 0x15 | 0x16 | 0x1C | 0x1D | 0x1E)
 }

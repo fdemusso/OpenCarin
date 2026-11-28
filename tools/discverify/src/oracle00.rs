@@ -53,7 +53,7 @@ fn layout(d: &[u8], table: &HashMap<u16, u16>) -> (Vec<(i64, i64)>, HashMap<usiz
     let mut cur = t(table, 0x0B);
     let mut out = HashMap::new();
     for (i, key) in REC {
-        let (off, cnt) = ent[i as usize];
+        let (off, cnt) = ent[i];
         let n = if cnt != 0 { cnt + (i == 3 || i == 4) as i64 } else { 0 };
         let vo = if cnt != 0 { off } else { cur };
         let rec = t(table, key);

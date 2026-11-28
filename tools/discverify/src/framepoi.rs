@@ -87,7 +87,7 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
         for &(x, y) in pts {
             let (lon, lat) = (x as f64 / K - 30.0, y as f64 / K);
             let e = hav(lat0, lon0, lat, lon);
-            if best.map_or(true, |b| e < b.0) {
+            if best.is_none_or(|b| e < b.0) {
                 best = Some((e, x, y));
             }
         }

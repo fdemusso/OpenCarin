@@ -202,3 +202,45 @@ impl Report {
         if self.fails.is_empty() { 0 } else { 1 }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_exit_code_follows_failures() {
+        let mut r = Report::default();
+        assert!(r.ok("G", true, "fine"));
+        assert_eq!(r.summary(), 0);
+        assert!(!r.ok("G", false, "broken"));
+        assert_eq!(r.summary(), 1);
+        assert_eq!(r.fails, vec!["G broken".to_string()]);
+    }
+
+    #[test]
+    fn readers_are_big_endian() {
+        let d = [0x12, 0x34, 0x56, 0x78, 0xFF, 0xFE];
+        assert_eq!(be16(&d, 0), 0x1234);
+        assert_eq!(be32(&d, 0), 0x12345678);
+        assert_eq!(bei16(&d, 4), -2);
+        assert_eq!(bei32(&d, 2), 0x5678FFFEu32 as i32);
+    }
+
+    #[test]
+    fn inflate_ignores_padding_and_rejects_garbage() {
+        use flate2::{write::ZlibEncoder, Compression};
+        use std::io::Write;
+        let mut e = ZlibEncoder::new(Vec::new(), Compression::default());
+        e.write_all(&[7u8; 100]).unwrap();
+        let z = e.finish().unwrap();
+        let mut raw = vec![0u8; 8];
+        raw.extend(&z);
+        raw.extend(vec![0u8; 50]); // sector padding after the stream
+        let mut out = Vec::new();
+        assert!(inflate(&raw, &mut out));
+        assert_eq!(out, vec![7u8; 100]);
+        let mut bad = vec![0u8; 8];
+        bad.extend([0x78, 0x9C, 1, 2, 3]);
+        assert!(!inflate(&bad, &mut out));
+    }
+}

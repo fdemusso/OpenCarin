@@ -67,7 +67,7 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
     for idx in 0..2 {
         let f = &disc.files[idx];
         let nsec = f.size as usize / SECTOR;
-        r.ok("W", f.size as usize % SECTOR == 0, format!("{} size {} is a multiple of 512", f.path, f.size));
+        r.ok("W", (f.size as usize).is_multiple_of(SECTOR), format!("{} size {} is a multiple of 512", f.path, f.size));
         let data = disc.img.read(f, 0, f.size as usize);
         let ch = walk_chain(data, idx, &mut blocks);
         if let Some((s, bid, v)) = ch.error {
