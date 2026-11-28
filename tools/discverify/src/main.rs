@@ -1,11 +1,14 @@
 //! discverify: fast, low-memory ports of the disc-scanning evidence checks.
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
+mod cf1;
 mod disc;
 mod framepoi;
 mod iso;
 mod layout;
 mod rst_doc;
 mod sysblocks;
+mod tmcgeom;
+mod tmcindex;
 
 use clap::{Parser, Subcommand};
 
@@ -37,14 +40,24 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         max_poi_blocks: usize,
     },
+    /// TMC index blocks 0x17..0x1B (tools/verify/check_tmc_index.py)
+    TmcIndex {
+        #[arg(long, default_value = "dataset/NAV_DB_21708.ISO")]
+        iso: String,
+        /// also check 0x19 -> 0x00 links and the key projection (decodes CF=1 tiles)
+        #[arg(long)]
+        geometry: bool,
+    },
 }
 
 fn main() {
+    disc::install_panic_hook();
     let cli = Cli::parse();
     let code = std::panic::catch_unwind(|| match cli.cmd {
         Cmd::Layout { iso, sample_zlib, no_counts } => layout::run(&iso, sample_zlib, no_counts),
         Cmd::SystemBlocks { iso } => sysblocks::run(&iso),
         Cmd::FramePoi { iso, max_poi_blocks } => framepoi::run(&iso, max_poi_blocks),
+        Cmd::TmcIndex { iso, geometry } => tmcindex::run(&iso, geometry),
     })
     .unwrap_or_else(|_| {
         println!("FAIL check crashed (malformed block or out-of-range read, see the panic message above)");

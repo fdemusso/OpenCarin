@@ -8,6 +8,29 @@ use std::path::Path;
 pub const WINDOW: usize = 0x400000;
 pub const SECTOR: usize = 512;
 
+thread_local! {
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Install a panic hook that stays silent while `quietly` is running a closure that is allowed
+/// to fail (expected decoder errors) and prints the usual message otherwise.
+pub fn install_panic_hook() {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if !QUIET.with(|q| q.get()) {
+            prev(info);
+        }
+    }));
+}
+
+/// Run `f`, turning a panic into `Err` without printing it.
+pub fn quietly<R>(f: impl FnOnce() -> R) -> Result<R, ()> {
+    QUIET.with(|q| q.set(true));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|_| ());
+    QUIET.with(|q| q.set(false));
+    r
+}
+
 pub struct Hdr {
     pub bid: u32,
     pub btype: u16,
@@ -113,6 +136,26 @@ impl Disc {
                 f(v, &h);
                 let ln = if idx == 0 && s == 0 { 2 } else { (h.bid & 0xFF) as usize };
                 assert!(ln > 0, "zero-length block at virtual sector {v:#x}");
+                s += ln;
+            }
+        }
+    }
+
+    /// Visit every block like `carin.parser.iso.CarinVolume.walk`: a sector whose BLOCK_ID does
+    /// not name itself (or has length 0) is skipped one sector at a time.
+    pub fn walk_strict<F: FnMut(usize, &Hdr)>(&self, mut f: F) {
+        for idx in 0..2 {
+            let nsec = self.nsec(idx);
+            let mut s = 0usize;
+            while s < nsec {
+                let v = idx * WINDOW + s;
+                let h = Hdr::parse(self.raw(v, 1));
+                let ln = (h.bid & 0xFF) as usize;
+                if (h.bid >> 8) as usize != v || ln == 0 {
+                    s += 1;
+                    continue;
+                }
+                f(v, &h);
                 s += ln;
             }
         }
