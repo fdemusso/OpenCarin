@@ -1,0 +1,390 @@
+# Seeded from docs/carindb/04-cf1-codec.md and 06-objectives-roadmap.md. Checks were run against DVD 21708 only unless an entry says otherwise.
+
+[[claim]]
+id = "CODEC-0001"
+statement = "On DVD 21708 every one of the 86,107 CF=1 type 0x00 tiles decodes (with the per-disc subrel) to a block that passes the structural oracle oracle_00.py, an oracle that is independent of the decoder and passes all 858 CF=0 and 4,791 CF=2 type 0x00 tiles of the same disc."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/06-objectives-roadmap.md#1"]
+source = "own"
+notes = "21734 (91,651 tiles) is reported in the doc but not available locally."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0002"
+statement = "On DVD 21708 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E (186 / 1,446 / 7,719 / 318 / 80 / 14) decodes to a block that passes oracle_14_16.py, which also passes all 11,453 CF=0 and CF=2 blocks of the same types on that disc."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+notes = "9,763 CF=1 blocks of the six types on 21708; the doc's 20,227 / 25,988 counts include DVD 21734, which is not available locally."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "CODEC-0003"
+statement = "CF=1 occurs on DVD 21708 only for types 0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E, so those decoders cover every packed block of the disc."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#the-one-line-answer", "docs/carindb/06-objectives-roadmap.md#1"]
+source = "own"
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "CODEC-0004"
+statement = "CF=1 blocks are structure-driven bit-packing (MSB-first bitstream, minimal-width fields, record indices turned into offsets, sizes from the RECORD_SIZE_TABLE), not a general-purpose compressor."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#the-one-line-answer"]
+source = "own"
+notes = "Established by the existence of a decoder that reproduces oracle-valid structure on every packed block of six types; not by a negative proof about other codecs."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0005"
+statement = "The pass order of the RR 0x00 decoder (pass 0x14 on S0/S1/S2/S4 + inline S5-S7, S11; dec_text without a flag; pass 0x15 on S0 and S4 including the sentinel record's +0x16 pointer, S13 inline; pass 0x17 inline S14, S2, S1, S0 and two flagged dec_text; pass 0x1B on S4 without sentinel) is the stream order of the packed tiles of DVD 21708."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+notes = "Data-level: 86,107 / 86,107 tiles pass; before the sentinel and pass 0x1B fix 0 of 86,107 did (history, not re-runnable). The mapping to RR sub_005e6c addresses is firmware evidence, not recorded here."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_cf1_type00_passes.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0006"
+statement = "After pass 0x1B every CF=1 0x00 tile of DVD 21708 holds exactly one 1 bit followed by zeros to the end of the block; no firmware reads that bit."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+notes = "The 'one 1 bit then zeros' part is asserted by oracle_00 on all CF=1 tiles; 'no firmware reads it' is a negative result from Ghidra (not recorded as evidence)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0007"
+statement = "The meaning of the single trailing 1 bit after pass 0x1B and of the +0x18 value 0x10 is not known."
+status = "unknown"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "CODEC-0008"
+statement = "The +0x18 pass of packed 0x00 tiles stores two bytes per segment (high byte 1-7 or 0x10-0x14, low byte always 0, inherits the previous record in about 95 % of cases) and +0x18 & 3 equals the slip role derived from +0x0B in 99.9 % of packed segments."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+notes = "The low byte = 0 and sentinel = 0 are asserted by oracle_00; the percentages come from scripts/codec_cf1/pass18_baseline.py, which prints statistics without a pass/fail."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0009"
+statement = "In the CF=1 scale-layer blocks of DVD 21708 the S2 +0x0E u16 is read as getbits(1) ? getbits(16) : previous value for each of the count + 1 S2 records after the last text flag, and this consumes every remaining set bit of all packed blocks with a non-empty S2."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+notes = "Data-derived; no RR build reads this pass. The oracle checks zero padding after the last bit read."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0010"
+statement = "The meaning of S2 +0x0E of the scale layers, of S1/S2 +4, +0x0A, e4 and of the 8-byte absolute S3 branch (never used on DVD 21708) is not known."
+status = "unknown"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "CODEC-0011"
+statement = "On DVD 21708 (superblock +0x22 = 0x0060, subrel >= 9) the section 6 field of packed 0x00 tiles is 16 bits wide and the 0x0E S2 val1 field 15 bits wide: decoding sampled tiles with the 14-bit width fails the oracle on 149 of 150 tiles, the 16-bit width passes all 150, and the data-driven calibration picks subrel 9."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.7"]
+source = "own"
+notes = "Only the >= 9 side is checked here (sample of 150 tiles). The < 9 side (14 / 13 bits) is on CDs: see the per-disc claim below."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python evidence/checks/codec_subrel.py dataset/NAV_DB_21708.ISO --expect 9"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_0e.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+
+[[claim]]
+id = "CODEC-0012"
+statement = "Superblock +0x22 holds the sub-revision: 0x0060 on both DVDs and CD-ID 20407 (16 bits), 0x0008 on CD-ID 5944, and the data-driven calibration (cf1.probe.detect_subrel) agrees with it on DVD 21708."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.7", "docs/carindb/09-known-discs.md"]
+source = "own"
+notes = "Agreement shown on 21708 only. RR db_bh_read reading +0x22 is firmware, not recorded."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python evidence/checks/codec_subrel.py dataset/NAV_DB_21708.ISO --expect 9"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "external"
+ref = "issue #6"
+what = "daglitch: CD-ID 5944 +0x22 = 8, calibrate() picks 8; lugovskovp screenshot: CD-ID 20407 +0x22 = 0x0060"
+
+[[claim]]
+id = "CODEC-0013"
+statement = "The sub-revision selects the section 6 width (14 bits below 9, 16 from 9) and the 0x0E S2 val1 width (13 below 9, 15 from 9), and it is per disc, not per DB-REL: DB-REL 34 discs exist with subrel 8 (CD-ID 21594) and 9 (the DVDs), DB-REL 22 and 26 discs have subrel 8, and the sector unit follows the subrel on all discs tested."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.7"]
+source = "own"
+notes = "CD images not available locally; pytest evidence is synthetic. A disc with +0x22 < 9 and DB-REL 34 has been decoded but its superblock value not seen (roadmap item 9)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [22, 26, 34]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "issue #6"
+what = "CD-ID 21594 needs 14 bits (1,200/1,200), CD-ID 2952 600/600, CD-ID 5944 51/60 vs 5/60"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_volume_layout.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0014"
+statement = "The text decoder reads a 5-bit-length dictionary of 6 block-local entries, then codes of 2 prefix bits (a e / s t r NUL / space d g h i l n o / 7-bit literal, dictionary or accented via a 42-byte charmap); on DVD 21708 the decoded name blobs of all CF=1 0x00 tiles have their S2/S14 name pointers on string starts."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.5"]
+source = "own"
+notes = "Unit tests are a round trip of our encoder/decoder; the disc proof is the oracle's name checks on 86,107 tiles. The identity of the 42-byte table across firmwares is the next claim."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_text_codec.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0015"
+statement = "The 42-byte character table of the text decoder (61 65 73 74 72 00 20 64 67 68 69 6c 6e 6f e0 e1 ... fd ac) is identical in CC-93 pbp, Mk2, Mk3 db_pub and RR db_pub."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.1"]
+source = "own"
+notes = "scripts/firmware/fw_hunt_charmap.py exists but needs extracted firmware; no firmware evidence entry (sha256 + address) recorded."
+[claim.scope]
+discs = []
+db_rel = []
+units = ["cc93", "mk3", "roadrunner"]
+
+[[claim]]
+id = "CODEC-0016"
+statement = "The RR db_pub CF=1 dispatcher routes 0x00 to sub_005e6c, 0x0E to sub_003c9c / sub_003a3c, 0x14-0x16 and 0x1C-0x1E to sub_004b88, 0x29 to sub_003e18 and clears the buffer for other types below 0x2A."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+notes = "The unit test compares code constants to the doc, not to the binary. Needs firmware evidence from NAV_SW(v32).iso + Ghidra."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_cf1_scale_layers.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0017"
+statement = "The type 0x0E CF=1 decoder reads S0, S1, S2 with M_hi / M_lo widths and an anchor table, and encode_type0E reproduces decoded blocks exactly (round trip) for sampled blocks of DVD 21708."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.8", "docs/carindb/04-cf1-codec.md#9.11.9"]
+source = "own"
+notes = "10 blocks sampled per run (docs cite 67/67 and 10/10); not all 563 0x0E CF=1 blocks."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_0e.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/routing/oracle_encode_0e.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+
+[[claim]]
+id = "CODEC-0018"
+statement = "A decoded CF=1 0x00 tile survives Tile00.parse -> build byte for byte, and tiles with room inserted in S4, S5 or S7 re-encode with encode_type00 and decode back to the same graph."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+notes = "40 tiles sampled from DVD 21708 (script default 40); synthetic round trips in tests. 13 sampled tiles show rule exceptions (node cycle at a tile-edge node, S10 target shares no node) that are reported, not failures."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python scripts/codec_cf1/check_tile00_relayout.py dataset/NAV_DB_21708.ISO --n 40"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_tile00.py tests/test_type00_codec.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0019"
+statement = "In the RR decoder pass 0x15 on S4 also reads the sentinel record's +0x16 pointer and pass 0x1B (DB-REL >= 27) exists only in RR builds, not in Mk3 builds."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
+source = "own"
+notes = "Firmware-side claim (Ghidra, no evidence entry); the data side is the pass-order claim above."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner", "mk3"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_cf1_type00_passes.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "CODEC-0020"
+statement = "The CC-93 defaults of the RECORD_SIZE_TABLE (T[0x08] = 28, T[0x09] = 22, T[0x0B] = 108, T[0x15] = 4, T[0x40] = 6) are overridden by the disc table with 32 / 26 / 116 / 6 / 10 on DB-REL 34."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.3"]
+source = "own"
+notes = "The DB-REL 34 half is on the disc (RECORD_SIZE_TABLE claims of the architecture area); the CC-93 defaults are firmware text (scripts/cf1_defaults.py)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["cc93"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "CODEC-0021"
+statement = "The CC-93 (m68k) pbp CF=1 decoder port, as used until 2026-09-28, decodes DB-REL 34 scale-layer blocks and 0x00 tiles correctly."
+status = "refuted"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.6", "docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+notes = "Historic result recorded in 04 (0 of 25,988 scale-layer blocks and 0 of 86,107 / 91,651 0x00 tiles passed the oracles); the old port code was replaced, so no runnable check exists."
+[claim.scope]
+discs = []
+db_rel = []
+units = ["cc93"]
+
+[[claim]]
+id = "CODEC-0022"
+statement = "The CF=1 decoder is complete for DB-REL < 34 discs."
+status = "unknown"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11", "docs/carindb/06-objectives-roadmap.md#4"]
+source = "own"
+notes = "Roadmap item: CDs were checked with 0x00 shape/name scores only, 0x14-0x16 were not run on them."
+[claim.scope]
+discs = []
+db_rel = [22, 26]
+units = []
