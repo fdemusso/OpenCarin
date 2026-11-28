@@ -123,3 +123,4 @@ graphify-out/
 
 # evidence runner
 tools/evidence/target/
+tools/discverify/target/

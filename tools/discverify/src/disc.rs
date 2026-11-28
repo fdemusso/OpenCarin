@@ -1,0 +1,159 @@
+//! A DVD-era CARiN image: DB_0 and DB_1 in one virtual 512-byte sector space (window 0x400000).
+use crate::iso::{IsoFile, IsoImage};
+use flate2::read::ZlibDecoder;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::io::Read;
+use std::path::Path;
+
+pub const WINDOW: usize = 0x400000;
+pub const SECTOR: usize = 512;
+
+pub struct Hdr {
+    pub bid: u32,
+    pub btype: u16,
+    pub cf: u8,
+    pub us: u8,
+}
+
+impl Hdr {
+    pub fn parse(b: &[u8]) -> Hdr {
+        Hdr { bid: be32(b, 0), btype: be16(b, 4), cf: b[6], us: b[7] }
+    }
+}
+
+pub fn be16(d: &[u8], o: usize) -> u16 {
+    u16::from_be_bytes(d[o..o + 2].try_into().unwrap())
+}
+pub fn be32(d: &[u8], o: usize) -> u32 {
+    u32::from_be_bytes(d[o..o + 4].try_into().unwrap())
+}
+pub fn bei32(d: &[u8], o: usize) -> i32 {
+    be32(d, o) as i32
+}
+pub fn bei16(d: &[u8], o: usize) -> i16 {
+    be16(d, o) as i16
+}
+
+/// NUL-terminated Latin-1 string at `o` (panics if there is no NUL, like Python's `bytes.index`).
+pub fn cstr(d: &[u8], o: usize) -> String {
+    let end = o + d[o..].iter().position(|&c| c == 0).expect("no NUL terminator");
+    d[o..end].iter().map(|&c| c as char).collect()
+}
+
+/// Inflate the zlib payload of a CF=2 block (`raw` includes the 8-byte header and any padding
+/// after the stream). Returns false on any zlib error. `out` is cleared first.
+pub fn inflate(raw: &[u8], out: &mut Vec<u8>) -> bool {
+    out.clear();
+    if raw.len() < 8 {
+        return false;
+    }
+    ZlibDecoder::new(&raw[8..]).read_to_end(out).is_ok()
+}
+
+pub struct Disc {
+    pub img: IsoImage,
+    pub files: [IsoFile; 2],
+    pub iso_size: u64,
+    touched: AtomicUsize,
+}
+
+/// Mapped file pages count towards the process working set until the OS trims them. To keep the
+/// resident size small on Windows the working set is emptied every TRIM_EVERY bytes read; the
+/// pages stay in the standby cache and are faulted back in on demand.
+pub const TRIM_EVERY: usize = 256 << 20;
+
+#[cfg(windows)]
+pub fn trim_working_set() {
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn K32EmptyWorkingSet(h: isize) -> i32;
+    }
+    unsafe {
+        K32EmptyWorkingSet(GetCurrentProcess());
+    }
+}
+#[cfg(not(windows))]
+pub fn trim_working_set() {}
+
+impl Disc {
+    pub fn open<P: AsRef<Path>>(path: P) -> Result<Disc, String> {
+        let img = IsoImage::open(path.as_ref()).map_err(|e| format!("{}: {e}", path.as_ref().display()))?;
+        let f = |n: &str| img.files.get(n).cloned().ok_or_else(|| format!("{n} not found in the image"));
+        let files = [f("/DB/DB_0")?, f("/DB/DB_1")?];
+        let iso_size = img.len() as u64;
+        Ok(Disc { img, files, iso_size, touched: AtomicUsize::new(0) })
+    }
+
+    /// `n` sectors from virtual sector `v` (clamped to the file end).
+    pub fn raw(&self, v: usize, n: usize) -> &[u8] {
+        let (i, loc) = (v / WINDOW, v % WINDOW);
+        let t = self.touched.fetch_add(n * SECTOR, Ordering::Relaxed) + n * SECTOR;
+        if t >= TRIM_EVERY {
+            self.touched.store(0, Ordering::Relaxed);
+            trim_working_set();
+        }
+        self.img.read(&self.files[i], loc * SECTOR, n * SECTOR)
+    }
+
+    pub fn nsec(&self, idx: usize) -> usize {
+        self.files[idx].size as usize / SECTOR
+    }
+
+    /// Visit every block in file order with the lenient rule used by the system-block and POI
+    /// checks: the root block of DB_0 spans 2 sectors, everything else advances by BLOCK_ID & 0xFF.
+    pub fn walk_loose<F: FnMut(usize, &Hdr)>(&self, mut f: F) {
+        for idx in 0..2 {
+            let nsec = self.nsec(idx);
+            let mut s = 0usize;
+            while s < nsec {
+                let v = idx * WINDOW + s;
+                let h = Hdr::parse(self.raw(v, 1));
+                f(v, &h);
+                let ln = if idx == 0 && s == 0 { 2 } else { (h.bid & 0xFF) as usize };
+                assert!(ln > 0, "zero-length block at virtual sector {v:#x}");
+                s += ln;
+            }
+        }
+    }
+
+    /// Decode the block named by `bid` as CF=0 (plain) or CF=2 (header + inflated body).
+    /// Returns (type, cf, bytes); bytes is None for other compression flags.
+    pub fn decode(&self, bid: u32) -> (u16, u8, Option<Vec<u8>>) {
+        let r = self.raw((bid >> 8) as usize, (bid & 0xFF) as usize);
+        let h = Hdr::parse(r);
+        match h.cf {
+            0 => (h.btype, 0, Some(r.to_vec())),
+            2 => {
+                let mut body = Vec::new();
+                assert!(inflate(r, &mut body), "zlib error in block {bid:#x}");
+                let mut d = r[..8].to_vec();
+                d.extend_from_slice(&body);
+                (h.btype, 2, Some(d))
+            }
+            cf => (h.btype, cf, None),
+        }
+    }
+}
+
+/// Pass/fail collector mirroring the Python `ok()` helpers.
+#[derive(Default)]
+pub struct Report {
+    pub fails: Vec<String>,
+}
+
+impl Report {
+    /// Print `PASS msg` / `FAIL msg` (with an optional group prefix) and record failures.
+    pub fn ok(&mut self, group: &str, cond: bool, msg: impl AsRef<str>) -> bool {
+        let m = if group.is_empty() { msg.as_ref().to_string() } else { format!("{group} {}", msg.as_ref()) };
+        println!("{}{}", if cond { "PASS " } else { "FAIL " }, m);
+        if !cond {
+            self.fails.push(m);
+        }
+        cond
+    }
+
+    pub fn summary(&self) -> i32 {
+        println!("SUMMARY {} {} failed assertions", if self.fails.is_empty() { "PASS" } else { "FAIL" }, self.fails.len());
+        if self.fails.is_empty() { 0 } else { 1 }
+    }
+}
