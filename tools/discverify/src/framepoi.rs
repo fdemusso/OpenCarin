@@ -1,6 +1,6 @@
 //! `discverify frame-poi`: port of evidence/checks/geo_frame_poi.py
 //! (coordinate frame from named 0x16 points, 0x06 -> 0x10 POI link).
-use crate::disc::{be16, be32, bei32, Disc, Report};
+use crate::disc::{be16, be32, bei32, Disc, Report, WINDOW};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const K: f64 = 2e9 / 360.0;
@@ -41,6 +41,11 @@ pub fn named_ref<'a>(d: &[u8], np: usize) -> Option<&'a str> {
     REF.iter().find(|r| r.0 == name).map(|r| r.0)
 }
 
+fn outside(disc: &Disc, bid: u32) -> bool {
+    let v = (bid >> 8) as usize;
+    v / WINDOW >= 2 || v % WINDOW >= disc.nsec(v / WINDOW)
+}
+
 pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
@@ -50,6 +55,12 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
         }
     };
     let mut r = Report::default();
+    let cd = crate::profile::cd_id(&disc);
+    let px = cd.as_deref().and_then(crate::profile::poi_for);
+    if max_poi_blocks == 0 {
+        r.ok("P", px.is_some(), format!("an expected-value profile exists for CD-ID {}", cd.as_deref().unwrap_or("?")));
+    }
+    let px = px.unwrap_or(&crate::profile::POI_21708);
 
     let mut found: Vec<(&'static str, Vec<(i32, i32)>)> = Vec::new();
     let mut poi_blocks: Vec<u32> = Vec::new();
@@ -109,6 +120,8 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
     let mut bysize: BTreeMap<i64, u16> = BTreeMap::new();
     let mut sides: BTreeMap<i64, i64> = BTreeMap::new();
     let mut nblk = 0usize;
+    let mut null_links = 0u64;
+    let mut link_kinds: BTreeMap<String, u64> = BTreeMap::new();
     let mut cache: HashMap<u32, Option<(u16, Vec<u8>)>> = HashMap::new();
     for &bid in &poi_blocks {
         if max_poi_blocks > 0 && nblk >= max_poi_blocks {
@@ -134,6 +147,10 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
             if cache.len() >= CACHE_MAX && !cache.contains_key(&b10) {
                 cache.clear();
             }
+            if b10 == 0 {
+                null_links += 1;
+                continue;
+            }
             let entry = cache.entry(b10).or_insert_with(|| {
                 let (t, _, d10) = disc.decode(b10);
                 d10.map(|v| (t, v))
@@ -147,7 +164,18 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
                         bad_pos += 1;
                     }
                 }
-                _ => bad_link += 1,
+                other => {
+                    bad_link += 1;
+                    let k = match other {
+                        None if outside(&disc, b10) => "outside the file".to_string(),
+                        None => {
+                            let h = crate::disc::Hdr::parse(disc.raw((b10 >> 8) as usize, 1));
+                            format!("header there: BLOCK_ID {} type {:#x} CF {}", if h.bid == b10 { "matches" } else { "does not match" }, h.btype, h.cf)
+                        }
+                        Some((t, _)) => format!("block of type {t:#x}"),
+                    };
+                    *link_kinds.entry(k).or_insert(0u64) += 1;
+                }
             }
         }
         let w = x1 - x0;
@@ -159,29 +187,32 @@ pub fn run(path: &str, max_poi_blocks: usize) -> i32 {
         }
     }
     println!("INFO 0x06: blocks {nblk} records {nrec}");
+    println!("INFO 0x06 links not to a plain 0x10 block: {link_kinds:?}");
     for (w, m) in &bysize {
         println!("INFO tile width {:9}: max(LOCAL_X) {:6}  width/64-1 {:6}", w, m, sides[w]);
     }
     r.ok("", nrec > 0, format!("{nrec} 0x06 records read"));
     if max_poi_blocks == 0 {
-        r.ok("", nrec == 2048403 && nblk == 2688, format!("2,048,403 POI records in 2,688 0x06 blocks (got {nrec} in {nblk})"));
+        r.ok("", nrec == px.records && nblk == px.blocks, format!("{} POI records in {} 0x06 blocks (got {nrec} in {nblk})", px.records, px.blocks));
+        r.ok("", null_links == px.null_links, format!("{} 0x06 records have a null (0) link to the 0x10 block (got {null_links})", px.null_links));
         let (_, _, d07) = disc.decode(0x304);
         let d07 = d07.unwrap();
         let listed: BTreeSet<u16> = (0..40).map(|i| be16(&d07, 0x174 + 6 * i)).collect();
-        let mut msg = format!("0x07 SECTION_0 category list equals the categories used by the 0x06 records ({} codes)", listed.len());
-        if listed != used_cats {
+        let mut msg = format!("0x07 SECTION_0 category list ({} codes) equals the categories used by the 0x06 records, except {:?} (used, not listed)", listed.len(), px.unlisted_used);
+        let want_used: BTreeSet<u16> = listed.iter().copied().chain(px.unlisted_used.iter().copied()).collect();
+        if want_used != used_cats {
             msg += &format!(
                 "; only listed: {:?}, only used: {:?}",
                 listed.difference(&used_cats).collect::<Vec<_>>(),
                 used_cats.difference(&listed).collect::<Vec<_>>()
             );
         }
-        r.ok("", listed == used_cats, msg);
+        r.ok("", want_used == used_cats, msg);
     }
     r.ok(
         "",
         bad_link == 0,
-        if bad_link == 0 { "every 0x06 record points at a plain 0x10 block".to_string() } else { format!("{bad_link} records point elsewhere or at a packed block") },
+        if bad_link == 0 { "every non-null 0x06 record points at a plain 0x10 block".to_string() } else { format!("{bad_link} records point elsewhere or at a packed block") },
     );
     r.ok("", bad_pos == 0, "0x06 position X_min + LOCAL_X*64 == 0x10 detail X/Y (and POI_ID equal) for every record; LOCAL_X <= width/64-1");
     r.ok("", bad_sort == 0, "0x06 records sorted by LOCAL_X");

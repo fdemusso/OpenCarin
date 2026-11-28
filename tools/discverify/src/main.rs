@@ -8,6 +8,7 @@ mod iso;
 mod layout;
 mod oracle00;
 mod oracle_type00;
+mod profile;
 mod road0e;
 mod pyrandom;
 mod rst_doc;

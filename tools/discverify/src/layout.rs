@@ -1,6 +1,7 @@
 //! `discverify layout`: port of evidence/checks/arch_dvd_layout.py
 //! (virtual sector space, block chain, headers, superblock, RECORD_SIZE_TABLE, BLOCK_MAP).
 use crate::disc::{be16, be32, inflate, trim_working_set, Disc, Hdr, Report, SECTOR, TRIM_EVERY, WINDOW};
+use crate::profile::{self, LayoutExpect};
 use crate::rst_doc::DOC_RST;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -60,6 +61,13 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
         }
     };
     let mut r = Report::default();
+    let cd = profile::cd_id(&disc);
+    let px: Option<&LayoutExpect> = cd.as_deref().and_then(profile::layout_for);
+    println!("INFO CD-ID from /ABSTRACT: {}", cd.as_deref().unwrap_or("?"));
+    if !no_counts {
+        r.ok("P", px.is_some(), format!("an expected-value profile exists for CD-ID {}", cd.as_deref().unwrap_or("?")));
+    }
+    let px = px.unwrap_or(&profile::LAYOUT_21708);
     let isosize = disc.iso_size;
     r.ok("W", isosize % 2048 == 0, format!("image size {isosize} is a whole number of 2048-byte ISO sectors ({})", isosize / 2048));
 
@@ -76,17 +84,17 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
         r.ok("C", ch.end == nsec, format!("{}: chain ends exactly at the end of the file ({} / {nsec} sectors)", f.path, ch.end));
         if idx == 1 {
             let first = ch.first.unwrap_or(0);
-            r.ok("W", ch.first == Some(0x4000002B), format!("first block of DB_1 has BLOCK_ID {first:#x} (expect 0x4000002B)"));
+            r.ok("W", ch.first == Some(px.db1_first), format!("first block of DB_1 has BLOCK_ID {first:#x} (expect {:#x})", px.db1_first));
         }
     }
     let n0 = disc.files[0].size as usize / SECTOR;
     r.ok(
         "W",
-        n0 == 4194199 && WINDOW - n0 == 105,
+        n0 == px.db0_sectors,
         format!("DB_0 holds {n0} sectors (last {}); {} sectors of the window are absent ({n0:#x}..0x3FFFFF)", n0 - 1, WINDOW - n0),
     );
     let last1 = WINDOW + disc.files[1].size as usize / SECTOR - 1;
-    r.ok("W", last1 == 6489786, format!("DB_1 last virtual sector {last1} == 6,489,786 ({last1:#x})"));
+    r.ok("W", last1 == px.db1_last, format!("DB_1 last virtual sector {last1} == {} ({last1:#x})", px.db1_last));
 
     let n = blocks.len();
     let mut cfc: BTreeMap<u8, u32> = BTreeMap::new();
@@ -112,6 +120,8 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
         cf1_types == [0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E],
         format!("CF=1 occurs only in types {}", hexlist(cf1_types.iter().copied())),
     );
+    println!("INFO blocks {n}; COMPRESSION_FLAG counts {cfc:?}");
+    println!("INFO per-type block counts {types:?}");
     println!(
         "INFO CF=1 blocks per type {{{}}}",
         cf1_n.iter().map(|(t, n)| format!("{t:#x}: {n}")).collect::<Vec<_>>().join(", ")
@@ -119,21 +129,14 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
     let g = |t: u16| cf1_n.get(&t).copied().unwrap_or(0);
     r.ok(
         "H",
-        g(0) == 86107 && g(0x14) == 186 && g(0x15) == 1446 && g(0x16) == 7719 && g(0x1C) == 318 && g(0x1D) == 80 && g(0x1E) == 14,
-        "CF=1 block counts match the oracle tables of 04 (86,107 0x00; 186/1,446/7,719/318/80/14 for 0x14/0x15/0x16/0x1C/0x1D/0x1E)",
+        [g(0), g(0x14), g(0x15), g(0x16), g(0x1C), g(0x1D), g(0x1E)] == px.cf1,
+        format!("CF=1 block counts for types 0x00/0x14/0x15/0x16/0x1C/0x1D/0x1E are {:?} (the oracle tables of 04)", px.cf1),
     );
     if !no_counts {
-        r.ok("C", n == 315095, format!("block count {n} == 315095"));
-        let want_cf: BTreeMap<u8, u32> = [(0, 24806), (1, 96433), (2, 193856)].into_iter().collect();
+        r.ok("C", n == px.blocks, format!("block count {n} == {}", px.blocks));
+        let want_cf: BTreeMap<u8, u32> = px.cf.iter().enumerate().map(|(i, c)| (i as u8, *c)).collect();
         r.ok("H", cfc == want_cf, format!("COMPRESSION_FLAG counts {cfc:?}"));
-        let expect: BTreeMap<u16, u32> = [
-            (0x12, 1), (0x13, 1), (0x07, 1), (0x0B, 2), (0x0A, 2), (0x0D, 10), (0x0C, 4537), (0x0F, 1661), (0x0E, 74247),
-            (0x11, 921), (0x10, 9518), (0x08, 117), (0x09, 13348), (0x06, 2688), (0x00, 91756), (0x04, 80825),
-            (0x03, 6740), (0x02, 3580), (0x01, 2710), (0x16, 14661), (0x15, 4511), (0x1C, 1461), (0x14, 358),
-            (0x1D, 172), (0x1E, 53), (0x18, 13), (0x17, 920), (0x1B, 1), (0x1A, 1), (0x19, 279),
-        ]
-        .into_iter()
-        .collect();
+        let expect: BTreeMap<u16, u32> = px.types.iter().copied().collect();
         r.ok("H", types == expect, "per-type block counts equal the table of section 1.2");
     }
 
@@ -177,11 +180,11 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
     });
     r.ok("H", badz == 0, format!("{}/{} zlib blocks (CF=2) inflate to usize*512-8 bytes", z.len() - badz, z.len()));
 
-    superblock(&disc, &blocks, &types, &mut r);
+    superblock(&disc, &blocks, &types, px, &mut r);
     r.summary()
 }
 
-fn superblock(disc: &Disc, blocks: &HashMap<u32, Info>, types: &BTreeMap<u16, u32>, r: &mut Report) {
+fn superblock(disc: &Disc, blocks: &HashMap<u32, Info>, types: &BTreeMap<u16, u32>, px: &LayoutExpect, r: &mut Report) {
     let sb = disc.raw(0, 2);
     let (bid, bt, cf, us) = (be32(sb, 0), be16(sb, 4), sb[6], sb[7]);
     r.ok("S", (bid, bt, cf, us) == (1, 0x12, 0, 0), format!("root header {bid:#x} type {bt:#x} cf {cf} usize {us}"));
@@ -265,7 +268,7 @@ fn superblock(disc: &Disc, blocks: &HashMap<u32, Info>, types: &BTreeMap<u16, u3
     let rd = |v: &[f64; 4]| format!("[{}]", v.iter().map(|x| format!("{:.2}", x)).collect::<Vec<_>>().join(", "));
     println!("INFO coverage A {} B {}", rd(&a), rd(&b));
     let near = |u: &[f64; 4], w: [f64; 4]| u.iter().zip(w).all(|(x, y)| (x - y).abs() < 0.01);
-    r.ok("S", near(&a, [-28.83, 27.64, 135.14, 70.48]), "coverage box A at +0x34 = SW(-28.83, 27.64) NE(135.14, 70.48) in degrees");
+    r.ok("S", near(&a, px.cov_a), format!("coverage box A at +0x34 = SW({}, {}) NE({}, {}) in degrees", px.cov_a[0], px.cov_a[1], px.cov_a[2], px.cov_a[3]));
     r.ok("S", near(&b, [-28.83, 27.64, 18.86, 60.83]), "coverage box B at +0x50 = SW(-28.83, 27.64) NE(18.86, 60.83) in degrees");
     r.ok("S", bm_ok && bm_types.len() == 25, "BLOCK_MAP: 25 types, first/last BLOCK_ID name blocks of that type; index field names a 0x08 block");
     r.ok("S", bm_types.iter().all(|t| types.contains_key(t)), "every BLOCK_MAP type is present on the disc");

@@ -165,6 +165,10 @@ impl Disc {
     /// Returns (type, cf, bytes); bytes is None for other compression flags.
     pub fn decode(&self, bid: u32) -> (u16, u8, Option<Vec<u8>>) {
         let r = self.raw((bid >> 8) as usize, (bid & 0xFF) as usize);
+        if r.len() < 8 {
+            // BLOCK_ID points outside the file (hole of the window, or past the end)
+            return (0xFFFF, 0xFF, None);
+        }
         let h = Hdr::parse(r);
         match h.cf {
             0 => (h.btype, 0, Some(r.to_vec())),
