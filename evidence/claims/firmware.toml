@@ -144,11 +144,11 @@ needs = []
 
 [[claim]]
 id = "FW-0007"
-statement = "RR rpmod sub_01fd80 stores 1 at edge +0x1D when S4 +0x10 bit 7 is set (the UAG bit), and stores 0 at edge +0x20."
+statement = "RR rpmod sub_01fd80 stores 1 at edge +0x1D when S4 +0x10 bit 7 is set (the UAG bit), and, on the path where edge +0x1C != 0, stores 0 at edge +0x20 (0x130dac); on the other path it stores S4 +0x1D bits 4-6 there (FW-0048)."
 status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#2-the-segment-unpacker-sub_01fd80-and-variant-sub_04e02c"]
 source = "own"
-notes = "Instruction-level (0x130db0..0x130dd0 and sb zero at 0x130dac). The doc table also says layout 1 never fills +0x20 from +0x1D bits 4-6 in this builder; consistent with the sb zero. Role of the bit: FW-0030 (partial)."
+notes = "Instruction-level (0x130db0..0x130dd0 and sb zero at 0x130dac). CORRECTED 2026-11-28 (Ghidra pass): the earlier note here, that layout 1 never fills +0x20 from +0x1D bits 4-6 and that this is 'consistent with the sb zero', was wrong: the sb zero at 0x130dac is the path where edge +0x1C != 0; with edge +0x1C == 0 the code at 0x130d3c..0x130d60 stores (u16 at S4 + descriptor[0x30] + 2 & 0x70) >> 4 at edge +0x20 (FW-0048). Role of the bit: FW-0030 (partial)."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -505,7 +505,7 @@ statement = "S4 +0x1D bits 4-6 are read as a 3-bit number by dbq sub_00fc28 (des
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01", "docs/fw/04-rr-rpmod-edge-record.md#6-dbq-builds-a-52-byte-segment-descriptor-2026-10-01"]
 source = "own"
-notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from tools/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023)."
+notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from tools/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023). Ghidra pass 2026-11-28: the three readers are confirmed on the real bytes and chained in FW-0048 (dbq 0xc7dd0..0xc7ddc -> descriptor +0x29 -> gd_bjl item +0x5e -> gd_bjl sub_00a810 0x1ddee4..; rpmod sub_04e02c edge +0x1E at 0x15f0c4); the planner side of that category is sub_047830 (FW-0045, a boolean, not a cost). New finding: rpmod's first layout also carries it, at edge +0x20 (sub_01fd80 0x130d54), and several planner functions test edge +0x20 for non-zero behind a global option byte (gp+0x6630), see FW-0049. Stays partial: the value meaning is unknown and 'one place adds a cost' (layout 2) was not located."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -836,4 +836,26 @@ what = "lhu 4(s3) split 4 / 6 bits; lbu 0xa(s3) -> s6; s6 only compared with sp+
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '17646c: lhu $s5, 4($s3)' '176470: lbu $s6, 0xa($s3)' '176478: sll $s4, $s5, 0x1c' '176480: srl $s4, $s4, 0x1c' '176484: sll $s5, $s5, 0x16' '176490: srl $s5, $s5, 0x1a' '1764d8: lb $t0, 8($sp)' '1764f0: lhu $t0, 0xc($sp)' '1764f4: beql $s6, $t0, 0x17656c' '176510: sh $s6, 0xc($sp)' '1763ac: sw $s6, 0x68($sp)' '1765ac: lw $s6, 0x68($sp)'"
+needs = []
+
+[[claim]]
+id = "FW-0048"
+statement = "S4 +0x1D bits 4-6 are extracted as (u16 at S4 + descriptor[0x30] + 2) & 0x70 >> 4 in three RR places: rpmod sub_01fd80 stores it at edge +0x20 when edge +0x1C == 0 (0x130d50..0x130d60) and stores 0 there otherwise (0x130dac); rpmod sub_04e02c stores it at edge +0x1E when edge +0x1D == 0 (0x15f0b8..0x15f0d0) and 0 otherwise (0x15f11c); dbq sub_00fc28 stores it at descriptor +0x29 (sp+0x131 of the 52-byte descriptor at sp+0x108, 0xc7dd0..0xc7ddc), gd_bjl copies descriptor +0x29 to item +0x5e (0x1d5b8c / 0x1d5b90), and gd_bjl sub_00a810 reads item +0x5e at 0x1ddee4.. comparing it with 1, 3, 2, 3, 4, 6 and 5."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01", "docs/fw/04-rr-rpmod-edge-record.md#6-dbq-builds-a-52-byte-segment-descriptor-2026-10-01"]
+source = "own"
+notes = "Instruction-level on the real bytes (Ghidra pass 2026-11-28). The mapping 'u16 at +descriptor[0x30] + 2, mask 0x70' = S4 +0x1D bits 4-6 assumes descriptor[0x30] = 26 (fw/04 section 1: +0x30 = T[0x09] = 26, the S4 tail), which is a value read from the disc and not part of this check; with 26 the halfword is +0x1C / +0x1D and 0x70 selects bits 4-6 of +0x1D. That the base register in sub_00fc28 / gd_bjl is the dbq 52-byte descriptor is the doc's reading plus the length (+0x16, divided by 100 at 0x1d5b3c) and the 0xa / 0x10 / 0x1d byte copies around these sites. Correction to the registry: FW-0007's old note said layout 1 never fills edge +0x20 from +0x1D bits 4-6; it does, on the path where edge +0x1C == 0 (edge +0x1C comes from the byte at +3 of a 4-byte table entry indexed by the block's u16 at +4, 0x130c4c..0x130c68). Meaning of the three bits and the readers inside the planner: edge +0x20 (layout 1) is tested for non-zero by rpmod 0x11de4c, 0x1571ec / 0x1571f8 and 0x157cac behind a global flag byte (gp+0x6630), its bit 0 is repacked at 0x146334, and it is copied at 0x119610, 0x12ced0, 0x12d130; layout 2 edge +0x1E is the category read by sub_047830 (FW-0045)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x130ccc..0x130dac, 0x15f038..0x15f11c, 0xc7dc0..0xc7ddc, 0x1d5b8c, 0x1ddee4.."
+what = "lhu 2(S4 + desc[0x30]); andi 0x70; srl 4; sb to edge +0x20 / edge +0x1E / descriptor +0x29; copy +0x29 -> item +0x5e; item +0x5e compared with 1..6"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '130ccc: lbu $t0, 0x1c($s0)' '130cd0: bnez $t0, 0x130d64' '130d48: lhu $t0, 0x30($t0)' '130d4c: addu $t0, $s2, $t0' '130d50: lhu $t0, 2($t0)' '130d54: andi $t0, $t0, 0x70' '130d58: srl $t0, $t0, 4' '130d60: sb $t0, 0x20($s0)' '130dac: sb $zero, 0x20($s0)' '15f03c: lbu $t0, 0x1d($s0)' '15f040: bnez $t0, 0x15f0d4' '15f0b8: lhu $t0, 0x30($t0)' '15f0bc: addu $t0, $s1, $t0' '15f0c0: lhu $t0, 2($t0)' '15f0c4: andi $t0, $t0, 0x70' '15f0c8: srl $t0, $t0, 4' '15f0d0: sb $t0, 0x1e($s0)' '15f11c: sb $zero, 0x1e($s0)' 'c7dc0: lw $t0, -0x5ec4($t0)' 'c7dc4: addiu $t0, $t0, 0x30' 'c7dc8: lhu $t1, ($t0)' 'c7dcc: addu $t1, $s0, $t1' 'c7dd0: lhu $t1, 2($t1)' 'c7dd4: andi $t1, $t1, 0x70' 'c7dd8: srl $t1, $t1, 4' 'c7ddc: sb $t1, 0x131($sp)' '1d5b8c: lbu $t0, 0x29($s1)' '1d5b90: sb $t0, 0x5e($s6)' '1ddee4: lbu $t1, 0x5e($s5)' '1ddee8: addiu $t2, $zero, 1' '1ddf0c: addiu $t2, $zero, 3' '1ddf2c: addiu $t2, $zero, 2' '1ddf70: addiu $t2, $zero, 4' '1ddf80: addiu $t2, $zero, 6' '1ddf90: addiu $t2, $zero, 5'"
 needs = []
