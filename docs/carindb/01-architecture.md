@@ -335,7 +335,8 @@ against the type of the block it names:
 
 ### 3.2 `RECORD_SIZE_TABLE` (verified extract)
 
-Pairs `(section_type, record_size_bytes)` starting at `0x00A6`. **This table
+Pairs `(section_type, record_size_bytes)` starting at `0x00A6` (all 93 values re-checked against this
+table on DVD 21708: ARCH-0010; the values are the CF=1 section sizes: ARCH-0014). **This table
 parameterizes the CF=1 decoder** — see [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.3.
 
 ```
@@ -353,7 +354,7 @@ parameterizes the CF=1 decoder** — see [`04-cf1-codec.md`](04-cf1-codec.md) §
 59:0x04  5A:0x02  8A:0x01  97:0x10  9D:0x16
 ```
 
-> **RESOLVED (Dual Module Architecture: `db_pub` vs `rpmod`)**:
+> **CC-93 hand reading, not verified (registry ARCH-0015 hypothesis, CODEC-0020 partial, FW-0036 hypothesis; the RR reads the superblock differently, FW-0009)**: "Dual Module Architecture: `db_pub` vs `rpmod`".
 > The `RECORD_SIZE_TABLE` is read and handled independently by the two major modules of the OS-9 navigation stack, each with its own private Global Data Area (GDA, register `a6`):
 >
 > 1. **Map-Rendering (`pbp` / `db_pub`)**:
@@ -384,7 +385,7 @@ entries are marked `[HYP]`.
 
 N = 15 descriptor entries (`e0..e14`) in DB-REL 34; 13 in CC-93 (`e0..e12`).
 Bbox at offset `0x44`. Source: `docs/fw/mips_decode_type00.asm`,
-`docs/fw/mips_dec_B.asm`, `carin/parser/cf1.py`.
+`docs/fw/mips_dec_B.asm`, `carin/parser/cf1/decoder_00.py`. Registry: the 15-entry descriptor and the section sizes are ARCH-0045 (verified on DVD 21708); the `.asm` listings are reading aids, not proof.
 
 | slot | section_type | record_size | sources |
 |---|---:|---:|---|
@@ -412,7 +413,7 @@ offset), `0x11`=60 (internal width).
 #### BLOCK_TYPE `0x0E` — road parcels (CF=1 / CF=2)
 
 N = 4 descriptor entries (`e0..e3`). No bbox. Source: `docs/fw/pbp_0x0E_decoder.asm`,
-`carin/parser/cf1.py`, `tools/verify/oracle_type0e.py` (67/67 blocks validated).
+`carin/parser/cf1/decoder_0e.py`, `tools/verify/oracle_type0e.py` (67/67 blocks validated; the registry re-ran 10 sampled blocks, so the record sizes are only partial: ARCH-0047).
 
 | slot | section_type | record_size | sources |
 |---|---:|---:|---|
@@ -433,7 +434,7 @@ N = 6 descriptor entries (`e0..e5`). Bbox at offset `0x20`. The RoadRunner CF=1
 dispatcher sends all six types to one decoder (`db_pub` `sub_004b88`, see
 [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.11). Source: `carin/parser/cf1/decoder_14.py`;
 oracle `tools/verify/oracle_scale_layers.py` passes on every block of these types on
-CD-IDs 21708 and 21734, whatever the `COMPRESSION_FLAG`.
+CD-ID 21708 (re-run, whatever the `COMPRESSION_FLAG`: CODEC-0002, ARCH-0046; 21734 is a contributor's result).
 
 | slot | table id | record | records | written by |
 |---|---:|---:|---|---|
@@ -459,19 +460,22 @@ The value 4 in S1 `+0x12` / S2 `+0x0c` (below the prologue, so no section) means
 | BLOCK_TYPE | slot | section_type | record_size | notes |
 |---|---|---|---:|---|
 | `0x06` POI | S0 (`e0`) | 0x32 | 28 B (20 B on DB-REL 22) | `02-geo.md` §8.1; only `T[0x32]` of the 5 candidates is 20 on CD-ID 2952 |
-| `0x0C` | S0 (`e0`) | *confirmed* | 8 B | CF=2; Array of Bounding Boxes (Xmin, Ymin, Xmax, Ymax) |
-| `0x0C` | S1 (`e1`) | *confirmed* | 24 B | CF=2; Road parcels (16B metadata + 8B local BBox) |
-| `0x0C` | S3 (`e3`) | *confirmed* | 12 B | CF=2; Topology/Relation references |
-| `0x0C` | S5 (`e5`) | *confirmed* | text | CF=2; String Blob (Latin-1 null-terminated) referenced by byte offset |
-| `0x10` | S0 (`e0`) | `[HYP]` many | 8 B | POI index: name, type, locality, detail ptr (`02-geo.md` §8.1.1) |
-| `0x10` | S1 (`e1`) | 0x2f | 40 B | POI detail: absolute X/Y + address/phone ptrs; `T[0x51]` is 28 on CD-ID 2952 |
-| `0x09` | S0 (`e0`) | `[HYP]` many | 4 B | CF=0 empirical |
-| `0x09` | S1 (`e1`) | - | ~488 B | CF=0 empirical; no RST match (variable-length blob) |
+| `0x0C` | S0 (`e0`) | *confirmed* | 8 B | CF=2; city entries `u16 name offset, u16 flags, u16 post-town offset, u16 pointer into S1` (§4.4.1; ARCH-0031). The old reading "Array of Bounding Boxes" is superseded (CONFLICTS C4) |
+| `0x0C` | S1 (`e1`) | *confirmed* | 24 B | CF=2; city records: `0x0F` road-trie root, POI range, `0x00` tile + offset of the city centre (§4.4.1; ARCH-0031). The old reading "Road parcels (16B metadata + 8B local BBox)" is superseded |
+| `0x0C` | S3 (`e3`) | *confirmed* | 12 B | CF=2; POI category ranges (`0x11` root, category, brand offset; §4.4.2, ARCH-0050 partial). The old reading "Topology/Relation references" is superseded |
+| `0x0C` | S5 (`e5`) | *confirmed* | 12 B | CF=2; POI brand ranges (§4.4.2). The text blob is a further section (not covered by a registry claim) |
+| `0x10` | S0 (`e0`) | `[HYP]` many | 8 B | POI index: name, type, locality, detail ptr (`02-geo.md` §8.1.1; GEO-0025 partial) |
+| `0x10` | S1 (`e1`) | 0x2f | 40 B | POI detail: absolute X/Y + address/phone ptrs; `T[0x51]` is 28 on CD-ID 2952 (one older passage said 20 B: disputed, GEO-0025 partial) |
+| `0x09` | S0 (`e0`) | u16 item pointers | q² × 2 B | column-major item pointers (`02-geo.md` §7.3, GEO-0009 verified; the earlier "4 B" row is superseded) |
+| `0x09` | S1 (`e1`) | - | u32 tile BLOCK_IDs | tile list at the next 4-aligned offset (`02-geo.md` §7.3, GEO-0009 verified); the earlier "~488 B variable-length blob, no RST match" is superseded (CONFLICTS C5) |
 
 #### Unassigned section_type IDs
 
-Of the 93 RST entries, **24 are confirmed** (or confirmed-structural) above;
-**69 have no block_type assignment** yet:
+Of the 93 RST entries, 24 are confirmed (or confirmed-structural) above. The count "69 have no
+block_type assignment" is **refuted** (registry ARCH-0048): ids in the list below such as `0x17`, `0x18`,
+`0x19` (`0x07` layer record and trailer), `0x2F` (`0x10` detail), `0x32` (`0x06` record), `0x46` (`0x17`
+record) and `0x9D` (`0x1B` record) are used by blocks described in later sections, and no current count
+is established. The list is therefore the ids not assigned *in this section*:
 
 ```
 01(12) 02(16) 03(8)  04(28) 07(8)  0a(6)  0d(4)  0e(48)
