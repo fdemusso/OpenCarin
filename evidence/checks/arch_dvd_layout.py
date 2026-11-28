@@ -89,6 +89,12 @@ ok("H", all(v[0] >= 1 for v in blocks.values()), "every block has length >= 1")
 print("INFO max length", max(v[0] for v in blocks.values()), "max usize", max(v[3] for v in blocks.values()))
 types = Counter(v[1] for v in blocks.values())
 ok("H", 0x05 not in types, "no block of type 0x05")
+cf1_types = sorted({v[1] for v in blocks.values() if v[2] == 1})
+ok("H", cf1_types == [0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E], f"CF=1 occurs only in types {[hex(t) for t in cf1_types]}")
+cf1_n = Counter(v[1] for v in blocks.values() if v[2] == 1)
+print("INFO CF=1 blocks per type", {hex(t): n for t, n in sorted(cf1_n.items())})
+ok("H", cf1_n[0] == 86107 and cf1_n[0x14] == 186 and cf1_n[0x15] == 1446 and cf1_n[0x16] == 7719 and cf1_n[0x1C] == 318
+   and cf1_n[0x1D] == 80 and cf1_n[0x1E] == 14, "CF=1 block counts match the oracle tables of 04 (86,107 0x00; 186/1,446/7,719/318/80/14 for 0x14/0x15/0x16/0x1C/0x1D/0x1E)")
 if not a.no_counts:
     ok("C", n == 315095, f"block count {n} == 315095")
     ok("H", dict(cfc) == {0: 24806, 1: 96433, 2: 193856}, f"COMPRESSION_FLAG counts {dict(cfc)}")
