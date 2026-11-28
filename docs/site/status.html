@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Block type by status by disc matrix for the CARiN database documentation, with machine-readable data for regeneration." />
+<title>Status matrix &#8211; OpenCarin CARiN docs</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
+<pattern id="pat-partial" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" class="pat-p-bg"/><line x1="0" y1="0" x2="0" y2="8" class="pat-p-ln"/></pattern>
+<pattern id="pat-unknown" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" class="pat-u-bg"/><circle cx="4" cy="4" r="1.1" class="pat-u-dot"/></pattern>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+<marker id="arr-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M10,0 L0,5 L10,10 z" class="arrowhead"/></marker>
+</defs></svg>
+<header class="site"><div class="wrap"><div class="brand">OpenCarin &#8211; CARiN map database, in pictures</div>
+<nav class="main" aria-label="Pages"><ul><li><a href="index.html">Overview</a></li><li><a href="disc-layout.html">Disc layout</a></li><li><a href="block-types.html">Block types</a></li><li><a href="road-graph.html">Road graph</a></li><li><a href="cf1-codec.html">CF=1 codec</a></li><li><a href="coordinates.html">Coordinates</a></li><li><a href="firmware.html">Firmware</a></li><li><a href="status.html" aria-current="page">Status matrix</a></li></ul></nav></div></header>
+<main class="wrap">
+
+<h1>Status matrix</h1>
+<p class="lede">Every block type against its status in the roadmap and against the discs the docs actually name. Statuses restate <code>docs/carindb/06-objectives-roadmap.md</code>; disc columns restate what the other docs say about each disc.</p>
+<section class="legend" aria-label="Status legend"><div class="title">Status legend (used in every figure and table)</div><ul>
+<li><span class="st st-v">V Verified</span> solid fill, solid outline. Docs tag: VERIFIED / RESOLVED, or a roadmap check mark.</li>
+<li><span class="st st-p">P Partial</span> diagonal hatch. Docs tag: PARTIAL, or a roadmap row that mixes a check mark with open items.</li>
+<li><span class="st st-u">? Unknown / open</span> dotted fill, dashed outline. Docs tag: UNKNOWN, RESERVED, or a roadmap question mark.</li>
+<li><span class="st st-n">X Disproved</span> double outline, struck through. Docs tag: NEGATIVE KNOWLEDGE (a hypothesis proven false).</li>
+<li><span class="weak">weak evidence</span> the claim rests only on the CC-93 platform, or on disassembly that was read but not run or cross-checked (docs/fw/03 section 4; docs/carindb/06 &#8220;Evidence rules&#8221;).</li>
+<li><span class="st st-a">grey dotted</span> structural item that is not a status (for example an address range with no data).</li>
+</ul><p style="margin:.5rem 0 0">Every status is also written as a letter or word, so colour is never the only cue. A red-edged box labelled <strong>DOCS CONFLICT</strong> means two docs disagree; see <a href="CONFLICTS.md">CONFLICTS.md</a>.</p></section>
+<h2>1. Decoding by encoding</h2>
+<div class="tbl-scroll"><table><caption>Byte-level decoding of the reference disc (06 &#167;1)</caption><thead><tr><th>Encoding</th><th>Block types</th><th>Status</th></tr></thead><tbody><tr><td>CF=0 plain</td><td>all</td><td><span class="st st-v">Verified</span></td></tr><tr><td>CF=2 zlib</td><td>all</td><td><span class="st st-v">Verified</span></td></tr><tr><td>CF=1 bit-packed</td><td>0x00, 0x0E (carin/parser/cf1/, subrel per disc)</td><td><span class="st st-v">Verified</span></td></tr><tr><td>CF=1 bit-packed</td><td>0x14-0x16, 0x1C-0x1E (one decoder, RR db_pub sub_004b88)</td><td><span class="st st-v">Verified</span></td></tr><tr><td>CF=1 0x00 on DB-REL 34</td><td>passes 0x15 and 0x17, and the +0x18 pass (RR pass 0x1B)</td><td><span class="st st-v">Verified</span></td></tr></tbody></table></div>
+<h2>2. Block type by status by disc</h2>
+<p>Status rule: <span class="st st-v">Verified</span> only if the roadmap row names no open field; <span class="st st-p">Partial</span> if it mixes check marks with question marks or the type appears under &#8220;left open&#8221;. Disc cells: <span class="st st-v">chk</span> the docs report a check or decode on that disc; <span class="st st-a">listed</span> the docs say blocks exist but state no check; <span class="st st-n">absent</span> the docs say there are none; <code>-</code> not stated (not the same as absent). The 2007 CD is the BeNeLux Master CD; CD 20407, 21462, 21486 are not decoded and are left out.</p>
+<!-- matrix:start -->
+<div class="tbl-scroll"><table><caption>Block type by status by disc (generated from the JSON block below)</caption><thead><tr><th>Type</th><th>Role</th><th>Status</th><th>DVD 21708</th><th>DVD 21734</th><th>CD 2952</th><th>CD 21594</th><th>2007 CD</th><th>CD 5944</th><th>Open items</th><th>Docs</th></tr></thead><tbody><tr><td><code>0x00</code></td><td>Street-level tile: geometry, routable graph, names</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>Sections S0, S1, S3; several segment-record bits; S10 flags 2 and 3; S12 flag bits; S13 meaning; what firmware does with speed</td><td>06 §2; 03 §6.6–§6.7</td></tr><tr><td><code>0x01</code></td><td>Coarsest road level (main roads only)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>About 4% of runs left out and why; shape simplification; node codes 2 and 4</td><td>06 §2; 03 §6.7</td></tr><tr><td><code>0x02</code></td><td>Intermediate road level</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>same as 0x01</td><td>06 §2; 03 §6.7</td></tr><tr><td><code>0x03</code></td><td>Finest coarse road level</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>same as 0x01</td><td>06 §2; 03 §6.7</td></tr><tr><td><code>0x04</code></td><td>Per-segment house numbers of the linked 0x00 tile (10 B records)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>-</td><td>-</td><td>Left/right and start/end orientation (about 9% of segments disagree); scheme 1; a check outside Italy; the RR firmware reader</td><td>06 §2, §4 A5; 03 §6.4</td></tr><tr><td><code>0x05</code></td><td>Does not exist on the reference disc; the root omits it from its type list</td><td><span class="st st-a">n/a</span></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>–</td><td>01 §1.2</td></tr><tr><td><code>0x06</code></td><td>POI spatial index into 0x10 (position, category, brand, POI ID)</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 02 §8.1</td></tr><tr><td><code>0x07</code></td><td>Country info and layer directory (12 x 28 B), POI category list, TMC table list</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>Layer params 2 and 3 (param 1 only &#x27;lower scale bound&#x27;, unit unknown); +0x164 trailer meaning; S2 record dimension; S1 +0x0A bytes</td><td>06 §2; 02 §7.3; 01 §4.2</td></tr><tr><td><code>0x08</code></td><td>Quadtree grid of one layer, split over consecutive blocks</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 02 §7.3</td></tr><tr><td><code>0x09</code></td><td>Grid cell node: item pointers into a u32 tile list</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 02 §7.3</td></tr><tr><td><code>0x0A</code></td><td>Country table (city-trie root, language, COUNTRY_ID, ISO code, POI-trie roots)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>+0x1C (500/300/1000/500 everywhere) and +0x26</td><td>06 §2; 01 §4.4</td></tr><tr><td><code>0x0B</code></td><td>Alphabetical one-level letter index over 0x0A</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td><span class="st st-v">chk</span></td><td>–</td><td>06 §2; 01 §4.3</td></tr><tr><td><code>0x0C</code></td><td>City records: name, post town, 0x0F road-trie root, POI index by category and brand</td><td><span class="st st-p">Partial</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>Roadmap lists S0, S1, S3, S5 only; sections S2 and S4 are not described in the roadmap row. Other docs describe 0x0C differently</td><td>06 §2; 01 §4.4.1–§4.4.2</td></tr><tr><td><code>0x0D</code></td><td>City-name letter trie</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>The split rule of the 0x0D trie</td><td>06 §2; 01 §4.4.1</td></tr><tr><td><code>0x0E</code></td><td>Street-name directory: name, kind, language, locality, runs of 0x00 segments, house-number ranges</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 03 §6.3.1</td></tr><tr><td><code>0x0F</code></td><td>Road-name letter trie (build rule known)</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 01 §4.4.1</td></tr><tr><td><code>0x10</code></td><td>POI records (name, locality, brand, address, phone, POI ID, road link)</td><td><span class="st st-v">Verified</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 02 §8.1.1</td></tr><tr><td><code>0x11</code></td><td>POI-name first-letter index (almost always one level)</td><td><span class="st st-v">Verified</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>–</td><td>06 §2; 01 §4.4.1</td></tr><tr><td><code>0x12</code></td><td>Root / superblock: schema, RECORD_SIZE_TABLE, DB-REL, coverage boxes, BLOCK_MAP</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td>-</td><td><span class="st st-v">chk</span></td><td>What the two coverage boxes are used for; two u16 at 0x64; what the sub-revision field does outside the CF=1 widths</td><td>06 §2; 01 §3</td></tr><tr><td><code>0x13</code></td><td>CD info (zlib or plain): DB-REL, string offsets, build-info text</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>The 16 constant bytes (111,111,111 x 1..4: placeholder or a box 10 W..30 E, 40..80 N); the leading 1 fields</td><td>06 §2; 01 §4.1</td></tr><tr><td><code>0x14</code></td><td>Background layer (coarsest scale)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>S2 +0x0e meaning; S1/S2 +4, +0x0a; the 8 B S3 branch (no block uses it); DB-REL below 34</td><td>06 §2, §4 A1; 02 §8.4</td></tr><tr><td><code>0x15</code></td><td>Background layer</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>same as 0x14</td><td>06 §2, §4 A1; 02 §8.4</td></tr><tr><td><code>0x16</code></td><td>Background layer (finest, named features)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-a">listed</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>same as 0x14</td><td>06 §2, §4 A1; 02 §8.2, §8.4</td></tr><tr><td><code>0x17</code></td><td>TMC location tables (100 B records on DB-REL 34, 56 B on DB-REL 26)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>Bits of +0x02, +0x05; which of six points is which; +0x1C/+0x1E; firmware reader not found</td><td>06 §2; 01 §4.7</td></tr><tr><td><code>0x18</code></td><td>TMC location-table index, one block per table</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>0x07 S1 +0x0A bytes; S1 not checked on the CD</td><td>06 §2; 01 §4.7</td></tr><tr><td><code>0x19</code></td><td>TMC positions in Germany (40 B), linked to 0x00 segments (DVD only)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-n">absent</span></td><td><span class="st st-n">absent</span></td><td>Remaining record fields; link to S12 relation</td><td>06 §2, §4 B13; 01 §4.7</td></tr><tr><td><code>0x1A</code></td><td>Position index over 0x19</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-n">absent</span></td><td><span class="st st-n">absent</span></td><td>The 0x0104 field; no firmware reader</td><td>06 §2; 01 §4.7</td></tr><tr><td><code>0x1B</code></td><td>Root of the 0x19 index (key origin 13.5 E 52.5 N)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>-</td><td><span class="st st-n">absent</span></td><td><span class="st st-n">absent</span></td><td>The 0x0104 and 0x1000 fields; no firmware reader</td><td>06 §2; 01 §4.7</td></tr><tr><td><code>0x1C</code></td><td>Background layer</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-n">absent</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>same as 0x14</td><td>06 §2, §4 A1; 02 §8.4</td></tr><tr><td><code>0x1D</code></td><td>Background layer</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-n">absent</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>same as 0x14</td><td>06 §2, §4 A1; 02 §8.4</td></tr><tr><td><code>0x1E</code></td><td>Background layer (one block per disc layer)</td><td><span class="st st-p">Partial</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-v">chk</span></td><td><span class="st st-n">absent</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td>same as 0x14</td><td>06 §2, §4 A1; 02 §8.4</td></tr><tr><td><code>0x64/0x65/0x66</code></td><td>CARINET (own block space): event table, phrase blocks, root</td><td><span class="st st-p">Partial</span></td><td><span class="st st-a">listed</span></td><td>-</td><td>-</td><td><span class="st st-a">listed</span></td><td><span class="st st-v">chk</span></td><td>-</td><td>Root S4; 16 tag differences to the published list; how firmware combines phrase, quantifier and location; --carindb not run on a disc</td><td>06 §2; 01 §4.5</td></tr></tbody></table></div>
+<!-- matrix:end -->
+<p class="note">This table is hand-built from the docs. It is meant to be regenerated from <code>evidence/</code> output: replace the JSON block below and run <code>python docs/site/tools/regen_status.py FILE.json</code>; see <code>docs/site/README.md</code>.</p>
+<details><summary>Matrix data (JSON, machine-readable)</summary>
+<script type="application/json" id="matrix-data">
+{
+ "generated_from": "docs/carindb/06-objectives-roadmap.md, 01-architecture.md, 02-geo.md, 03-road-network.md (hand-built; to be regenerated from evidence/ output)",
+ "status_codes": {
+  "v": "verified",
+  "p": "partial",
+  "u": "unknown/open",
+  "a": "n/a (absent type)"
+ },
+ "disc_cell_codes": {
+  "c": "docs report a check or decode on that disc",
+  "p": "docs say blocks exist, no check stated",
+  "a": "docs say absent",
+  "-": "not stated"
+ },
+ "discs": [
+  {
+   "id": "21708",
+   "label": "DVD 21708"
+  },
+  {
+   "id": "21734",
+   "label": "DVD 21734"
+  },
+  {
+   "id": "2952",
+   "label": "CD 2952"
+  },
+  {
+   "id": "21594",
+   "label": "CD 21594"
+  },
+  {
+   "id": "2007CD",
+   "label": "2007 CD"
+  },
+  {
+   "id": "5944",
+   "label": "CD 5944"
+  }
+ ],
+ "rows": [
+  {
+   "type": "0x00",
+   "role": "Street-level tile: geometry, routable graph, names",
+   "status": "p",
+   "blocks_dvd_21708": "91,756",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "c",
+    "5944": "c"
+   },
+   "open": "Sections S0, S1, S3; several segment-record bits; S10 flags 2 and 3; S12 flag bits; S13 meaning; what firmware does with speed",
+   "docs": "06 §2; 03 §6.6–§6.7"
+  },
+  {
+   "type": "0x01",
+   "role": "Coarsest road level (main roads only)",
+   "status": "p",
+   "blocks_dvd_21708": "2,710",
+   "discs": {
+    "21708": "c",
+    "21734": "p",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "c",
+    "5944": "-"
+   },
+   "open": "About 4% of runs left out and why; shape simplification; node codes 2 and 4",
+   "docs": "06 §2; 03 §6.7"
+  },
+  {
+   "type": "0x02",
+   "role": "Intermediate road level",
+   "status": "p",
+   "blocks_dvd_21708": "3,580",
+   "discs": {
+    "21708": "c",
+    "21734": "p",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "c",
+    "5944": "-"
+   },
+   "open": "same as 0x01",
+   "docs": "06 §2; 03 §6.7"
+  },
+  {
+   "type": "0x03",
+   "role": "Finest coarse road level",
+   "status": "p",
+   "blocks_dvd_21708": "6,740",
+   "discs": {
+    "21708": "c",
+    "21734": "p",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "c",
+    "5944": "-"
+   },
+   "open": "same as 0x01",
+   "docs": "06 §2; 03 §6.7"
+  },
+  {
+   "type": "0x04",
+   "role": "Per-segment house numbers of the linked 0x00 tile (10 B records)",
+   "status": "p",
+   "blocks_dvd_21708": "80,825",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "Left/right and start/end orientation (about 9% of segments disagree); scheme 1; a check outside Italy; the RR firmware reader",
+   "docs": "06 §2, §4 A5; 03 §6.4"
+  },
+  {
+   "type": "0x05",
+   "role": "Does not exist on the reference disc; the root omits it from its type list",
+   "status": "a",
+   "blocks_dvd_21708": "0",
+   "discs": {
+    "21708": "-",
+    "21734": "-",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "01 §1.2"
+  },
+  {
+   "type": "0x06",
+   "role": "POI spatial index into 0x10 (position, category, brand, POI ID)",
+   "status": "v",
+   "blocks_dvd_21708": "2,688",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 02 §8.1"
+  },
+  {
+   "type": "0x07",
+   "role": "Country info and layer directory (12 x 28 B), POI category list, TMC table list",
+   "status": "p",
+   "blocks_dvd_21708": "1",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "p",
+    "5944": "-"
+   },
+   "open": "Layer params 2 and 3 (param 1 only 'lower scale bound', unit unknown); +0x164 trailer meaning; S2 record dimension; S1 +0x0A bytes",
+   "docs": "06 §2; 02 §7.3; 01 §4.2"
+  },
+  {
+   "type": "0x08",
+   "role": "Quadtree grid of one layer, split over consecutive blocks",
+   "status": "v",
+   "blocks_dvd_21708": "117",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "p",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 02 §7.3"
+  },
+  {
+   "type": "0x09",
+   "role": "Grid cell node: item pointers into a u32 tile list",
+   "status": "v",
+   "blocks_dvd_21708": "13,348",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "p",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 02 §7.3"
+  },
+  {
+   "type": "0x0A",
+   "role": "Country table (city-trie root, language, COUNTRY_ID, ISO code, POI-trie roots)",
+   "status": "p",
+   "blocks_dvd_21708": "2",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "c",
+    "5944": "c"
+   },
+   "open": "+0x1C (500/300/1000/500 everywhere) and +0x26",
+   "docs": "06 §2; 01 §4.4"
+  },
+  {
+   "type": "0x0B",
+   "role": "Alphabetical one-level letter index over 0x0A",
+   "status": "v",
+   "blocks_dvd_21708": "2",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "c"
+   },
+   "open": "–",
+   "docs": "06 §2; 01 §4.3"
+  },
+  {
+   "type": "0x0C",
+   "role": "City records: name, post town, 0x0F road-trie root, POI index by category and brand",
+   "status": "p",
+   "blocks_dvd_21708": "4,537",
+   "discs": {
+    "21708": "p",
+    "21734": "p",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "Roadmap lists S0, S1, S3, S5 only; sections S2 and S4 are not described in the roadmap row. Other docs describe 0x0C differently",
+   "docs": "06 §2; 01 §4.4.1–§4.4.2"
+  },
+  {
+   "type": "0x0D",
+   "role": "City-name letter trie",
+   "status": "p",
+   "blocks_dvd_21708": "10",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "The split rule of the 0x0D trie",
+   "docs": "06 §2; 01 §4.4.1"
+  },
+  {
+   "type": "0x0E",
+   "role": "Street-name directory: name, kind, language, locality, runs of 0x00 segments, house-number ranges",
+   "status": "v",
+   "blocks_dvd_21708": "74,247",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 03 §6.3.1"
+  },
+  {
+   "type": "0x0F",
+   "role": "Road-name letter trie (build rule known)",
+   "status": "v",
+   "blocks_dvd_21708": "1,661",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 01 §4.4.1"
+  },
+  {
+   "type": "0x10",
+   "role": "POI records (name, locality, brand, address, phone, POI ID, road link)",
+   "status": "v",
+   "blocks_dvd_21708": "9,518",
+   "discs": {
+    "21708": "p",
+    "21734": "p",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 02 §8.1.1"
+  },
+  {
+   "type": "0x11",
+   "role": "POI-name first-letter index (almost always one level)",
+   "status": "v",
+   "blocks_dvd_21708": "921",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "c",
+    "21594": "c",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "–",
+   "docs": "06 §2; 01 §4.4.1"
+  },
+  {
+   "type": "0x12",
+   "role": "Root / superblock: schema, RECORD_SIZE_TABLE, DB-REL, coverage boxes, BLOCK_MAP",
+   "status": "p",
+   "blocks_dvd_21708": "1",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "-",
+    "5944": "c"
+   },
+   "open": "What the two coverage boxes are used for; two u16 at 0x64; what the sub-revision field does outside the CF=1 widths",
+   "docs": "06 §2; 01 §3"
+  },
+  {
+   "type": "0x13",
+   "role": "CD info (zlib or plain): DB-REL, string offsets, build-info text",
+   "status": "p",
+   "blocks_dvd_21708": "1",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "c",
+    "5944": "c"
+   },
+   "open": "The 16 constant bytes (111,111,111 x 1..4: placeholder or a box 10 W..30 E, 40..80 N); the leading 1 fields",
+   "docs": "06 §2; 01 §4.1"
+  },
+  {
+   "type": "0x14",
+   "role": "Background layer (coarsest scale)",
+   "status": "p",
+   "blocks_dvd_21708": "358",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "p",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "S2 +0x0e meaning; S1/S2 +4, +0x0a; the 8 B S3 branch (no block uses it); DB-REL below 34",
+   "docs": "06 §2, §4 A1; 02 §8.4"
+  },
+  {
+   "type": "0x15",
+   "role": "Background layer",
+   "status": "p",
+   "blocks_dvd_21708": "4,511",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "p",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "same as 0x14",
+   "docs": "06 §2, §4 A1; 02 §8.4"
+  },
+  {
+   "type": "0x16",
+   "role": "Background layer (finest, named features)",
+   "status": "p",
+   "blocks_dvd_21708": "14,661",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "p",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "same as 0x14",
+   "docs": "06 §2, §4 A1; 02 §8.2, §8.4"
+  },
+  {
+   "type": "0x17",
+   "role": "TMC location tables (100 B records on DB-REL 34, 56 B on DB-REL 26)",
+   "status": "p",
+   "blocks_dvd_21708": "920",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "c",
+    "5944": "c"
+   },
+   "open": "Bits of +0x02, +0x05; which of six points is which; +0x1C/+0x1E; firmware reader not found",
+   "docs": "06 §2; 01 §4.7"
+  },
+  {
+   "type": "0x18",
+   "role": "TMC location-table index, one block per table",
+   "status": "p",
+   "blocks_dvd_21708": "13",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "c",
+    "5944": "c"
+   },
+   "open": "0x07 S1 +0x0A bytes; S1 not checked on the CD",
+   "docs": "06 §2; 01 §4.7"
+  },
+  {
+   "type": "0x19",
+   "role": "TMC positions in Germany (40 B), linked to 0x00 segments (DVD only)",
+   "status": "p",
+   "blocks_dvd_21708": "279",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "a",
+    "5944": "a"
+   },
+   "open": "Remaining record fields; link to S12 relation",
+   "docs": "06 §2, §4 B13; 01 §4.7"
+  },
+  {
+   "type": "0x1A",
+   "role": "Position index over 0x19",
+   "status": "p",
+   "blocks_dvd_21708": "1",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "a",
+    "5944": "a"
+   },
+   "open": "The 0x0104 field; no firmware reader",
+   "docs": "06 §2; 01 §4.7"
+  },
+  {
+   "type": "0x1B",
+   "role": "Root of the 0x19 index (key origin 13.5 E 52.5 N)",
+   "status": "p",
+   "blocks_dvd_21708": "1",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "-",
+    "21594": "-",
+    "2007CD": "a",
+    "5944": "a"
+   },
+   "open": "The 0x0104 and 0x1000 fields; no firmware reader",
+   "docs": "06 §2; 01 §4.7"
+  },
+  {
+   "type": "0x1C",
+   "role": "Background layer",
+   "status": "p",
+   "blocks_dvd_21708": "1,461",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "a",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "same as 0x14",
+   "docs": "06 §2, §4 A1; 02 §8.4"
+  },
+  {
+   "type": "0x1D",
+   "role": "Background layer",
+   "status": "p",
+   "blocks_dvd_21708": "172",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "a",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "same as 0x14",
+   "docs": "06 §2, §4 A1; 02 §8.4"
+  },
+  {
+   "type": "0x1E",
+   "role": "Background layer (one block per disc layer)",
+   "status": "p",
+   "blocks_dvd_21708": "53",
+   "discs": {
+    "21708": "c",
+    "21734": "c",
+    "2952": "a",
+    "21594": "p",
+    "2007CD": "-",
+    "5944": "-"
+   },
+   "open": "same as 0x14",
+   "docs": "06 §2, §4 A1; 02 §8.4"
+  },
+  {
+   "type": "0x64/0x65/0x66",
+   "role": "CARINET (own block space): event table, phrase blocks, root",
+   "status": "p",
+   "blocks_dvd_21708": "(separate file)",
+   "discs": {
+    "21708": "p",
+    "21734": "-",
+    "2952": "-",
+    "21594": "p",
+    "2007CD": "c",
+    "5944": "-"
+   },
+   "open": "Root S4; 16 tag differences to the published list; how firmware combines phrase, quantifier and location; --carindb not run on a disc",
+   "docs": "06 §2; 01 §4.5"
+  }
+ ]
+}
+</script>
+</details>
+<h2>3. Worklist</h2>
+<div class="tbl-scroll"><table><caption>Roadmap worklist (docs/carindb/06 &#167;4), status derived from the text of each item</caption><thead><tr><th>#</th><th>Work item</th><th>Status</th><th>State</th><th>Left open</th></tr></thead><tbody><tr><td>1</td><td>0x1C-0x1E CF=1</td><td><span class="st st-v">Verified</span></td><td>done 2026-09-28</td><td>S2 +0x0e meaning; S1/S2 +4, +0x0a; the 8 B S3 branch; DB-REL below 34</td></tr><tr><td>2</td><td>+0x18 pass in packed 0x00 tiles</td><td><span class="st st-v">Verified</span></td><td>done 2026-09-28 (RR pass 0x1B)</td><td>the single 1 bit after the pass; +0x18 value 0x10; DB-REL below 34</td></tr><tr><td>3</td><td>Spatial lookup 0x07-0x09</td><td><span class="st st-p">Partial</span></td><td>done 2026-09-29</td><td>param 0 on area layers, param 1 unit, params 2-3, +0x164 trailer, unreferenced grid on 21734, DB-REL below 34</td></tr><tr><td>4</td><td>Retire superseded code</td><td><span class="st st-u">Unknown / open</span></td><td>open</td><td>decode_s2_links replaces decode_s2_coords; remove the old oracle and scripts</td></tr><tr><td>5</td><td>0x04 vs 0x0E S2 house numbers</td><td><span class="st st-p">Partial</span></td><td>done 2026-09-28 / 2026-10-01</td><td>about 9% of segments disagree; scheme 1; check outside Italy; RR reader</td></tr><tr><td>6</td><td>Route cost (RR)</td><td><span class="st st-u">Unknown / open</span></td><td>open; negative result 2026-10-09</td><td>turn-restriction half found by reading; numeric cost half unfound</td></tr><tr><td>7</td><td>Graph traversal, tile crossing, level switching</td><td><span class="st st-p">Partial</span></td><td>open; candidate found</td><td>sub_04e56c not tied to an S6 record; S8 not investigated</td></tr><tr><td>8</td><td>Unknown fields the firmware reads</td><td><span class="st st-p">Partial</span></td><td>partly explained 2026-10-01</td><td>+0x1D bits 4-6 values, node +6 details, S10 flags 2 and 3, form 7</td></tr><tr><td>9</td><td>Issue 6: where subrel comes from</td><td><span class="st st-p">Partial</span></td><td>firmware side confirmed; reader uses +0x22 since 2026-11-23</td><td>test on CD 2952 and 21594; CD-ID 20407 bytes known (+0x22 = 0x0060)</td></tr><tr><td>10</td><td>RR vs Mk3 db_pub CF=1 diff</td><td><span class="st st-p">Partial</span></td><td>done for 0x00 and 0x14-0x1E</td><td>0x0E and 0x29 remain</td></tr><tr><td>11</td><td>Typed records per block type</td><td><span class="st st-u">Unknown / open</span></td><td>open</td><td>carin API instead of per-type scripts</td></tr><tr><td>12</td><td>Routable export</td><td><span class="st st-p">Partial</span></td><td>street level done 2026-10-03; coarse layers 2026-10-05</td><td>marks meaning, S10 flags 2/3, layers on a DVD, Valhalla, whole-disc export</td></tr><tr><td>13</td><td>Unknown blocks 0x18, 0x1A, 0x1B</td><td><span class="st st-v">Verified</span></td><td>done 2026-09-29; 2007 CD 2026-10-09</td><td>bits of +0x02, +0x05, flags shifted right by 10; 0x0104 and 0x1000; firmware reader</td></tr><tr><td>14</td><td>Encoders (writer)</td><td><span class="st st-p">Partial</span></td><td>plain 0x00-0x03, POI index, 0x0E and 0x00 encoders exist</td><td>0x14-0x16 and 0x1C-0x1E encoders; growing blocks; other types</td></tr><tr><td>15</td><td>Disc image builder and round trip</td><td><span class="st st-p">Partial</span></td><td>partly: in-place patch and read back</td><td>building and burning a new volume; nothing run on a unit</td></tr><tr><td>16</td><td>Refresh the graphify graph</td><td><span class="st st-u">Unknown / open</span></td><td>open</td><td>graph still points at the old cf1.py</td></tr><tr><td>17</td><td>dbd handler addresses in fw/02</td><td><span class="st st-v">Verified</span></td><td>done 2026-10-09</td><td>&#8211;</td></tr></tbody></table></div>
+<div class="conflict"><p><strong>Status of S0, S1, S3 of <code>0x00</code>.</strong> The roadmap marks them unknown while <code>03-road-network.md</code> describes S1 and S3; <code>0x00</code> is therefore shown Partial. <strong>The CF=1 header.</strong> <code>04-cf1-codec.md</code> says no ports remain, the roadmap still lists <code>0x0E</code> and <code>0x29</code> (item 10). Details: <a href="CONFLICTS.md">CONFLICTS.md</a>.</p></div>
+
+</main>
+<footer class="site"><div class="wrap">Everything here restates <code>docs/carindb/*.md</code> and <code>docs/fw/*.md</code>; nothing new is claimed. Where those docs say PARTIAL or UNKNOWN, the figures say so. Static page, no scripts, no external requests.</div></footer>
+</body>
+</html>
