@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Regenerate the block type x status x disc matrix in docs/site/status.html.
 
 Usage:
@@ -78,7 +78,7 @@ def main(argv):
     if not path:
         print(__doc__)
         return 2
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     validate(data)
     if not check:
         PAGE.write_text(splice(page, data), encoding="utf-8", newline="\n")
