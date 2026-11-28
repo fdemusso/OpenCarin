@@ -191,7 +191,7 @@ enum Rec {
 
 /// Decode the block at `sector` (CF 0 / 2 / 1) the way `CarinVolume.block(sector).data` does.
 /// None = no data (unsupported or undecodable CF=1 block).
-fn tile_data(disc: &Disc, sector: u32, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> (u16, Option<Vec<u8>>) {
+pub fn tile_data(disc: &Disc, sector: u32, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> (u16, Option<Vec<u8>>) {
     let head = disc.raw(sector as usize, 1);
     let bid = be32(head, 0);
     assert!(bid >> 8 == sector, "sector {sector}: BLOCK_ID says {}", bid >> 8);
