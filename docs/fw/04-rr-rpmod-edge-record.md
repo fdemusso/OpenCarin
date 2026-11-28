@@ -1049,8 +1049,11 @@ toward a target, then gate the advance with:
   table at `0x4e944`-`0x4e950` (`.word 0x24, 0x2c, 0x48, 0x64`, relative to `0x4e930`) and the code at
   each target: **`+0x15` = 0 → always allowed; 1 → allowed only when the decoded `mode`/direction byte
   `rec+0xc` is 0; 2 → allowed only when `rec+0xc` is 1; 3 → never allowed.** A second, simpler
-  predicate `sub_04e9ac(rec)` (`+0x15 == 3 → 0, else → 1`) agrees with case 3 and is used as a
-  cheaper pre-check elsewhere. This is the first firmware-read decode of what `+0x15`'s four values
+  predicate `sub_04e9ac(rec)` (**`+0x15 == 3 → 1, else → 0`**, i.e. an "is closed" test; corrected
+  2026-11-28, the first version of this paragraph had the polarity inverted) agrees with case 3. Checked
+  on the real RR 0101 `bsw2` module in Ghidra (`0x15f69c`: `lbu t0,0x15(a0)`, `li t1,3`, `beql t0,t1`
+  with `li v0,1` in the delay slot, else `v0 = 0`); how its callers use the result was not traced, so
+  the "cheaper pre-check" role is unconfirmed (evidence registry FW-0013, FW-0014). This is the first firmware-read decode of what `+0x15`'s four values
   actually mean (0 = two-way, 1/2 = one-way in one physical direction each depending on the
   traversal's own direction byte, 3 = closed) — previously the field was named but its values were
   not decoded;
