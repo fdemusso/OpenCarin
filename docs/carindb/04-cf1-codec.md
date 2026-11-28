@@ -1,10 +1,12 @@
 # Part 4 — `COMPRESSION_FLAG = 1` Codec — RESOLVED
 
-> **Status: ✅ RESOLVED — decoder and serializer complete** (2026-09-19).
-> Block types `0x00`, `0x0E`, `0x14`–`0x16` and `0x1C`–`0x1E` decoded (the last six
+> **Status (registry `codec.toml`): decoders verified on DVD 21708 for `0x00` and the six scale layers
+> (CODEC-0001, CODEC-0002, CODEC-0003); `0x0E` partial (CODEC-0017: 10 sampled blocks re-run); DB-REL < 34 discs and
+> the RR-vs-Mk3 difference for `0x0E` and `0x29` are open (CODEC-0022 unknown; roadmap §4 item 10; CONFLICTS C13).**
+> Original banner (2026-09-19): "RESOLVED — decoder and serializer complete". Block types `0x00`, `0x0E`, `0x14`–`0x16` and `0x1C`–`0x1E` decoded (the last six
 > re-transcribed from the RoadRunner firmware on 2026-09-28, §9.11.11; `0x00` completed from it
 > the same day: pass `0x15` sentinel and pass `0x1B`, §9.11.12); `0x0E` CF=1 serializer
-> (`encode_type0E`) oracle 10/10 PASS. No remaining ports needed for routing.
+> (`encode_type0E`) oracle 10/10 PASS. ~~No remaining ports needed for routing.~~ (not established: the `docs/fw/*.asm` listings are Mk3, and the RR-vs-Mk3 diff for `0x0E` and `0x29` is still open.)
 > For the exhaustive list of *falsified* codec hypotheses (do not re-attempt),
 > read [`05-failed-attempts.md`](05-failed-attempts.md) **before** trying anything here.
 >
@@ -27,7 +29,9 @@ The decoder was found in the navigation unit's original firmware: module `pbp`
 
 **Verification**: 1,200 `CF=1` blocks of type `0x00` decoded → 1,200 with a
 readable name blob consistent with the block's bbox (El Hierro, Algarve, Alentejo,
-with real street names and road codes).
+with real street names and road codes). This early check covers pass `0x14` only (see §9.11.8); the
+current proof is `oracle_type00.py` on all 86,107 CF=1 `0x00` tiles of DVD 21708 (CODEC-0001, verified). That the codec is bit-packing and not
+a general compressor is partial (CODEC-0004).
 
 ### Why every previous hypothesis was wrong (and now consistent)
 
@@ -54,7 +58,7 @@ The decoder is **not** in `dbd`, `dbq`, `dbc` (daemon, query, cache). `Mk3`/`RR`
 `usw_load` modules are the MMI side and do not contain the codec.
 
 **Unique codec signature** — the text decoder's 42-byte character table, identical
-across all firmwares:
+across all firmwares (partial, CODEC-0015: a hand comparison; the Ghidra evidence entries with sha256 and address are still to be written):
 
 ```
 61 65 | 73 74 72 00 | 20 64 67 68 69 6c 6e 6f | e0 e1 … fd ac
@@ -99,7 +103,7 @@ of [`01-architecture.md`](01-architecture.md) §3.2.
 - In **m68k firmware** (`pbp` / `db_pub`), the table is copied into the module's Global Data Area at `-$71cc(a6)` and accessed as `-(0x71cc - 2*idx)(a6)`.
 - In **MIPS firmware**, the table is pointed to by `-0x7900($gp)` with `field(X) = T[(X-8)/2]`.
 
-Entries used by the type `0x00` decoder (CC-93 default → DB-REL 34 actual):
+Entries used by the type `0x00` decoder (CC-93 default → DB-REL 34 actual; the DB-REL 34 column is verified on DVD 21708, ARCH-0014; the CC-93 defaults are a hand reading, CODEC-0020 partial):
 
 | id | role | CC-93 | DB-REL 34 |
 |---|---|---:|---:|
@@ -292,6 +296,11 @@ widths on all four discs tested, because section 4 is decoded before the section
 field, and the tie used to resolve to 14 bits, which is wrong for CD-ID 21708. The
 text is decoded last, so the name check separates them:
 
+The "detected" column is the output of the data-driven `calibrate()`, **not** the superblock value: on DVD 21708
+`+0x22` is `0x0060` (96) and `calibrate()` returns 9 (FW-0038, verified); the firmware only tests `< 9`, so 96 and 9 behave alike,
+but "`+0x22`" and "subrel 9" are two different numbers. Only the 21708 row was re-run here (CODEC-0011 verified: the 14-bit width fails the
+oracle on 149 of 150 tiles); the CD-ID 2952, 21594 and 5944 rows are contributors' runs (CODEC-0012, CODEC-0013 partial). CONFLICTS C12.
+
 | Disc | names hit, 14 bits | names hit, 16 bits | detected |
 |---|---|---|---|
 | CD-ID 2952 (DB-REL 22) | 1.00 | 0.04 | 14 bits (subrel 8) |
@@ -300,7 +309,7 @@ text is decoded last, so the name check separates them:
 | CD-ID 21708 (DB-REL 34) | 0.02 | 1.00 | 16 bits (subrel 9) |
 | CD-ID 21734 (DB-REL 34) | 0.00 | 1.00 | 16 bits (subrel 9) |
 
-Superblock `+0x22` is that sub-revision (RR `db_bh_read`, roadmap item 9). The first data point from a
+Superblock `+0x22` is that sub-revision (RR `db_bh_read` loads it and stores it at the global that the width test reads: FW-0009, FW-0010 verified at instruction level; that the buffer is the superblock is not yet shown, FW-0011 partial; roadmap item 9, which makes `CarinVolume.subrel` read `+0x22`). The first data point from a
 disc: CD-ID 5944 has `+0x22` = `0x0008` and `calibrate()` independently picks subrel 8 (daglitch,
 issue #6); the DVDs 21708 / 21734 have `0x0060`, which is >= 9 (16 bits). The value is a version number,
 not an offset: read as an offset `0x0008` would point into the block header, and the `{offset, count}`
@@ -343,7 +352,7 @@ The oracle is **content**, not length: real text implies prologue, verbatim
 sections, and bit-packed decoding of sections 0,1,2,4,5,6,7,11 are byte-exact.
 Cross-check with bbox rules out coincidence.
 
-**Status**: all routing-relevant block types **resolved**.
+**Status**: decoders for all block types that occur as CF=1 on DVD 21708 (CODEC-0003) pass their oracles there; "all routing-relevant block types resolved" was too broad: it was written when only pass `0x14` of `0x00` had been checked, and `0x0E` is only sampled (CODEC-0017 partial).
 - `0x00` (map drawing): decoder verified on 1,200 blocks (1,200/1,200 readable names).
   That check only covers pass `0x14`: passes `0x15`/`0x17` were misaligned until 2026-09-28;
   now every CF=1 `0x00` block of 21708 and 21734 passes `oracle_type00.py` (§9.11.12).
@@ -362,7 +371,7 @@ Type `0x0E` Section 2 oracle (2026-09-19): ground-truth write trace from m68k fi
 (`pbp+0x41c0`). The 24-byte record stores **raw anchor + raw deltas** — not pre-computed
 coordinates. Layout: `+0` i32 x_anc; `+4` i32 y_anc; `+8..+14` 4×u16 raw_delta[0..3]
 (width = `is_16?16:M_hi`, `is_16` consumed from bitstream but NOT stored); `+16` i32
-anchor_f2 (anchor bytes 8–11, previously missing); `+20` u16 val1 = `getbits(13)<<1` (15 bits from sub-revision 9);
+anchor_f2 (anchor bytes 8–11, previously missing); `+20` u16 val1 = `getbits(13 if subrel < 9 else 15)<<1` (15 bits on the DVDs, CODEC-0011; the m68k text shows 13);
 `+22` u16 val2 = `getbits(M_lo)`. End-to-end check sector 2252227: 0/133 bad anchor
 indices, 556/556 non-zero val1/val2. See `docs/carindb/03-road-network.md` §6.3.1 for
 full verified layout table and `docs/fw/pbp_0x0E_decoder.asm` for write trace.
@@ -371,9 +380,9 @@ are house-number ranges, `anchor_f2` is a `0x00` `BLOCK_ID`, `val1`/`val2` are a
 SECTION_4 offset and count. `val1` is 15 bits from sub-revision 9 (§9.11.7); with
 that, the `CF=1` S2 decode is 100% consistent on all four discs tested.
 
-## 9.11.9 `encode_type0E` — CF=1 serializer (STEP 4, ✅ 2026-09-19)
+## 9.11.9 `encode_type0E` — CF=1 serializer (STEP 4, 2026-09-19; round trip sampled, CODEC-0017 partial)
 
-`carin/parser/cf1.py` — `encode_type0E(decoded, table, dbrel) → bytes`.
+`carin/parser/cf1/decoder_0e.py` — `encode_type0E(decoded, table, dbrel) → bytes`.
 
 **Algorithm** (inverse of `decode_type0E`):
 
@@ -509,7 +518,7 @@ so the absolute branch (`kind 0xae`) is transcribed but untested; DB-REL < 34 di
 `0x00` is `sub_005e6c` (`bsw2` 0101, dispatch case `+0x2b74`,
 `tools/firmware/rr_cf1_dispatch.py`); section helpers `sub_005038` (S0), `sub_0051e4`
 (S1), `sub_005378` (S2), `sub_005594` (S4, `kind` in `$a2`). Listing:
-`python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 db_pub out.asm`.
+`python tools/firmware/mips_listing.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 db_pub out.asm` (the file is in `firmware_extracted/`; the tool's own default path may still say `build/fw/`). Registry: the pass order is CODEC-0005 (verified), the dispatcher routing is CODEC-0016 (partial: needs firmware evidence), the "pass `0x1B` only in RR builds" claim is CODEC-0019 (partial), the trailing 1 bit and the `+0x18` statistics are CODEC-0006..CODEC-0008 (partial / unknown).
 
 Pass by pass, the RR matches the port (prologue `T[0x0b]`, `PB_*` from `e2.count`,
 `e4/e7/e10/e11/e12.count + 1`, two raw widths, verbatim S3 (+1 record), S9, S10, S12 if
