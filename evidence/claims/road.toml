@@ -383,7 +383,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/road_0e_links.py dataset/NAV_DB_21708.ISO --stride 2000"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -400,7 +400,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/road_0e_links.py dataset/NAV_DB_21708.ISO --stride 2000"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -417,7 +417,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/road_0e_links.py dataset/NAV_DB_21708.ISO --stride 2000"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -434,7 +434,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/road_0e_links.py dataset/NAV_DB_21708.ISO --stride 2000"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -483,7 +483,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/assert_house_numbers.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -500,7 +500,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/assert_house_numbers.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -517,7 +517,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/assert_house_numbers.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -534,7 +534,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python evidence/checks/assert_house_numbers.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
