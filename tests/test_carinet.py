@@ -95,7 +95,7 @@ def test_read_carinet_rejects_a_foreign_file():
 
 
 def test_check_accepts_a_consistent_file_and_flags_a_wrong_limit():
-    from scripts.routing.check_carinet import check
+    from tools.verify.check_carinet import check
     fail, rep = check(make_carinet())
     assert not any(fail.values()) and rep["events"] == 3 and sorted(rep["sets"]) == [1, 2]
     assert rep["sets"][2]["quantifier_without_Q"] == 1       # the German phrase has no Q
@@ -104,7 +104,7 @@ def test_check_accepts_a_consistent_file_and_flags_a_wrong_limit():
 
 
 def test_main_prints_and_returns_the_failure_state(tmp_path, monkeypatch, capsys):
-    import scripts.routing.check_carinet as chk
+    import tools.verify.check_carinet as chk
     path = tmp_path / "CARINET"
     path.write_bytes(make_carinet())
     monkeypatch.setattr(sys, "argv", ["check_carinet", str(path)])

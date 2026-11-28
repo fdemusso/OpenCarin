@@ -6,6 +6,11 @@
 > [`04-cf1-codec.md`](04-cf1-codec.md). **Read this file before proposing any new
 > codec attack.**
 >
+> **Scope note (registry).** Sections 9.1–9.10 are codec negative knowledge; none of it is a registry claim yet
+> (the codec refutations are not seeded in `evidence/claims/codec.toml`), so treat the counts as the 2026-09 session's own.
+> §9.12 is not a codec finding: it concerns the spatial index and the firmware search for the `0x07` parameters
+> (registry GEO-0012 refuted, FW-0033 refuted, GEO-0016 / GEO-0017 hypothesis / unknown).
+>
 
 
 ---
@@ -141,15 +146,15 @@ Second image `NAV_DB_21734` (build 2018-05-09, **same binary schema**).
    combos total).
 6. **Reusable value**: the methodology (index bboxes across editions, filter by
    identical descriptor, `difflib` excluding low-variety runs as oracle) is valid for
-   **any** future hypothesis. Reference map in `build/cross_iso_type0.pkl`.
+   **any** future hypothesis. Reference map in `build/cross_iso_type0.pkl` (a build artefact, not in the repo; regenerate it).
 
 ### 9.12 Spatial index `0x07`–`0x09` (issue #20, 2026-09-29) — not a codec attempt
-1. **"All DVD tile edges are multiples of 98,304 from `(0, 0)`" — falsified** on every tile of
-   both DVDs (`scripts/geo/check_spatial_index.py`): 0 of 128,690 (21708) and 0 of 147,272
+1. **"All DVD tile edges are multiples of 98,304 from `(0, 0)`" — falsified** (registry GEO-0012, refuted; re-run on DVD 21708, 21734 is the contributor's) on every tile of
+   both DVDs (`tools/verify/check_spatial_index.py`): 0 of 128,690 (21708) and 0 of 147,272
    (21734) tiles have their corner on that grid, and 2,837 / 3,887 have a side that is not a
    multiple of 98,304 (sides 24,576 and 49,152 exist). The rule that holds is root side /
    `2^k` (`02-geo.md` §7.3). `find_bbox`, built on the old rule, is marked superseded.
-2. **Firmware reader of the `0x07` layer parameters — not found.** Searched the 17 modules of
+2. **Firmware reader of the `0x07` layer parameters — not found** (this shape-search method is refuted, FW-0033; the reader `dbq 0x21270` is FW-0032, partial). Searched the 17 modules of
    RR `V_2_RR_0101_BMWC01S_app_sw_bsw2` (all code, capstone, not Ghidra) for two shapes:
    - a 28-byte record read: `lw` at `+0/+4/+8/+0xC/+0x10` and `lh`/`lhu` at `+0x14/+0x16` on one
      base register within 80 instructions (base offset 0 or `0x14`). One hit, `mm +0x304e0`:

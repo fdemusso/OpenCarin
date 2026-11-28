@@ -17,7 +17,7 @@ What is exported (see `docs/carindb/03-road-network.md` §6.7 for the fields):
 ```bash
 # --sector-size is the unit BLOCK_ID counts in: 2048 for most CDs, 512 for DVDs and for CDs whose
 # ABSTRACT reads "carinet16s512". Without it a single /carindb is read in 2048-byte sectors.
-python3 scripts/routing/export_routable.py /path/to/carindb --sector-size 512 \
+python3 tools/export/export_routable.py /path/to/carindb --sector-size 512 \
     --bbox 5.4 51.35 5.6 51.5 --out build/region 2>&1 | tee export.txt
 ```
 

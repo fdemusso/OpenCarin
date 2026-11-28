@@ -1,0 +1,506 @@
+# Area: TMC (types 0x17-0x1B location tables and indexes, road section 12 links, CARINET event list).
+# Seeded 2026-11-28 from docs/carindb/01-architecture.md 4.7 and 4.5, 03-road-network.md 6.7 (S12),
+# 06-objectives-roadmap.md. Local data: NAV_DB_21708.ISO only. Contributor discs (2007 Master CD,
+# CD-ID 5944) are external evidence and never make a claim verified.
+# Shorthand for the commands (written out in full below):
+#   IDX = tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO [--geometry]
+#   LOC = tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100  (sampled)
+
+[[claim]]
+id = "TMC-0001"
+statement = "The 0x17 blocks form one doubly linked chain (+0x0C next BLOCK_ID, +0x10 previous, 0 at the ends); each holds one TMC table id at +0x14 and its first / last location code at +0x16 / +0x18, with records ascending by code."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "check_tmc_index.py: 920 0x17 blocks covered by 13 tables, no failures. 21734: 1,076 0x17 blocks covered by 13 tables, no failures."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0002"
+statement = "The 0x18 block of a TMC table holds 8-byte records {u32 BLOCK_ID of a 0x17 block, u16 first location code, u16 0} in chain order, ending with a terminator {0, last code + 1, 0} that is counted in S0; the table id at +0x0C is (LTN << 4) | CC."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "13 tables cover 920 of 920 0x17 blocks on 21708. 21734: 13 tables cover 1,076 of 1,076 0x17 blocks."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0003"
+statement = "0x07 SECTION_1 holds one 20-byte record per TMC table (BLOCK_ID of the 0x18 block, table id, first code, country-name offset, COUNTRY_ID, a list of COUNTRY_IDs), and the low nibble of the table id is the RDS country code of the country 0x07 names."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "13 of 13 tables on 21708 match the script's RDS country code map. The 0x07 S1 +0x0A bytes stay open (TMC-0020). 21734: 13 of 13 tables pass."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0004"
+statement = "The 0x19 blocks form one doubly linked chain of 40-byte records sorted by the key (u16 x, u16 y) compared as unsigned; +0x14 / +0x18 of the block hold the first / last key."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "92,341 records in 279 blocks on 21708. 21734: 93,189 records in 282 blocks."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0005"
+statement = "0x19 records link to other 0x19 records by (BLOCK_ID +0x08, offset +0x16) and (BLOCK_ID +0x0C, offset +0x18), and every non-null link lands on a record start."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "133,082 record links on 21708, 0 failures. The doc quotes 133,082 / 133,684, apparently one figure per DVD, without saying so. 21734: 133,684 record links, 0 failures."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0006"
+statement = "0x1A S0 lists every 0x19 block in chain order as {u32 BLOCK_ID, i16 x, i16 y} (its first key) followed by a terminator {0, last key} that is not counted in S0."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "279 entries, 0x19 chain of 279 blocks on 21708. The 0x0104 constant at 0x1A +0x0C is not explained (TMC-0021). 21734: 282 entries, 0x19 chain of 282 blocks."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0007"
+statement = "0x1B is a single 22-byte record {BLOCK_ID of 0x1A, first key, i32 X0, i32 Y0, u16, u16, u16 COUNTRY_ID}; the key origin is 13.5 E, 52.5 N and COUNTRY_ID is 0x51 (de)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "Printed on 21708: origin 13.5000 E, 52.5000 N, u16 0x104 0x1000, country 0x51 de. The meaning of the two u16 constants is open (TMC-0021). Same origin, constants and COUNTRY_ID on 21734."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0008"
+statement = "The 0x19 key is a position in 100 m steps on a 6,371 km sphere around the 0x1B origin: y = round(R (lat - lat0) / 100), x = round(R (lon - lon0) cos(lat) / 100)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "--geometry on 21708: 83,005 records fitted against the midpoint of their linked segment, R = 6,370,947 / 6,370,957 m, residual sd 1.2 steps, mean residual within 0.04 step for both signs (rounding, not truncation). The fit cannot separate 6,371,000 m from radii within ~50 m. 21734: 82,965 records fitted, R = 6,370,932 / 6,370,954 m, residual sd 1.15 / 1.16 steps."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin --geometry"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0009"
+statement = "0x19 +0x04 is the BLOCK_ID of a 0x00 tile (0 on about 9% of records) and +0x14 is the byte offset of a SECTION_4 segment in that tile."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "21708: 83,005 records linked to 7,626 tiles, 9,336 without a tile. 21734 counterpart: TMC-0030."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0010"
+statement = "The 0x19 key of the position index uses cos(lat0) of the origin instead of cos(lat) of the record."
+status = "refuted"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "With cos(lat0) the residual is 93 steps against 1.2 with cos(lat); the passing geometry check (TMC-0008) uses cos(lat). Truncation instead of rounding is refuted the same way (bias would be -0.5 / +0.5)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0011"
+statement = "A 0x17 record is 100 bytes on DB-REL 34 (RECORD_SIZE_TABLE[0x46]); records start at +0x1C and the string area starts exactly where the record area ends."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #22"
+notes = "Sampled: 46 of 920 0x17 blocks of 21708 (stride 20). The 2007 CD and the 56-byte DB-REL 26 case are TMC-0019 / TMC-0018. 21734: 54 of 1,076 0x17 blocks sampled, 0 bad."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/tmc_record_size.py dataset/NAV_DB_21708.ISO --expect 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/tmc_record_size.py dataset/High_2019_WE_SC_SL.bin --expect 100"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0012"
+statement = "In a 0x17 record every string pointer (+0x06 road number, +0x08 road name, +0x0A location name, +0x0C second name) lands in the block's string area, and every link (+0x0E parent, +0x10 road code, +0x12 previous, +0x14 next, +0x18 first, +0x1A last) is a location code of the same table, with previous / next symmetric."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #22"
+notes = "check_tmc_locations.py on 21708 reports no failures over the full record pass (293,606 records: 51,270 lines, 224,509 points, 17,827 areas). +0x10 is a road code shared by points of a road, not strictly a link: the script's link list is parent, road, prev, next, first, last. 21734: no failures over 347,938 records (63,706 lines, 260,112 points, 24,120 areas)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0013"
+statement = "A 0x17 location point is (u32 X, u32 Y) at +0x20 with X = (lon + 30) * 2e9 / 360 and Y = lat * 2e9 / 360, and all decoded points lie within lon -35..65, lat 20..75."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #22"
+notes = "The Europe-range test passes on 21708 and the section 12 distance test (TMC-0016) would not pass with a wrong frame, but the exact frame constants are only exercised through the parser, not asserted. Which of the six coordinate pairs is which stays open (TMC-0022)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0014"
+statement = "0x17 +0x02 type bits split records into area (0), line (1) and point (2, 6, 10, ..., 30 and a few 25)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #22"
+notes = "Counts are from the 2007 CD (17,487 area, 32,327 line); on 21708 the script prints 51,270 line, 224,509 point, 17,827 area. Only the three-way split is decoded; the finer bits are not."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0015"
+statement = "A road-tile section 12 (+0x14 of an S4 record) is a list of u16 triples (direction 6 / 7 / 8, location code, flags) whose flags & 0x3FF is the table id of 0x18, so a triple names its own table and the code names an existing 0x17 record."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "issue #22"
+notes = "Sampled every 100th 0x00 tile of 21708: 115,873 triples, 115,313 resolve, 560 (0.48%) code not in table (the script fails above 1%), 3 tiles did not parse, no table used that is absent from the disc. The doc's 0.04% figure and the UK ids are for the 2007 CD (TMC-0023). 21734: 127,324 triples, all resolve, 2 tiles did not parse, no table used that is absent from the disc."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0016"
+statement = "A segment's section 12 point locations lie near the segment: the median distance from the nearest segment vertex to the nearest record point is far below that of a random point of the same table."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "issue #22"
+notes = "21708 sampled (stride 100): 61,972 point links, median 0.79 km, p90 5.53 km against 278 km for random points; the script fails above 10 km median. The segment lies between two TMC points, so 0 is not expected. 21734: 70,503 point links, median 0.79 km, p90 5.25 km against 270 km for random points."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "TMC-0017"
+statement = "Section 12 direction 8 names only line locations, while directions 6 and 7 name points and lines about equally often; 6 and 7 are the two travel directions and 8 both."
+status = "hypothesis"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "issue #22"
+notes = "The first half is visible in the 21708 run output ((8, line) 33,412, no (8, point)) but the script does not assert it; the direction meaning is explicitly unverified in the doc."
+
+[[claim]]
+id = "TMC-0018"
+statement = "On DB-REL 26 (North America 2002, CD-ID 5944) the 0x17 record is 56 bytes with a single location point at +0x20 / +0x24, and the disc has 20 0x17 and 3 0x18 blocks but no 0x19 / 0x1A / 0x1B."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09", "docs/carindb/09-known-discs.md"]
+source = "issue #22"
+notes = "Contributor disc (daglitch), not local; tests/test_tmc.py::test_db_rel_26_record_has_one_point only checks the parser on a synthetic record. The 56-byte size is derived from one block's S0 and its smallest name pointer, the same method as TMC-0011, which could be run on this disc by its owner."
+[[claim.evidence]]
+kind = "external"
+ref = "issues #17 and #22 (daglitch, CD-ID 5944)"
+
+[[claim]]
+id = "TMC-0019"
+statement = "The 2007 Master CD (DB-REL 34, 512-byte unit) carries 1,164 0x17 blocks and 14 0x18 blocks with 189,973 location records in 14 tables, but no 0x19, 0x1A or 0x1B."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #22"
+notes = "Contributor disc (Tintom1), not local. The doc ran check_tmc_locations.py on it; not repeatable here."
+[[claim.evidence]]
+kind = "external"
+ref = "issue #22 (Tintom1, 2007 Master CD), docs/carindb/09-known-discs.md"
+
+[[claim]]
+id = "TMC-0020"
+statement = "The 13 table ids on the DVDs match the published TMC location table list (country, CC and LTN) for 12 of 13; the UK table has LTN 10 on the disc and 7 in the published list, and road tiles of the 2007 CD use both 0x0AC (LTN 10) and 0x07C (LTN 7)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "issue #17"
+notes = "The published list (TMCINFO.ini quoted in redsea issue #97) is not in the repo; the on-disc table ids are checked by TMC-0003. The UK LTN 7 / 10 counts (28,350 and 18,991 triples) are from the 2007 CD."
+[[claim.evidence]]
+kind = "external"
+ref = "https://github.com/windytan/redsea/issues/97 (published table list), issue #22 (2007 CD triples)"
+
+[[claim]]
+id = "TMC-0021"
+statement = "The meaning of the 0x07 SECTION_1 +0x0A bytes, of the 0x1A constant 0x0104 and of the 0x1B constants 0x0104 / 0x1000 is not known."
+status = "unknown"
+docs = ["docs/carindb/06-objectives-roadmap.md#2-block-types-and-their-meaning"]
+source = "own"
+notes = "Same values on both DVDs; no firmware reader found."
+
+[[claim]]
+id = "TMC-0022"
+statement = "The bits of 0x17 +0x02 and +0x05, which of the six 0x17 coordinate pairs is which, and the fields +0x1C / +0x1E are not decoded."
+status = "unknown"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "own"
+notes = "Hypothesis in the doc: +0x44 / +0x4C are typically 45 m from +0x20 (perhaps the two carriageways); +0x54 / +0x5C repeat +0x20 for 58% / 63% of records that have one."
+
+[[claim]]
+id = "TMC-0023"
+statement = "Section 12 is populated on the 2007 Master CD (553,787 triples in 2,095 of 2,499 sampled tiles) and flags & 0x3FF is the table id there too (0x1D de, 0x20F fr, 0x11E es)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "issue #22"
+notes = "Contributor disc, not local; the same triple structure is verified on 21708 (TMC-0015)."
+[[claim.evidence]]
+kind = "external"
+ref = "issue #22 (Tintom1, 2007 Master CD)"
+
+[[claim]]
+id = "TMC-0024"
+statement = "Section 12 of a road tile is empty on every CD."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Refuted 2026-10-09 by the 2007 Master CD (DB-REL 34, 512-byte unit), where S12 is populated; the doc keeps a note about the earlier wrong statement. Refuting disc not local."
+[[claim.evidence]]
+kind = "external"
+ref = "issue #22 (Tintom1, 2007 Master CD)"
+
+[[claim]]
+id = "TMC-0025"
+statement = "The bits of S12 flags >> 10 (0-3 and 6-8 occur) and the relation of the S12 link to the DVD's 0x19 links are not decoded."
+status = "unknown"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Listed as 'Open' in 6.7."
+
+[[claim]]
+id = "TMC-0026"
+statement = "CARINET is a block space of its own: root 0x66 at sector 0, a 0x64 event table chain and 0x65 phrase blocks in 11 text sets of 1,493 event codes each; the 0x64 key and attribute word stay in the documented ranges (nature 0..2, directionality 0..2, duration 0..4, urgency 0..2, update class 1..39)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#45-carinet--alert-c-event-texts-independent-block-space"]
+source = "issue #22"
+notes = "check_carinet.py on the /CARINET of 21708: no failures; sets 15 and 17 print 1,493 codes with 0 missing. The comparison with the published ALERT-C event list is not in the script. 21734: 1,493 events, 49 text blocks, 11 text sets, no failures."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python tools/verify/check_carinet.py dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "TMC-0027"
+statement = "CARINET text set 17 is American English; text sets are numbered like the LANGUAGE field of the 0x0A country records."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#45-carinet--alert-c-event-texts-independent-block-space"]
+source = "issue #22"
+notes = "Observed on the 2007 CD (set 17 = American English); not checked on 21708 here beyond the layout."
+[[claim.evidence]]
+kind = "external"
+ref = "issue #22 (2007 Master CD)"
+
+[[claim]]
+id = "TMC-0028"
+statement = "How the firmware combines a CARINET phrase, a quantifier and the 0x17 location, the 16 tag differences to the published event list, and CARINET root S4 are not known."
+status = "unknown"
+docs = ["docs/carindb/06-objectives-roadmap.md#2-block-types-and-their-meaning"]
+source = "own"
+notes = "Roadmap table. 'The --carindb option was not run on a disc' (language numbering vs 0x0A)."
+
+[[claim]]
+id = "TMC-0029"
+statement = "No firmware reader of the 0x17-0x1B blocks has been found; the RR hdltmc switch at +0x2f620 is not one."
+status = "unknown"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09", "docs/carindb/06-objectives-roadmap.md#4-open-work-by-priority"]
+source = "own"
+notes = "Negative search (immediates, scale constants) by hand-written scripts; the claim that hdltmc +0x2f620 is not a block reader is FW-0021. Ghidra xrefs on the 0x17 BLOCK_TYPE load sites in db_pub / dbq are the untried approach."
+
+[[claim]]
+id = "TMC-0030"
+statement = "On DVD 21734 0x19 +0x04 is the BLOCK_ID of a 0x00 tile (0 on 10,224 of 93,189 records, 11.0%) and +0x14 is the byte offset of a SECTION_4 segment in that tile: 82,965 records link to 7,737 tiles."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09"]
+source = "own"
+notes = "Counterpart of TMC-0009 (9,336 of 92,341 records, 10.1%, without a tile on 21708; the \"about 9%\" in TMC-0009 understates it)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin --geometry"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900

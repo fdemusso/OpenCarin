@@ -33,8 +33,8 @@
 
 - Module: `rpmod` in `/V_2/RR/0101/BMWC01S/app_sw/bsw2` at `0x110cf0` (MIPS32 BE, OS-9000),
   code `0x3000`–`0x8e008`, ~1,490 non-leaf functions.
-- Listing: `python scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm`
-  (extract `build/fw/` first with `scripts/firmware/extract_firmware.py`).
+- Listing: `python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm`
+  (extract `build/fw/` first with `tools/firmware/extract_firmware.py`).
 - Calls: `lui/addiu $at` + `addu $at, $at, $fp` + `jalr $at`, target = imm + `0x7FF0`
   (same as `db_pub`); the listing annotates them as `; -> sub_xxxxxx`.
 - **DB descriptor** `gp[-0x6064]`: `+0x14` = DB-REL (`sub_07b390` returns it;
@@ -171,7 +171,7 @@ chain record (§7); the bits 4-6 are carried by the second edge layout (§8) and
 ## 6. `dbq` builds a 52-byte segment descriptor (2026-10-01)
 
 RR `0101` has no `pbp` module (that name is CC-93 only). Listings of `dbq`, `dbpa`, `mm`, `gd_man`
-and `update_carloc` were made with `scripts/firmware/mips_listing.py`; the raw S4 byte `+0x10` is
+and `update_carloc` were made with `tools/firmware/mips_listing.py`; the raw S4 byte `+0x10` is
 read in `dbq` and `dbpa` only.
 
 `dbq` `sub_00fc28` reads the S4 record `s0` directly (not through `rpmod`) and fills a 52-byte
@@ -897,7 +897,7 @@ roundabout announcement.
 
 Goal (roadmap §6): find the reader(s) of S4 `+0x0A & 0x1F` (speed) and of the edge fields `sub_01fd80`
 emits, and recover the route-cost formula and S10 turn-restriction handling. Method: regenerate the full
-`rpmod` listing (`python scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod
+`rpmod` listing (`python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod
 build/rr_rpmod.asm`, 142,338 instructions / 1,490 functions) and search it exhaustively rather than read
 functions by hand (per the verification rule in memory `feedback-verify-asm-against-real-binary`).
 
@@ -1036,6 +1036,8 @@ read, forward-link/tile-crossing primitive sitting exactly where that mechanism 
 
 ### 20.3 `sub_04757c` / `sub_0476f4`: the turn-feasibility gate (read in full, mirror-image pair)
 
+> **Correction (Ghidra re-read, FW-0041..FW-0045):** `sub_04757c` and `sub_0476f4` are *not* a mirror-image pair. `sub_04757c` has no S10 lookup and applies a class threshold against `gp-0x7440`; only `sub_0476f4` calls `sub_047990`, reaching the one-way helpers through `sub_047830`. "Feasibility gate" is an interpretation. Also, dbq has eleven `+0x0A` byte loads (FW-0051), so "no other module" in §20.5 is wrong.
+
 Both functions have the same shape: loop calling `sub_04e56c` to advance from edge `rec` (`$s0`/`$s1`)
 toward a target, then gate the advance with:
 
@@ -1049,8 +1051,11 @@ toward a target, then gate the advance with:
   table at `0x4e944`-`0x4e950` (`.word 0x24, 0x2c, 0x48, 0x64`, relative to `0x4e930`) and the code at
   each target: **`+0x15` = 0 → always allowed; 1 → allowed only when the decoded `mode`/direction byte
   `rec+0xc` is 0; 2 → allowed only when `rec+0xc` is 1; 3 → never allowed.** A second, simpler
-  predicate `sub_04e9ac(rec)` (`+0x15 == 3 → 0, else → 1`) agrees with case 3 and is used as a
-  cheaper pre-check elsewhere. This is the first firmware-read decode of what `+0x15`'s four values
+  predicate `sub_04e9ac(rec)` (**`+0x15 == 3 → 1, else → 0`**, i.e. an "is closed" test; corrected
+  2026-11-28, the first version of this paragraph had the polarity inverted) agrees with case 3. Checked
+  on the real RR 0101 `bsw2` module in Ghidra (`0x15f69c`: `lbu t0,0x15(a0)`, `li t1,3`, `beql t0,t1`
+  with `li v0,1` in the delay slot, else `v0 = 0`); how its callers use the result was not traced, so
+  the "cheaper pre-check" role is unconfirmed (evidence registry FW-0013, FW-0014). This is the first firmware-read decode of what `+0x15`'s four values
   actually mean (0 = two-way, 1/2 = one-way in one physical direction each depending on the
   traversal's own direction byte, 3 = closed) — previously the field was named but its values were
   not decoded;

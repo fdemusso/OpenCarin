@@ -1,9 +1,14 @@
 # Part 1 — Verified Architecture
 
-> **Status: ✅ VERIFIED** (byte-for-byte against `dataset/NAV_DB_21708.ISO`).
-> Big-Endian throughout. This is the solid ground layer: filesystem, generic
-> block layout, the superblock/schema, system blocks, and text encoding.
-> Build freely on anything here.
+> **Status: mostly verified on DVD CD-ID 21708 only; the registry decides.**
+> Statements carry a status in [`evidence/claims/`](../../evidence/claims/)
+> (`architecture.toml`, `tmc.toml`, `geo.toml`); a registry ID in parentheses names the claim.
+> What is not `verified` there is marked in the text as partial, open or disputed. The checks ran
+> on DVD 21708 (DB-REL 34, subrel 9) only: statements about DVD 21734, the CDs and the
+> contributor discs are `partial` or `external` evidence, and the open points are listed in
+> [`evidence/AUDIT-architecture-geo-codec.md`](../../evidence/AUDIT-architecture-geo-codec.md).
+> Big-Endian throughout. Filesystem, generic block layout, the superblock/schema, system blocks
+> and text encoding.
 >
 > Related: coordinates & records →
 > [`02-geo.md`](02-geo.md); road-network parcels → [`03-road-network.md`](03-road-network.md).
@@ -44,6 +49,8 @@ Created         : 2015-08-04 16:09:55
 > - the addressing unit is **2048** bytes. CD-ID 21594's ABSTRACT reads `carinet16s2048`.
 >
 > `BLOCK_ID >> 8` counts 2048-byte sectors and `UNCOMPRESSED_SIZE` counts 2048-byte sectors too. With that unit, the block chain covers 100% of the file with no gaps on both CDs; with 512 it breaks after the first block.
+>
+> (The CD statements in this box come from contributors and synthetic tests, none of the CDs is local: registry ARCH-0016, partial.)
 >
 > **Not every CD counts in 2048-byte sectors.** A third CD, a Master CD from about 2007 with DB-REL 34 (single `/carindb` of 392,500,224 bytes, ABSTRACT `Event Texts: carinet16s512.20041130`), counts `BLOCK_ID >> 8` in **512-byte** sectors: the chain covers the file with 766,602 sectors and 76,863 blocks (24,989 of type `0x00`), while with 2048 it finds only three chance hits. As on the DVDs, the ABSTRACT names the unit, but reading it is not needed: `CarinVolume.probe_sector_size` counts the block headers in the first 4 MiB under each unit and takes 512 only when it finds clearly more (at least 8 and more than twice as many as with 2048); otherwise it keeps 2048. Pass `sector_size=` to override. A bare `carindb` file extracted from a disc opens with `carin.parser.iso.open_image` / `RawImage`.
 
@@ -91,16 +98,16 @@ byte_offset_in_file = local_sector * 512
 | File | Virtual Sectors | Notes |
 |---|---|---|
 | `DB_0` | `0x000000` .. `0x3FFED6` (0..4,194,198) | |
-| *(hole)* | `0x3FFED7` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
-| `DB_1` | `0x400000` .. `0x62FFFB` (4,194,304..6,489,787) | first block: `BLOCK_ID = 0x4000002B` |
+| *(hole)* | `0x3FFF97` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
+| `DB_1` | `0x400000` .. `0x6306BA` (4,194,304..6,489,786) | first block: `BLOCK_ID = 0x4000002B` |
 
-Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
+(registry ARCH-0001, verified on DVD 21708.) Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
 pointers (e.g. `0x6273EC01` in block 3) resolve correctly only under this rule.
 
 ### 1.2 Physical Layout by Block Type
 
-The block chain covers **100%** of both files (315,095 blocks, no gaps),
-ordered in contiguous regions by type:
+The block chain covers **100%** of both files (315,095 blocks, no gaps; ARCH-0002), the counts
+below are ARCH-0003 (DVD 21708), ordered in contiguous regions by type:
 
 | Type | Blocks | Total Sectors | Virtual Sector Range |
 |---|---:|---:|---|
@@ -142,13 +149,15 @@ ordered in contiguous regions by type:
 
 ## 2. Generic Block Structure
 
-Each block starts on a 512-byte boundary:
+Each block starts on a sector boundary of the disc's addressing unit (512 bytes on the DVDs and the
+2007 Master CD, 2048 bytes on CD-IDs 2952 and 21594, see §1; the layouts below say "512 B sector" for the
+DVD case) (registry ARCH-0004):
 
 ```
 +0x00  BLOCK_ID          u32   (sector << 8) | length_in_sectors
 +0x04  BLOCK_TYPE        u16
 +0x06  COMPRESSION_FLAG  u8
-+0x07  UNCOMPRESSED_SIZE u8    decompressed size in 512 B sectors (header included)
++0x07  UNCOMPRESSED_SIZE u8    decompressed size in sectors of the disc's unit (512 B on the DVDs; header included)
 +0x08  SECTION_DESCRIPTOR[N]   N * { u16 offset, u16 count }
  ...   SERVICE_DATA            (block-type specific, up to the first section offset)
  ...   SECTION_0 .. SECTION_N-1
@@ -162,9 +171,9 @@ pointer within the block, is **relative to the start of the *decompressed* block
 
 | Value | Codec | Blocks | Verification |
 |---:|---|---:|---|
-| `0` | no compression | 15,984 | payload used as-is |
-| `1` | **structure-aware bit-packing** | 96,011 | resolved → [`04-cf1-codec.md`](04-cf1-codec.md). Not dictionary compression: bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE`. Predominant in types `0x00`,`0x15`,`0x16`,`0x1C`,`0x14`,`0x1D` |
-| `2` | **zlib / RFC 1950** (`78 DA`) | 203,100 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes |
+| `0` | no compression | 24,806 | payload used as-is (counts per CF: ARCH-0005) |
+| `1` | **structure-aware bit-packing** | 96,433 | decoders qualified on DVD 21708 → [`04-cf1-codec.md`](04-cf1-codec.md) (registry CODEC-0001..0003). Bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE` (partial, CODEC-0004). On 21708 it occurs only in types `0x00`,`0x0E`,`0x14`,`0x15`,`0x16`,`0x1C`,`0x1D`,`0x1E` (CODEC-0003) |
+| `2` | **zlib / RFC 1950** (`78 DA`) | 193,856 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes (ARCH-0006) |
 
 For `cf==2` the zlib stream starts **immediately after the 8-byte header**; the
 section descriptor is *inside* the compressed payload.
@@ -174,7 +183,7 @@ section descriptor is *inside* the compressed payload.
 `UNCOMPRESSED_SIZE` is 8-bit ⇒ a block cannot exceed **255 sectors (130,560 bytes)**
 once decompressed. Maximum observed: 96 sectors (49,152 bytes) — the original
 compiler limits blocks to ~48 KiB. `BLOCK_ID.length` is 8-bit ⇒ max 255 sectors on
-disc; max observed 70.
+disc; max observed 96 (DVD 21708, ARCH-0007).
 
 ### 2.3 Python Struct
 
@@ -196,7 +205,7 @@ class CarinBlock:
     length: int            # length on disc, in 512 B sectors
     type: int              # BLOCK_TYPE
     comp: int              # 0 = raw, 1 = bit-packed (CF=1), 2 = zlib
-    usize: int             # decompressed size in 512 B sectors
+    usize: int             # decompressed size in sectors (512 B on the DVDs; 2048 B on CD-ID 2952/21594)
     data: bytes            # decompressed block, 8-byte header included
 
     @classmethod
@@ -251,11 +260,15 @@ database *schema*.
 00000012: 0012        count  (18)
 00000014: 0000 0201   BLOCK_ID  -> sector 2, 1 sector   (type 0x13, CD info)
 00000018: 0001        offset (0x01)
-0000001A: 0022        count  (34) -> **Hijacked by `rpmod` as `DB-REL`!**
+0000001A: 0022        count  (34) -> **Hijacked by `rpmod` as `DB-REL`!** (ARCH-0009, partial: the 34 is checked, the reading as DB-REL comes from firmware)
 0000001C: 0000 000C   BLOCK_ID  -> sector 0, length 12
 00000020: 0001        offset (1)
-00000022: 0060        count  (96)
-00000024: 0068 001F   BLOCK_ID  -> sector 104, length 31
+00000022: 0060        count  (96) -> **sub-revision**: read by the RR `db_bh_read` (FW-0009, FW-0010)
+                      and by `CarinVolume.subrel`; 0x0060 on both DVDs (ARCH-0009, partial; FW-0011 partial:
+                      that the buffer is the superblock is not yet shown; FW-0038: carin's calibrate() returns 9 here)
+00000024: 0068 001F   {offset 0x0068, count 31} = the BLOCK_TYPE_LIST descriptor (30 types + the 0xA4 terminator,
+                      04-cf1-codec §9.11.7); the older reading "BLOCK_ID -> sector 104, length 31" is disputed
+                      (CONFLICTS C2), no registry claim covers either reading
 00000028: 00A6        offset (0xA6) -> **Hijacked by `rpmod` as RST Start Offset!**
 0000002A: 005D        count  (0x5D) -> **Hijacked by `rpmod` as RST Entry Count!**
 0000002C: 0200 0001   BLOCK_ID  -> sector 512, length 1
@@ -278,7 +291,7 @@ database *schema*.
 > **FIRMWARE INSIGHT (0x12 ROOT BLOCK)**: 
 > The `SERVICE_DATA` is actually an array of 8-byte structures (`{u32 BLOCK_ID, u16 offset, u16 count}`). This struct layout is defined by a C-struct `GlobalBlockHeader` shared with other directory blocks (like `0x08`).
 > The routing engine (`rpmod.asm:01b122` and clones in `dbq`, `dbpa`, `pbp`) accesses this block **exclusively** to read the `DB-REL` and the Record Size Table (RST). It reads `DB-REL` via a hardcoded offset at `+0x1A`. It reads the RST offset/count at `+0x28` / `+0x2A`. 
-> All other fields in this array (e.g. `+0x1C`, `+0x24`, `+0x2C..+0x5F`) are never read by the query engine. They are not empty, though: `+0x34` and `+0x50` hold two coverage boxes and `+0x4C` points to the `BLOCK_MAP` (see below), so the 8-byte struct reading does not hold for `+0x34..+0x43` and `+0x4C..+0x5F`.
+> The CC-93 listing shows no reader for the other fields in this array (e.g. `+0x1C`, `+0x24`, `+0x2C..+0x5F`), but the RR does read `+0x22` (the sub-revision, FW-0009). Registry: "reads only DB-REL and the RST descriptor" is a **hypothesis** (ARCH-0015, no Ghidra evidence). They are not empty, though: `+0x34` and `+0x50` hold two coverage boxes and `+0x4C` points to the `BLOCK_MAP` (see below), so the 8-byte struct reading does not hold for `+0x34..+0x43` and `+0x4C..+0x5F`.
 > Furthermore, `rpmod` adds the `+0x28` offset (`0x00A6`) directly to the base pointer, completely **bypassing** `SECTION_0` at `+0x60`. `SECTION_0` and the `BLOCK_TYPE_LIST` are not parsed by the routing engine's RST override logic.
 
 --- SECTION_0 @ 0x0060 (1 record, variable length) ---
@@ -309,8 +322,10 @@ SW lat, NE lon, NE lat in CARiN units. Values above are DVD 21708; on DVD 21734 
 on both DVDs and on CD-ID 21425 (BNL_13_14) and CD-ID 19629 (Russia); on lugovskovp's DB-REL 30
 Russian disc they are absent. What the firmware uses them for is not traced.
 
-`BLOCK_MAP` has one 16-byte entry per block type present on the disc (25 on both DVDs, every
-pointer checked against the type of the block it names):
+`BLOCK_MAP` has 16-byte entries, 25 of them on DVD 21708 (descriptor `{0x21C, 25}`, ARCH-0012; PR #37 reports 25 on 21734 too).
+Disputed (CONFLICTS C3): §1.2 lists 30 block types on the disc, so "one entry per type present" cannot be
+literally true; which 5 types have no entry is not recorded in the registry. Every pointer was checked
+against the type of the block it names:
 
 | Offset | Size | Field |
 |---|---|---|
@@ -322,7 +337,8 @@ pointer checked against the type of the block it names):
 
 ### 3.2 `RECORD_SIZE_TABLE` (verified extract)
 
-Pairs `(section_type, record_size_bytes)` starting at `0x00A6`. **This table
+Pairs `(section_type, record_size_bytes)` starting at `0x00A6` (all 93 values re-checked against this
+table on DVD 21708: ARCH-0010; the values are the CF=1 section sizes: ARCH-0014). **This table
 parameterizes the CF=1 decoder** — see [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.3.
 
 ```
@@ -340,7 +356,7 @@ parameterizes the CF=1 decoder** — see [`04-cf1-codec.md`](04-cf1-codec.md) §
 59:0x04  5A:0x02  8A:0x01  97:0x10  9D:0x16
 ```
 
-> **RESOLVED (Dual Module Architecture: `db_pub` vs `rpmod`)**:
+> **CC-93 hand reading, not verified (registry ARCH-0015 hypothesis, CODEC-0020 partial, FW-0036 hypothesis; the RR reads the superblock differently, FW-0009)**: "Dual Module Architecture: `db_pub` vs `rpmod`".
 > The `RECORD_SIZE_TABLE` is read and handled independently by the two major modules of the OS-9 navigation stack, each with its own private Global Data Area (GDA, register `a6`):
 >
 > 1. **Map-Rendering (`pbp` / `db_pub`)**:
@@ -371,7 +387,7 @@ entries are marked `[HYP]`.
 
 N = 15 descriptor entries (`e0..e14`) in DB-REL 34; 13 in CC-93 (`e0..e12`).
 Bbox at offset `0x44`. Source: `docs/fw/mips_decode_type00.asm`,
-`docs/fw/mips_dec_B.asm`, `carin/parser/cf1.py`.
+`docs/fw/mips_dec_B.asm`, `carin/parser/cf1/decoder_00.py`. Registry: the 15-entry descriptor and the section sizes are ARCH-0045 (verified on DVD 21708); the `.asm` listings are reading aids, not proof.
 
 | slot | section_type | record_size | sources |
 |---|---:|---:|---|
@@ -399,7 +415,7 @@ offset), `0x11`=60 (internal width).
 #### BLOCK_TYPE `0x0E` — road parcels (CF=1 / CF=2)
 
 N = 4 descriptor entries (`e0..e3`). No bbox. Source: `docs/fw/pbp_0x0E_decoder.asm`,
-`carin/parser/cf1.py`, `scripts/oracle_0e.py` (67/67 blocks validated).
+`carin/parser/cf1/decoder_0e.py`, `tools/verify/oracle_type0e.py` (67/67 blocks validated; the registry re-ran 10 sampled blocks, so the record sizes are only partial: ARCH-0047).
 
 | slot | section_type | record_size | sources |
 |---|---:|---:|---|
@@ -419,8 +435,8 @@ non-zero) to a locality. See `03-road-network.md` §6.3.1.
 N = 6 descriptor entries (`e0..e5`). Bbox at offset `0x20`. The RoadRunner CF=1
 dispatcher sends all six types to one decoder (`db_pub` `sub_004b88`, see
 [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.11). Source: `carin/parser/cf1/decoder_14.py`;
-oracle `scripts/routing/oracle_14_16.py` passes on every block of these types on
-CD-IDs 21708 and 21734, whatever the `COMPRESSION_FLAG`.
+oracle `tools/verify/oracle_scale_layers.py` passes on every block of these types on
+CD-ID 21708 (re-run, whatever the `COMPRESSION_FLAG`: CODEC-0002, ARCH-0046; 21734 is a contributor's result).
 
 | slot | table id | record | records | written by |
 |---|---:|---:|---|---|
@@ -446,19 +462,22 @@ The value 4 in S1 `+0x12` / S2 `+0x0c` (below the prologue, so no section) means
 | BLOCK_TYPE | slot | section_type | record_size | notes |
 |---|---|---|---:|---|
 | `0x06` POI | S0 (`e0`) | 0x32 | 28 B (20 B on DB-REL 22) | `02-geo.md` §8.1; only `T[0x32]` of the 5 candidates is 20 on CD-ID 2952 |
-| `0x0C` | S0 (`e0`) | *confirmed* | 8 B | CF=2; Array of Bounding Boxes (Xmin, Ymin, Xmax, Ymax) |
-| `0x0C` | S1 (`e1`) | *confirmed* | 24 B | CF=2; Road parcels (16B metadata + 8B local BBox) |
-| `0x0C` | S3 (`e3`) | *confirmed* | 12 B | CF=2; Topology/Relation references |
-| `0x0C` | S5 (`e5`) | *confirmed* | text | CF=2; String Blob (Latin-1 null-terminated) referenced by byte offset |
-| `0x10` | S0 (`e0`) | `[HYP]` many | 8 B | POI index: name, type, locality, detail ptr (`02-geo.md` §8.1.1) |
-| `0x10` | S1 (`e1`) | 0x2f | 40 B | POI detail: absolute X/Y + address/phone ptrs; `T[0x51]` is 28 on CD-ID 2952 |
-| `0x09` | S0 (`e0`) | `[HYP]` many | 4 B | CF=0 empirical |
-| `0x09` | S1 (`e1`) | - | ~488 B | CF=0 empirical; no RST match (variable-length blob) |
+| `0x0C` | S0 (`e0`) | *confirmed* | 8 B | CF=2; city entries `u16 name offset, u16 flags, u16 post-town offset, u16 pointer into S1` (§4.4.1; ARCH-0031). The old reading "Array of Bounding Boxes" is superseded (CONFLICTS C4) |
+| `0x0C` | S1 (`e1`) | *confirmed* | 24 B | CF=2; city records: `0x0F` road-trie root, POI range, `0x00` tile + offset of the city centre (§4.4.1; ARCH-0031). The old reading "Road parcels (16B metadata + 8B local BBox)" is superseded |
+| `0x0C` | S3 (`e3`) | *confirmed* | 12 B | CF=2; POI category ranges (`0x11` root, category, brand offset; §4.4.2, ARCH-0050 partial). The old reading "Topology/Relation references" is superseded |
+| `0x0C` | S5 (`e5`) | *confirmed* | 12 B | CF=2; POI brand ranges (§4.4.2). The text blob is a further section (not covered by a registry claim) |
+| `0x10` | S0 (`e0`) | `[HYP]` many | 8 B | POI index: name, type, locality, detail ptr (`02-geo.md` §8.1.1; GEO-0025 partial) |
+| `0x10` | S1 (`e1`) | 0x2f | 40 B | POI detail: absolute X/Y + address/phone ptrs; `T[0x51]` is 28 on CD-ID 2952 (one older passage said 20 B: disputed, GEO-0025 partial) |
+| `0x09` | S0 (`e0`) | u16 item pointers | q² × 2 B | column-major item pointers (`02-geo.md` §7.3, GEO-0009 verified; the earlier "4 B" row is superseded) |
+| `0x09` | S1 (`e1`) | - | u32 tile BLOCK_IDs | tile list at the next 4-aligned offset (`02-geo.md` §7.3, GEO-0009 verified); the earlier "~488 B variable-length blob, no RST match" is superseded (CONFLICTS C5) |
 
 #### Unassigned section_type IDs
 
-Of the 93 RST entries, **24 are confirmed** (or confirmed-structural) above;
-**69 have no block_type assignment** yet:
+Of the 93 RST entries, 24 are confirmed (or confirmed-structural) above. The count "69 have no
+block_type assignment" is **refuted** (registry ARCH-0048): ids in the list below such as `0x17`, `0x18`,
+`0x19` (`0x07` layer record and trailer), `0x2F` (`0x10` detail), `0x32` (`0x06` record), `0x46` (`0x17`
+record) and `0x9D` (`0x1B` record) are used by blocks described in later sections, and no current count
+is established. The list is therefore the ids not assigned *in this section*:
 
 ```
 01(12) 02(16) 03(8)  04(28) 07(8)  0a(6)  0d(4)  0e(48)
@@ -546,7 +565,7 @@ Section 1: 16 bytes, then `1`, `1`, DB-REL, offset of the build-info text (`0x50
 including the NUL, `0`. The 16 bytes are `06 9F 6B C7 0D 3E D7 8E 13 DE 43 55 1A 7D AF 1C` on
 all three discs above: as four u32 they are 111,111,111 × 1..4 (lugovskovp, issue #19; also
 seen on a DB-REL 30 disc). Read as CARiN coordinates the same values are exactly the box
-10° W..30° E, 40..80° N, since 111,111,111 units are 20°. Which reading is meant is open. They
+10° W..30° E, 40..80° N, since 111,111,111 units are 20°. Which reading is meant is open (registry ARCH-0019, unknown; the layout and the constant are ARCH-0017 and ARCH-0018, verified on 21708). They
 are not a hash of the text (MD5, SHA-1, SHA-256 and CRC32 tried). There is no build date in the
 records; the date is only in the text (`conversion date: 20070726-1557`). The record sizes are
 not stored; they follow from the offsets.
@@ -583,7 +602,7 @@ Start of the build-info text on DVD 21708:
 +0x264 SECTION_1: 13 records of 20 bytes  -> ">IHHHHHHHH"
                   one per TMC location table: BLOCK_ID of its 0x18 index block, table,
                   first location code, …, COUNTRY_ID (§4.7)
-+0x382 SECTION_2: 43 records  (dimension UNKNOWN)
++0x382 SECTION_2: 43 records  (dimension UNKNOWN; the rest of this layout: ARCH-0020, verified on 21708)
 +0x750 approx: country names, lowercase ISO-8859-1, delimiter 0x00:
       "österreich\0schweiz\0deutschland\0ceska republika\0españa\0danmark\0
        italia\0united kingdom\0norge\0nederland\0france\0belgië\0sverige\0"
@@ -595,7 +614,7 @@ Start of the build-info text on DVD 21708:
 > size among several, not a grid rule; `02-geo.md` §7.3). The
 > 28-byte records around it form the **layer directory**: `u32 BLOCK_ID` of a layer's
 > `0x08` grid, the root square, and the layer's parameters. See `02-geo.md` §7.3 (checked on
-> every record of DVDs 21708 and 21734 by `scripts/geo/check_spatial_index.py`, 2026-09-29).
+> every record of DVDs 21708 and 21734 by `tools/verify/check_spatial_index.py`, 2026-09-29).
 
 **SECTION_0 is the POI category list** (electricduck on CD-IDs 2952 and 21594, issue #24;
 DVDs 21708 and 21734 checked 2026-10-07). Each record is `u16` category code (the code of the
@@ -612,7 +631,7 @@ the categories used by the disc's POIs and city ranges, no more, no less:
 | DVD 21708 | 40 | 12–16, 20–22, 24–26, 29–32, 35, 37–45, 47–61 |
 | DVD 21734 | 40 | as 21708, but 28 instead of 48 at position 26 (so not ascending there) |
 
-On the DVDs it is not checked whether the list matches the codes used. Names for some codes,
+On DVD 21708 the code set equals the set of categories used by the disc's `0x06` records, and every name is empty (registry ARCH-0021, verified); DVD 21734 is not checked here. Names for some codes,
 from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations, 13 car rental,
 14 parking, 16 motorway services, 21 hotels, 22 restaurants, 31 tourist information, 32 museums,
 35 sports centres, 37 landmarks, 39 parks, 41 hospitals, 47 shopping, 48 towns (city centres),
@@ -620,6 +639,8 @@ from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations
 and coach stations, 56 colleges and universities, 57 casinos and leisure.
 
 ### 4.3 `0x0B` — Alphabetical Index (sectors 7 and 8, 1 sector each)
+
+(Registry ARCH-0023 for the layout, ARCH-0024 for the leaf rule below; both verified on DVD 21708.)
 
 ```
 +0x08 SECTION_DESCRIPTOR[1] = {0x000C, 18}
@@ -647,13 +668,14 @@ inner, `0x0F` 1,634,823 / 106, `0x11` 1,636,526 / 55; `0x0B` all 36 leaf).
 
 ### 4.4 `0x0A` — Country Table
 
-Checked on all four discs (CD-ID 2952, 21594, 21708, 21734); tool `local/tools/country0a.py`.
+Re-run only on DVD 21708 (registry ARCH-0025, ARCH-0026, ARCH-0028, ARCH-0029 verified there); the statements for the other discs (CD-ID 2952, 21594, DVD 21734) were made with `local/tools/country0a.py`, which is not in the repo, so they are contributor-level (ARCH-0033 partial).
+The `COUNTRY_ID` to ISO code table is `carin.parser.countries.COUNTRY_IDS` (`parse_country_block` reads the block); `tools/verify/check_country_ids.py` checks it against the disc (registry ARCH-0053).
 
 | Disc | Blocks | Countries | Record size |
 |---|---|---|---|
 | CD-ID 2952 (DB-REL 22) | 1 (sector 5, plain) | 19 (England, Scotland and Wales are separate entries, all with country ID `0xDF`) | 44 B |
 | CD-ID 21594 (DB-REL 34) | 1 (sector 4, plain) | 2 (Ireland, United Kingdom) | 56 B |
-| DVD 21708, DVD 21734 | 2 (sectors 9 and 13, zlib → 5120 B) | 44 + a pseudo-country `europe` (ID `0x400`, code `eu`) in the first block only; the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
+| DVD 21708, DVD 21734 | 2 (sectors 9 and 13, zlib → 5120 B) | 44 entries in the first block, 43 in the second; the 44 include the pseudo-country `europe` (ID `0x400`, code `eu`), which is in the first block only (ARCH-0025); the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
 
 ```
 +0x08 SECTION_DESCRIPTOR[4] = {S0,n}, {S1,n}, {0,0}, {S3,m}      (DVD 21708: {0x30,44},{0x190,44},{0,0},{0xB30,128})
@@ -688,16 +710,18 @@ The `0x0B` block indexes S0 by initial letter (§4.3).
  0x18   2   S3_OFFSET     offset of the country's first S3 record (0 = none)
  0x1A   2   S3_COUNT
  0x1C   8   4 × u16: 500, 300, 1000, 500 for every country on every disc, 0 for `europe`.
-            The firmware multiplies each by 100 (as it does segment lengths); what they
-            mean is not known. Upstream's "default speeds in 0.1 km/h" is unconfirmed, and
-            looks wrong: the same four values stand for the United States (miles, CD-ID 5944,
+            The firmware multiplies each by 100 (CC-93 reading; the RR copies the segment length
+            unchanged, FW-0003); what they mean is not known. Upstream's "default speeds in 0.1 km/h"
+            is unconfirmed, and the argument against it is partial (ARCH-0027, rests on contributors): the same four values stand for the United States (miles, CD-ID 5944,
             daglitch, issue #25) and for the UK (mph) as for Poland or Germany, while real limits
             differ per country (lugovskovp, issue #1: 30 / 60 / 70 mph = 48 / 96 / 112 km/h in
             the UK against 50 / 90 / 120 elsewhere). Probably a constant of the converter
  0x24   2   LEFT_HAND     1 only for Ireland and the United Kingdom (England, Scotland, Wales
                           on CD-ID 2952). Gibraltar, which drives on the right, has 0
  0x26   2   UNKNOWN       1 for be, cz, de, gi, li, lu, me, nl, at, ch, sk, rs; else 0
- 0x28   2   COUNTRY_ID    the country's position in the English-name order of ISO 3166
+ 0x28   2   COUNTRY_ID    unique per country on DVD 21708 (ARCH-0028, ARCH-0053). Said to be the country's
+                          position in the English-name order of ISO 3166 (only six values were
+                          compared, so open: AUDIT item 20)
                           (al 0x02, ad 0x05, at 0x0E, … gb 0xDF, va 0xE5), with Serbia (0xF5)
                           and Montenegro (0xF6) appended at the end. The United States is 0xE0 on
                           the DB-REL 26 Navtech disc (daglitch, issue #26), next to gb 0xDF in the
@@ -744,7 +768,7 @@ for exactly "ash", while `ash` leads on to longer names. A range is split only w
 large, so leaves sit at depths 1 to 18. This is how the unit offers only the letters that can
 still follow.
 
-| Trie | Root | Leaves point to | Check (`local/tools/trie0d.py`, `trie11.py`) |
+| Trie | Root | Leaves point to | Check (`local/tools/trie0d.py`, `trie11.py`; not in the repo, so the counts below cannot be re-run; the leaf rule itself is ARCH-0024) |
 |---|---|---|---|
 | `0x0D` city names | `0x0A` record `+0x00` (one per country) | `0x0C` city records (8 B, name offset first) | every leaf name starts with its prefix: United Kingdom 35,168, Ireland 62,964 (CD-ID 21594); England 26,692, Scotland 2,921 (CD-ID 2952) |
 | `0x11` POI names | `0x0A` section 3 (one per country and category); `0x0C` sections 3 and 5 (per city, category and brand, §4.4.2) | `0x10` POI index records (8 B: name offset, type, locality, detail pointer) | 302 / 302 (CD-ID 21594), 187 / 187 (CD-ID 2952) |
@@ -763,7 +787,7 @@ start with its letter, in name order (85,232 / 85,313 in order on CD-ID 2952; th
 in `ü` / `ue` collation). The unit finds a POI through its letter's leaf and then by name within
 it (§4.4.2).
 
-**`0x0C` city records** (`local/tools/city0c.py FILE SECTOR`). Section 0 holds 8-byte entries in
+**`0x0C` city records** (`local/tools/city0c.py FILE SECTOR`, not in the repo; the 24-byte S1 record and the S0/S1 layout are ARCH-0031, verified on the first 200 blocks of DVD 21708). Section 0 holds 8-byte entries in
 alphabetical order: `u16 name offset, u16 flags, u16 post-town offset (0 = none), u16 pointer
 into section 1` (e.g. `abbas itchen` → `winchester`). Section 1 records are 24 bytes on
 DB-REL 34 and 20 on DB-REL 22:
@@ -850,14 +874,18 @@ pointer kinds and nothing else (`local/tools/refs.py`):
 | The tile itself | header `+0`; slot 10 (and slot 13) own-tile entries | 1 + 12 |
 
 `0x03` slot 8 can also point at a `0x00` tile (not for this one), and `0x10` section 1
-(20 B records) `+8` does for a few tiles. A tile's header points outwards at `+80` (its `0x04`
-block) and `+84` (its `0x03` parent); those don't change when the tile moves.
+(`+8`; the record size is 40 B per §3.2.1 and `02-geo.md` §8.1.1, this line said 20 B: disputed, open
+under GEO-0025) does for a few tiles. A tile's header points outwards at `+80` (its `0x04`
+block) and `+84` (its `0x03` parent on this DB-REL 22 disc; on DB-REL 34 the parent is at `+88` and `+84` is not a
+block, ROAD-0008, CONFLICTS C11); those don't change when the tile moves. Registry: the move is ARCH-0049, partial (CNI1 test only).
 
 #### 4.4.2 POI index of a city: `0x0C` sections 3 and 5
 
 Checked on every `0x0C` block of CD-ID 2952 (618) and CD-ID 21594 (646); tested on a CNI1 with
 CD-ID 2952 (2026-09-29, `local/tools/build_attempt25*.py`, `build_attempt26.py`). This answers
-issue #21.
+issue #21. The two CDs are not local and the generator scripts are not in the repo, so none of
+the counts below can be re-run here; the CNI1 results are partial (registry ARCH-0050, ARCH-0051).
+The S0/S1 city record itself is ARCH-0031 (verified on DVD 21708).
 
 ```
 Section 3: one 12-byte range per POI category of a city (city record S1 +0x08 / +0x0A)
@@ -938,7 +966,9 @@ Rules a writer must keep:
 sets, plus an attribute word per event. It is a CARIN block space of its own: the 512-byte unit
 (`carinet16s512` in the ABSTRACT), `BLOCK_ID = (sector << 8) | length in sectors`, and the 8-byte block
 header of `carindb`. Decoded in full on a 2007 CD (DB-REL 34, 750,592 bytes = 1,466 sectors); 0 failures in
-`scripts/routing/check_carinet.py`, reader `carin/parser/carinet.py`.
+`tools/verify/check_carinet.py`, reader `carin/parser/carinet.py`. The structure below is
+verified on the DVD 21708 `/CARINET` file (registry ARCH-0034, TMC-0026); the comparison with the
+published ALERT-C list and the American-English reading of set 17 are partial (ARCH-0035, TMC-0027).
 
 ```
 sector 0-1       root, BLOCK_TYPE 0x66
@@ -1027,6 +1057,12 @@ is byte-for-byte identical to that of CD-ID 21594.
 
 ### 4.6 `0x0C` — Administrative Parcel (CF=2 zlib)
 
+> **Refuted reading (registry ARCH-0032).** `0x0C` S1 is not an administrative hierarchy of
+> OS-9 tree nodes. On DVD 21708 (ARCH-0031, verified) and on every `0x0C` block of two CDs
+> (§4.4.1, §4.4.2) S0 holds 8-byte city entries, S1 24-byte **city records** (`+0x00` `0x0F` road-trie
+> root, `+0x08/+0x0A` POI range, `+0x0C` `0x00` tile), S3 and S5 12-byte POI ranges (CONFLICTS C4).
+> The bullets below are the old hypothesis, kept for history; do not build on them.
+
 The `0x0C` block contains administrative region geometry and localized toponyms, decompressed generically via zlib. It is actively requested and processed by the query engine (`dbc.asm:001c38` requests block type `0x0C` explicitly).
 
 *   **S0 (8 bytes/record)**: Serves as a translation layer mapping the `C` field logical IDs (from `0x0E` S0 records) to metadata or node references.
@@ -1039,14 +1075,18 @@ The `0x0C` block contains administrative region geometry and localized toponyms,
 These three types are one-level sorted indexes over the two TMC block chains: `0x18` over
 `0x17` (TMC location tables, keyed by location code) and `0x1B` → `0x1A` over `0x19`
 (German TMC locations, keyed by position). Every field below not marked ❓ holds on every
-block of DVD 21708 **and** DVD 21734 (`scripts/routing/check_tmc_index.py [--geometry]`,
-0 failures on both). No firmware reader has been found (see "Firmware" below); the
-evidence is the disc data, the linked `0x00` geometry and a published TMC table list.
+block of DVD 21708 **and** DVD 21734 (`tools/verify/check_tmc_index.py [--geometry]`,
+0 failures on both). Only DVD 21708 is available for a re-run: there it passes and the layout is
+verified (registry TMC-0001..TMC-0009, TMC-0011, TMC-0012, ARCH-0036, ARCH-0037, ARCH-0040..ARCH-0042);
+the 21734 result is a contributor's. No firmware reader has been found (see "Firmware" below;
+ARCH-0044 unknown, negative result only); the
+evidence is the disc data, the linked `0x00` geometry and a published TMC table list (the list is
+not in the repo, so its comparison is partial: ARCH-0043, TMC-0020).
 
 **`0x17` and `0x18` are not DVD-only.** The 2007 Master CD (DB-REL 34, 512-byte unit) carries
 1,164 `0x17` blocks and 14 `0x18` blocks (all CF=2, 189,973 location records) but no `0x19`,
 `0x1A` or `0x1B`. The 100-byte `0x17` record below was decoded from it, with names and
-coordinates (`carin/parser/tmc.py`, `scripts/routing/check_tmc_locations.py`, 2026-10-09).
+coordinates (`carin/parser/tmc.py`, `tools/verify/check_tmc_locations.py`, 2026-10-09).
 
 **DB-REL 26 (North America 2002, CD-ID 5944; daglitch, issues #17 and #22).** 20 `0x17` and 3
 `0x18` blocks, again no `0x19` / `0x1A` / `0x1B`. The tables are `0x051`, `0x061`, `0x191`: CC 1
@@ -1228,7 +1268,7 @@ give −0.5 / +0.5, so the key is rounded to nearest. The fit does not separate
 6,371,000 m from radii within ~50 m of it. Sorting `x` as unsigned puts the east half
 (0..1052) before the west half (−5317..−1).
 
-**Firmware.** No reader found. Checked and not block readers: the RR (`bsw2`) `hdltmc`
+**Firmware.** No reader found (ARCH-0044 unknown, TMC-0029 unknown; FW-0021 partial, hand reading only). Checked and not block readers: the RR (`bsw2`) `hdltmc`
 switch at `+0x2f620` compares its argument with 1, 2, 5–7, 0x10–0x15, 0x17–0x1B and 0x2A
 on double-precision arguments and stores `0x7FF00000` (IEEE infinity); the 0x17..0x1B
 immediates in `dbc` are the third argument of a call with `0x198, 0xE` (the error path);
@@ -1242,7 +1282,7 @@ blocks are CF=0 or CF=2).
 
 ## 5. Text Encoding (Name Table)
 
-**Verified**: no character compression, no custom charset (for uncompressed text;
+**Partial (registry ARCH-0052: only some string types were read)**: no character compression, no custom charset (for uncompressed text;
 CF=1 blocks use a dedicated prefix encoder — see [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.5).
 
 * Encoding: **ISO-8859-1 / Latin-1**.
@@ -1273,7 +1313,9 @@ def encode_carin_str(s: str) -> bytes:
 | Type | Textual content |
 |---|---|
 | `0x0C`, `0x0E` | toponyms / municipalities (≈3,600 distinct strings per sample) |
-| `0x10`, `0x17`, `0x19` | odonyms (street names) |
+| `0x10` | POI names and details (§4.4.2) |
+| `0x17` | TMC location names: road number, road name, location name (§4.7; ARCH-0037, TMC-0012) |
+| `0x19` | none: 40-byte key and link records, no strings (ARCH-0041) |
 | `0x15` | municipalities / hamlets |
 | `0x16` | islands, lakes, watercourses, city labels |
 | `0x14`, `0x1C`, `0x1D`, `0x1E` | seas, oceans, regions, major cities (multilingual) |

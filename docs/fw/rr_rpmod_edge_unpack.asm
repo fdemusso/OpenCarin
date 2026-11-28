@@ -1,7 +1,7 @@
 ; RoadRunner (RR, DVD) route planner `rpmod` — S4 road-segment unpacking.
 ; Source: NAV_SW(v32).iso /V_2/RR/0101/BMWC01S/app_sw/bsw2, OS-9000 module
 ; `rpmod` at bsw2+0x110cf0 (MIPS32 BE). Offsets are module-relative.
-; Regenerate: python scripts/firmware/mips_listing.py \
+; Regenerate: python tools/firmware/mips_listing.py \
 ;     build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm
 ; Notes: docs/fw/04-rr-rpmod-edge-record.md
 ;

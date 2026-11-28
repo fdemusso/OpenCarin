@@ -1,10 +1,14 @@
 # Part 3 — Road Network Tables (Parcels)
 
-> **Status: ✅ VERIFIED (STEP 2 & 3 complete, 2026-09-19).** Block/section structure
-> AND field semantics for `0x0E` are fully verified from firmware traces (S0 `A`/`C` and
-> the S2 fields were reinterpreted from disc data on 2026-09-27: §6.3.1). Spatial
-> lookup via `find_parcel(vol, X, Y)` oracle 10/10 PASS. `0x0D`/`0x0F`/`0x11` = name
-> tries for letter-by-letter search (not spatial, §6.3.2). Type `0x00` field semantics are now KNOWN (map drawing). Types `0x01`–`0x03` are assumed identical.
+> **Status: the registry decides** ([`evidence/claims/road.toml`](../../evidence/claims/road.toml),
+> `tmc.toml`; IDs in parentheses). The 2026-09-19 "VERIFIED" banner that stood here is superseded:
+> the `0x0E` structure (S0 `A`, S2 links and house-number ranges) is verified on DVD 21708
+> (ROAD-0037..ROAD-0039; the S2 fields were reinterpreted from disc data on 2026-09-27: §6.3.1), but
+> the `find_parcel(vol, X, Y)` "oracle 10/10 PASS" checked a text index, not a spatial lookup:
+> `0x0D`/`0x0F`/`0x11` are name tries for letter-by-letter search (not spatial, §6.3.2, ROAD-0050 partial).
+> `0x00`–`0x03` field semantics are in §6.7, most of them only partial (ROAD-0009..ROAD-0036); the older
+> sections 6.1, 6.2, 6.5 and 6.6 below are early readings, with the corrections marked where they stand.
+> Only DVD 21708 is available for re-runs; CD and DVD 21734 numbers are contributors'.
 >
 > Related: CF=1 decoding for these types →
 > [`04-cf1-codec.md`](04-cf1-codec.md); open goals → [`06-objectives-roadmap.md`](06-objectives-roadmap.md).
@@ -33,11 +37,17 @@ Sampled 40 blocks per type; `~n` = average approximate size (variable/padded sec
 | `0x09` | 3 | 4 | 488 | | | | | | | | | |
 | `0x0A` | 10 | 8 | 56 | | 12 | | | | | | | |
 | `0x0C` | 10 | 8 | 24 | | ~12 | | ~47 | | | var | var | |
-| `0x0E` | 10 | 8 | 6 | var | | | | | | var | var | |
+| `0x0E` | 10 | 8 | 6 | 24 | | | | | | var | var | |
 | `0x10` | 10 | 8 | ~8 | | | ~25 | | | | var | var | |
 | `0x19` | 1 | ~49 | | | | | | | | | | |
 | `0x1B` | 1 | 500 | | | | | | | | | | |
 
+> **Early empirical sizes, partly superseded (CONFLICTS C5, C6).** This table is a 40-block sample and
+> several rows were corrected later: `0x00` has 15 descriptor entries (S0..S2 share one 10-byte record,
+> ARCH-0045), the `0x0E` S2 record is 24 bytes (ARCH-0047), `0x09` S0 is `u16` item pointers and S1 a `u32`
+> tile list (GEO-0009), `0x0A` has 4 descriptors (ARCH-0025), `0x19` records are 40 bytes (ARCH-0041)
+> and `0x1B` is one 22-byte record (ARCH-0040). Where this table and `01-architecture.md` §3.2.1 / §4 differ, the latter wins.
+>
 > `0x11`, `0x14`, `0x15`, `0x16`, `0x1C`, `0x1D`, `0x1E` are not in the table:
 > most of their blocks use `COMPRESSION_FLAG = 1` (decode → [`04-cf1-codec.md`](04-cf1-codec.md)).
 
@@ -47,7 +57,9 @@ They occupy **2.9 GB of 3.3 GB** of the DB. Identical schema across `0x00`–`0x
 with separate blocks per region (§1.2) suggests **different levels of detail of the
 same structure** (`0x00` = finest, 91,756 blocks; `0x01` = coarser, 2,710 blocks).
 Recurring 10/8/16/6/4-byte sections are compatible with node/edge/geometry lists,
-but **field semantics are NOT verified** and must not be assumed.
+but **field semantics are NOT verified** and must not be assumed. *(Superseded for `0x00`–`0x03`
+by §6.7: the road graph of these types is decoded there; the coarse levels `0x01`–`0x03` use 26-byte
+S4 records and the level links are checked on DVD 21708 only partially: ROAD-0031..ROAD-0033 partial. CONFLICTS C9.)*
 
 ### 6.3 Type `0x0E` (74,247 blocks) — main parcel
 
@@ -85,7 +97,13 @@ Verified on sample:
   This supersedes the "access category" reading of bits 0–1 and the "functional class"
   reading of `B` below; the firmware notes that follow found no routing use of `FLAGS`,
   which is consistent with it being name metadata.
-* `FLAGS` ∈ `{0x00,0x01,0x02,0x10,0x11,0x12}` (3 active bits: lo=bits[1:0] via `getbits(2)`, hi=bit4 via `getbits(1)<<4`).
+> **Superseded readings in the next three bullets** (registry ROAD-0041 partial: `FLAGS` bits 0–1 =
+> kind of name, bit 4 = word-reordered form, `B` = language; ROAD-0042 refuted: bit 4 is **not** a
+> one-way flag). The "access category" reading of bits 0–1, the "functional class" reading of `B`
+> and the discussion of bit 4 as one-way direction are kept for history only. The actual one-way
+> field is S4 `+0x0B & 0x30` (ROAD-0011, §6.7).
+>
+> * `FLAGS` ∈ `{0x00,0x01,0x02,0x10,0x11,0x12}` (3 active bits: lo=bits[1:0] via `getbits(2)`, hi=bit4 via `getbits(1)<<4`).
   Global distribution across 563 CF=1 blocks (218 k records): 0x00=67.1 %, 0x10=26.4 %, 0x01=4.5 %, 0x11=1.3 %, 0x02=0.6 %, 0x12=0.1 %.
   **Hypothesis "bit4 = one-way": FALSIFIED by full firmware static analysis (2026-09-20).**
   - bit4 = 0 → bidirectional; bit4 = 1 → one-way: **NOT CONFIRMED**. Spatial correlation with
@@ -109,7 +127,7 @@ Verified on sample:
   from OS-9 restriction/turn tables queried via `jsr -$7258(a6)` / `jsr -$724c(a6)`, not from the
   arc FLAGS field. FLAGS bit4 may be a map-rendering category (road importance/direction for pbp)
   rather than a routing control bit. OSM visual overlay may clarify its cartographic meaning.
-  **Twin-arc test (2026-09-20, `scripts/test_twin_arcs.py`, 50 blocks / 1915 arcs):**
+  **Twin-arc test (2026-09-20, `scripts/test_twin_arcs.py` — no longer in the repo, so not re-runnable; 50 blocks / 1915 arcs):**
   Cross-block global twin rate: 0x00 = 21.5 %, 0x10 = 22.1 %, delta = −0.7 %.
   **Result: SMENTITO (paired-arc model).** Arcs stored once per segment regardless of FLAGS value.
   The "direction = topology" model is false. FLAGS bit4 constraint is NOT expressed through paired
@@ -117,7 +135,7 @@ Verified on sample:
   map-rendering / road-category flag, not a routing direction bit).
 * `B` ∈ `{1,2,3,4,5,6}` in CF=1 blocks (3-bit field, `getbits(3)`, inherited across records).
   Distribution: B=1 43 %, B=4 19 %, B=5 15 %, B=3 14 %, B=2 6 %, B=6 3 %.
-  Functional class (road category); CF=0 blocks may also carry the sentinel value `0xFF` ("absent").
+  ~~Functional class (road category)~~ superseded: `B` is the language of the name (ROAD-0041); CF=0 blocks may also carry the sentinel value `0xFF` ("absent").
 * `C` is usually `0x0000`; when non-zero it points to a **locality** string in the same
   text area, used to tell apart streets with the same name (e.g. `haddington road` →
   `dublin 4`). In `0x0C` blocks it is an internal pointer to the name blob.
@@ -128,14 +146,19 @@ PARCEL_S0_FMT = ">HBBHH"        # 8 bytes: A, FLAGS, B, C(name/aux ptr or 0), D(
 
 ### 6.3.1 Type `0x0E` CF=1 decoder & semantics
 
-**Routing architecture** (from firmware): the routing engine (`rpmod`) and query
+> **Refuted (ROAD-0052, FW-0024).** The paragraph below is the CC-93 hand reading. The RR
+> `rpmod` `sub_01fd80` does read `0x00` S4 records (FW-0001..FW-0007), and the road graph of §6.7 is in `0x00`–`0x03`.
+> "Routing is NOT precalculated" and "never reads `0x00`–`0x03`" must not be used; the
+> last paragraph of this subsection already says the same.
+
+**Routing architecture** (from firmware, CC-93 reading): the routing engine (`rpmod`) and query
 engine (`dbq`) request ONLY `BLOCK_TYPE` `0x0E` (parcels), `0x10` (street names),
 and `0x12` (root). They **never** read `0x00`–`0x03` (those are `pbp` map-drawing)
 nor `0x04` (house-number index). Thus **routing is NOT precalculated**: the firmware
 reconstructs the network hierarchy, valid paths, and turn costs at runtime from the
 base `0x0E` topology.
 
-**Layout of the CF=1 `0x0E` block** (S0/S1 structure ✅ VERIFIED 2026-09-18, oracle 67/67 blocks; S2 ✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace `pbp+0x41c0`):
+**Layout of the CF=1 `0x0E` block** (S0/S1 structure: oracle 67/67 blocks, 2026-09-18, of which the registry re-ran 10 sampled blocks — ARCH-0047 partial, CODEC-0017 partial; S2: pbp m68k write trace `pbp+0x41c0`, CC-93 text only; the S2 field meanings are verified on DVD 21708 from disc data, ROAD-0038, ROAD-0039):
 - **Prologue**: `T[0x2b]` (48 bytes).
 - **Bitstream pre-header** (raw bytes, copied before `bits_init`):
   - 2 bytes: Count *N* (number of 12-byte anchor structs)
@@ -155,13 +178,13 @@ base `0x0E` topology.
     S2 records has a non-`0x7FFF` range): 2,510 / 2,510, and 0 for all 4,363 others (CD-ID 21594).
   - `+4–5`: zero (not decoded); 0 in all 6,873 records sampled on CD-ID 21594.
 - **Section 2** (street → map link, `T[0x42]` = 24 bytes; earlier read as geometry):
-  unpacked from the bitstream using the anchor table. Algorithm (✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace — `pbp+0x41c0`):
+  unpacked from the bitstream using the anchor table. Algorithm (2026-09-19, from the pbp m68k write trace `pbp+0x41c0`; hand-read, so partial — CODEC-0004; the 15-bit width from sub-revision 9 is verified, CODEC-0011):
   - `idx_N = getbits(bits_needed(count_N))` → selects 12-byte anchor
   - `has_deltas = getbits(1)`
   - if `has_deltas`: for each of 4 fields: `is_16=getbits(1)`; `val=getbits(16 if is_16 else M_hi)`
   - else: 4 × sentinel `0x7FFF` — no geometry
   - `val1 = getbits(13 if subrel < 9 else 15) << 1`; `val2 = getbits(M_lo)`
-  - **Output byte layout** (✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace):
+  - **Output byte layout** (2026-09-19, pbp m68k write trace; the field meanings below it are ROAD-0038, verified):
 
     | offset | size | content |
     |--------|------|---------|
@@ -251,9 +274,9 @@ for each S2 record i:
 Oracle: for each non-sentinel record with anchor in block's anchor bbox,
 `|pt.coord − anchor| ≤ max_magnitude_k` (32767 for is_16, `1<<(M_hi−1)` otherwise).
 
-> Implementation: `carin/parser/cf1.py` — `decode_type0E` + `_dec_0e_s0/s1/s2` (decoder);
-> `encode_type0E` + `BitWriter` (serializer, ✅ STEP 4, oracle 10/10 PASS 2026-09-19);
-> `decode_s2_coords` (coord reconstruction, ✅ STEP 5, oracle 10/10 PASS 2026-09-19).
+> Implementation: `carin/parser/cf1/decoder_0e.py` — `decode_type0E` + `_dec_0e_s0/s1/s2` (decoder);
+> `encode_type0E` + `BitWriter` (serializer, oracle 10/10 PASS 2026-09-19, sampled: CODEC-0017 partial);
+> `decode_s2_coords` (coord reconstruction, oracle 10/10 PASS 2026-09-19, but **refuted as geometry**: ROAD-0040, see above).
 > Firmware listing: `docs/fw/pbp_0x0E_decoder.asm`. Decoder entry `pbp+0x4320`
 > (= `db_pub+0x1e98`); common section loop `pbp+0x40b0`; S2 handler `pbp+0x41c0`; `$694e` = memmove.
 
@@ -298,6 +321,11 @@ and nothing is truncated. These tries are still not a spatial index (spatial loo
 
 ### 6.4 Type `0x04` (80,825 blocks) — per-segment house numbers ✅ VERIFIED on disc 2026-09-28
 
+> Registry: the block layout, the 10-byte record with its `f4` scheme and the link to the `0x0E` S2 ranges
+> are verified on DVD 21708 (ROAD-0045, ROAD-0046, ROAD-0048); the 8-byte four-field form is refuted
+> (ROAD-0047); the left / right and start / end assignment of `f0..f3` is **partial** (ROAD-0049: it needs the
+> Overpass JSON that `check_house_number_sides.py` reads, which is not in the repo).
+
 ```
 +0x08 SECTION_DESCRIPTOR[1] = {0x0010, N}   ; N = SECTION_4 count of the linked tile
 +0x0C BLOCK_ID of the linked type 0x00 tile
@@ -305,7 +333,7 @@ and nothing is truncated. These tries are still not a spatial index (spatial loo
       [f0 f1 f2 f3 f4]   sentinel 0x7FFF = no number
 ```
 
-Checked on CD-ID 21708 (all 80,114 `CF=2` and 711 `CF=0` blocks; `scripts/routing/check_04_house_numbers.py`):
+Checked on CD-ID 21708 (all 80,114 `CF=2` and 711 `CF=0` blocks; `tools/verify/check_house_numbers.py`):
 
 | Check | Result |
 |---|---|
@@ -318,7 +346,7 @@ Checked on CD-ID 21708 (all 80,114 `CF=2` and 711 `CF=0` blocks; `scripts/routin
 So `0x04` is the fine-grained data (numbers at each end of each side of each segment) and `0x0E`
 S2 is a per-link summary of it, used to pick the street run from the address search.
 
-**Side and end (2026-10-01, `scripts/routing/check_house_number_sides.py`, DVD 21708 against OSM
+**Side and end (2026-10-01, `tools/verify/check_house_number_sides.py`, DVD 21708 against OSM
 addresses, Bari and Modugno).** Each OSM `addr:housenumber` with `addr:street` was given to the
 nearest same-named segment (at most 25 m), placed on its polyline (`t` from the start node, left
 or right of the start → end direction of the S4 record's polyline), and compared with the
@@ -353,8 +381,10 @@ the offset of the matching segment in the linked `0x00` tile. Caller chain: `0x0
 +0x10 BOUNDING_BOX: 4 x i32 big-endian = X_min, Y_min, X_max, Y_max   ✅ VERIFIED
 +0x20 SECTION_0: N records of 24 bytes (see georef layout in 02-geo.md §8.1)
 ```
+*(Early values: the record is `T[0x32]` = 28 bytes on DB-REL 34, GEO-0022 verified; 24 is not the DVD record size.)*
 `X_max − X_min == Y_max − Y_min` always, and always `98304 · 2^k` → **quadtree grid**.
 Observed sides: 98,304 / 196,608 / 393,216 / 786,432 / 1,572,864 / 3,145,728.
+*(Superseded: "always `98304 · 2^k`" is refuted as a grid rule, GEO-0012; tile sides are the root side / `2^k`, k = 4..16, GEO-0011, `02-geo.md` §7.3. The bounding box at `+0x10` is GEO-0013, verified.)*
 Full POI record layout → [`02-geo.md`](02-geo.md) §8.1.
 
 ## Discovery: Dual-Graph Architecture (Routing vs Display)
@@ -362,8 +392,8 @@ Full POI record layout → [`02-geo.md`](02-geo.md) §8.1.
 > anchor is the centre of a linked `0x00` tile and its four "deltas" are house-number
 > ranges (§6.3.1). The `0x0E` → `0x00` link is S2 `+16/+20/+22`.
 >
-> **CRITICAL NOTE (2026-09-22):** Section 2 of 0x0E blocks DOES NOT contain high-resolution map drawing geometry (polylines).
-> Instead, it contains simplified routing heuristic segments or local bounding boxes used exclusively by the A* routing engine.
+> **CRITICAL NOTE (2026-09-22) — superseded by the update above (ROAD-0040 refuted, ROAD-0038/0039 verified):** Section 2 of 0x0E blocks DOES NOT contain high-resolution map drawing geometry (polylines).
+> ~~Instead, it contains simplified routing heuristic segments or local bounding boxes used exclusively by the A* routing engine.~~ (refuted: S2 has no geometry, it links a street to a run of `0x00` segments and holds house-number ranges)
 > Plotting S2 points yields millions of disconnected diagonal 'dashes' corresponding to the spatial extents of edges.
 > The actual beautiful, high-resolution curved road polylines are stored entirely separately in 0x00 (map drawing) blocks, which are processed only for rendering.
 
@@ -371,10 +401,12 @@ Full POI record layout → [`02-geo.md`](02-geo.md) §8.1.
 
 The `0x00` block holds the precise geometries for rendering the map, but it does NOT store them as a flat array of contiguous polylines.
 
-**Coordinate Scaling:**\nJust like `0x06` POI blocks, `0x00` blocks use a fixed scale multiplier of `64.0`. (Previous theories about dynamic scaling via `ctx.widths` were incorrect; those bytes dictate bitstream extraction widths, not geometric scale).\n
-> **Correction (2026-09-28):** `+0x06` / `+0x08` are not tree children but the next segment at the start / end node, and section 4 is the road graph; see §6.7.
+**Coordinate Scaling:**
+Just like `0x06` POI blocks, `0x00` blocks use a fixed scale multiplier of `64.0`. (Previous theories about dynamic scaling via `ctx.widths` were incorrect; those bytes dictate bitstream extraction widths, not geometric scale). Partial: the pointers and tile-local ranges are asserted by `oracle_type00`, the 64-unit scale of road geometry rests on the contributor's CD-ID 21594 OSM match (GEO-0030, GEO-0031 partial).
 
-**Section 4 (Spatial Tree):**
+> **Correction (2026-09-28):** `+0x06` / `+0x08` are not tree children but the next segment at the start / end node, and section 4 is the road graph; see §6.7. The BSP / QuadTree reading below is **refuted** (ROAD-0003) and is kept for history only; the S1 "bounding box" reading is superseded too: `0x00` S0, S1 and S2 share one 10-byte record `T[0x40]` (ARCH-0045, CONFLICTS C6, C8), and `0x0E` S2 is a link record, not a bounding box.
+
+**Section 4 (Spatial Tree) — refuted, see the correction above:**
 S4 is a **BSP/QuadTree**, not a flat line array. Traversing it sequentially creates massive zigzag artifacts.
 - `+0x04` (u16): Pointer/index into Section 7 (starts a coordinate sequence).
 - `+0x06` (u16): Pointer/index to the Left Child S4 record.
@@ -387,7 +419,7 @@ S7 is a sequence of 6-byte records.
 - `+0x04` (u8): **Topology Flag** (3 active bits). 
 The firmware evaluates this flag to determine if the turtle graphics cursor should move (Pen-Up, e.g. starting a new line) or draw (Pen-Down, continuing the polyline). This flag breaks the sequence into individual street curves and correctly manages line continuity.
 
-**Section 1 (Bounding Box / Geometry Limits):**
+**Section 1 (Bounding Box / Geometry Limits) — superseded (ARCH-0045: the `0x00` S1 record is 10 bytes; the 24-byte struct is the `0x0E` S2 record, which is a link record, ROAD-0038):**
 S1 (e1) is an array of 24-byte structs. Firmware C decompilation (dbq/pbp_clean.c) proves it parses identical to 0x0E S2 records:
 - Reads a flag: if 0, populates four int16 fields with 0x7FFF (sentinel for no geometry).
 - If 1, it reads four int16 bounds (likely Delta X/Y bbox limits).
@@ -402,7 +434,9 @@ Values previously thought to be internal section IDs (like 0x24, 0x28, 0x2A, 0x2
 
 ### 6.7 Types `0x00`–`0x03` — Road Graph (routing) (2026-09-28)
 
-Types `0x00`–`0x03` form a routable road graph. `0x00` is the street level and `0x01`–`0x03` are coarser levels of the same network. Everything below was checked on disc data from CD-IDs 2952, 21594, 21708 and 21734 (sample sizes given per row). Rows marked **FW** are also confirmed in the Philips CARIN CC-93 firmware (`dbq/rpmod.asm`, `(c) PHILIPS,Eindhoven CARIN CC-93 system`, 1993, OS-9/68K, taken from a BMW update disc), where the route planner reads these fields from segment records at the same offsets. The CC-93 is a sibling of the units that read these discs, not their own firmware (e.g. the Renault CNI1's firmware is not in the repo), so **FW** means "an older CARiN route planner reads the field this way".
+Types `0x00`–`0x03` form a routable road graph. `0x00` is the street level and `0x01`–`0x03` are coarser levels of the same network. Everything below was checked on disc data from CD-IDs 2952, 21594, 21708 and 21734 (sample sizes given per row); the registry could re-run only DVD 21708, so a statement is verified only where it has a ROAD-/TMC- ID marked verified:
+
+> **Registry status of this section.** Verified on DVD 21708: node pointers `+0x00/+0x02` (ROAD-0001), next-segment pointers (ROAD-0002, with the exception that 169 of 106,235 sampled non-zero pointers target the tile's sentinel record instead of another segment), length `+0x0C` (ROAD-0004), built-up bit (ROAD-0005), S10 monotone pointers (ROAD-0006), node flag bit 13 (ROAD-0007), parent pointer at header `+88` on DB-REL 34 (ROAD-0008), S12 triples (TMC-0015, TMC-0016). **Partial** (OSM comparisons or contributor discs, no local check): speed `+0x0A` (ROAD-0009), form of way (ROAD-0010), direction bits (ROAD-0011), toll bit (ROAD-0012), bearings (ROAD-0013), class and subtype (ROAD-0014), UAG (ROAD-0015), junction type (ROAD-0016, ROAD-0017), `+0x18` slip role and tunnel flag (ROAD-0018), `+0x1D` bit 0 and bits 1-2 (ROAD-0021, ROAD-0022), S10 forbidden turns (ROAD-0024), signposts (ROAD-0028), S6 twins (ROAD-0030), levels and coarse records (ROAD-0031..ROAD-0033), crossing nodes and cycles (ROAD-0034, ROAD-0035), write rules (ROAD-0036), editing and routing tests (ROAD-0053..ROAD-0055). **Hypothesis**: `+0x18 == 4` unpaved (ROAD-0019), bridge / tunnel values of `+0x1C` (ROAD-0020), S14 prefix index (ROAD-0029). **Unknown**: `+0x1D` bits 4-6 (ROAD-0023), S10 flags 2 and 3 (ROAD-0025). **Refuted**: S10 flags 2 / 3 as dead ends (ROAD-0026), S13 entries as toll points on every DB-REL 34 disc (ROAD-0027). Where a row below says "checked" or "confirmed", read it against this list. Rows marked **FW** are also confirmed in the Philips CARIN CC-93 firmware (`dbq/rpmod.asm`, `(c) PHILIPS,Eindhoven CARIN CC-93 system`, 1993, OS-9/68K, taken from a BMW update disc), where the route planner reads these fields from segment records at the same offsets. The CC-93 is a sibling of the units that read these discs, not their own firmware (e.g. the Renault CNI1's firmware is not in the repo), so **FW** means "an older CARiN route planner reads the field this way".
 
 > **RR firmware (2026-09-28).** The route planner of the unit that actually reads the DVDs (VDO Dayton RoadRunner, `bsw2` `rpmod`, MIPS) unpacks this record in `sub_01fd80`. It confirms `+0x00`/`+0x02`, `+0x0B` (form, direction, **toll**), `+0x0C`, `+0x0E`/`+0x0F`, `+0x10` (class, subtype), `+0x11` (the same car-access rule as `can_traverse`), the slip role (`+0x18 & 3` on DB-REL ≥ 27, else from `+0x0B`; `+0x18` of packed tiles comes from pass `0x1B`, `04-cf1-codec.md` §9.11.12), and reads **section 10 via `+0x12`** and section 12 via `+0x14`. It also reads fields not explained here: `+0x10` bit 7, `+0x1D` bits 4–6 and `+0x18 & 0x10` (DB-REL ≥ 27). **2026-10-01, from data against OSM** (`examples/06_osm_vs_disc_modugno/CHANGES.md`): `+0x10` bit 7 (the firmware calls its inverse `FULLY_ATTRIB`, `fw/04` §10) is a placeholder class (class 6 / subtype 1 where the source had no functional class: Slovenia's whole minor network on 21708; of 384 such paired segments 28 drop only the bit and 27 get class 4 or 5 on 21734); `+0x1D` bit 0 means the segment has house numbers (exact on both discs); `+0x18 == 4` is a hint for unpaved tracks; `+0x1D` bits 4–6 are read by the planner as a 3-bit category (`fw/04` §8: 0 and 7 neutral, 1–6 grouped, one place adds a cost) but their meaning is unknown. **Firmware trace (2026-10-01, `../fw/04-rr-rpmod-edge-record.md` §5–7):** `rpmod` does not branch on `+0x10` bit 7 or `+0x18 & 0x10`; it copies them into the route-store chain record, where `rs_dump` shows them as the **UAG (unattributed geometry) flag** (`+0x10` bit 7) and the **tunnel flag** (`+0x18 & 0x10`, `BSI_RS_TUNNEL_MASK`). Data agrees for the tunnel flag (8 of 8 matched segments are OSM underpasses, all with `+0x1C` = 0x1D; recall is low, 5 of 44 matched OSM tunnels) and for UAG (placeholder class 6 / subtype 1). `+0x1D` bits 4–6 are not part of the chain record; the planner's second edge layout carries them (`fw/04` §8). **Form of way 7** (not in the form row): 712 segments on 21708 and none on 21734, where the same roads are form 11 (202 of 389 changed pairs) or 12 (187); in OSM they are main one-way roads that the disc maps as two-way; a 14q4 compiler artefact, write 11 / 12. **`+0x1C` and the S7 flag byte**: shape-point flag 1 occurs only on segments with `+0x1C` = 0x16 (199 of 206), flag 2 only on 0x18 (97 of 109); 0x18 is bridge / flyover (`bridge=yes` 15.9% against 0.1%, `layer=1` 22.8% against 0.2%), 0x16 tunnel, underpass or covered main road (`tunnel=yes`, `toll=yes`, `maxheight=default`). **Speed category** is a default per (class, form, built-up): a majority vote reaches 87% on held-out tiles; OSM `maxspeed` does not improve it. **Signposts (S11)** sit on exits and ramps (`*_link` 27% against 0.4%); the sign text is in the OSM `destination` for 146 of 234 entries. Details and counts: `examples/06_osm_vs_disc_modugno/CHANGES.md`. See [`../fw/04-rr-rpmod-edge-record.md`](../fw/04-rr-rpmod-edge-record.md).
 
@@ -412,13 +446,13 @@ Types `0x00`–`0x03` form a routable road graph. `0x00` is the street level and
 |---|---|---|
 | `+0x00` / `+0x02` | start / end node: in-block offset of a section 5 node or a section 6 edge node | 100% on all four discs (e.g. 19,054 / 19,054 ends on CD-ID 21594). **FW**: `rpmod:007d18` picks `+0x00` or `+0x02` from the arc's direction flag |
 | `+0x04` | first shape point in section 7 | geometry vs OSM (`02-geo.md`) |
-| `+0x06` / `+0x08` | **next segment at the start / end node** (0 = none), not BSP children | the target always shares the node (12,850 pointers, CD-ID 21594). Following them visits every segment at that node: 11,611 / 11,622 (CD-ID 21594), 9,411 / 9,414 (2952), 5,733 / 5,734 (21708), 5,701 / 5,704 (21734) |
+| `+0x06` / `+0x08` | **next segment at the start / end node** (0 = none, or the tile's sentinel record: 169 of 106,235 sampled non-zero pointers on 21708, ROAD-0002), not BSP children (ROAD-0003) | the target always shares the node (12,850 pointers, CD-ID 21594). Following them visits every segment at that node: 11,611 / 11,622 (CD-ID 21594), 9,411 / 9,414 (2952), 5,733 / 5,734 (21708), 5,701 / 5,704 (21734) |
 | `+0x0A` bits 0–4 | **speed category**, roughly km/h ÷ 4 | vs OSM `maxspeed`, name/position-matched (CD-ID 21594, Dublin + Leeds, 45,080 segments; 3 rural areas, 1,236): 20 mph → 5, 30 mph / 50 km/h → 11, 40 mph / 60 km/h → 16, 80 km/h → 22, 60 mph / 100 km/h → 26, 70 mph → 31; footways and pedestrian streets 2, minor/service roads 5. Bits 5–6 are always 0. **0 means no speed is stored**, not 0 km/h: on a CD (DB-REL 34) around Deurne it is on 520 of 623 motorway edges (106.7 of 123 km) and on 48 class 1 edges, while other classes carry values (class 4: 6 and 11, class 6: 3). Treat it as unknown and use a default per road type. Not found in the firmware yet |
 | `+0x0A` bit 7 | **built-up area** | same value as `+0x1D` bit 7 on all 63,922 segments sampled. Its share falls from 1.00 on the smallest (densest) tiles to 0.12 on large rural tiles; in rural areas 81% of 30 mph roads have it set and ~90% of 60 mph roads have it clear |
 | `+0x0B & 0x0F` | **form of way**: 0 motorway; 1 on-slip, 2 off-slip, 3 motorway-to-motorway link; 4 dual carriageway (non-motorway); 8, 9, 0xA the same three slip roles at non-motorway junctions; 0xB, 0xC single carriageway (0xB mostly on main roads) | Slip roles from the graph (CD-ID 21594, 1,510 one-way slip segments in 236 tiles): form 1 never starts at a motorway and is the only one that ends at one from a road; form 2 starts at the motorway and ends on a road; form 3 runs slip → slip or joins two motorways. vs OSM (Dublin + Leeds): motorway 0 (88%) / 1 (8%); `motorway_link` 1 (57%), 0, 2; one-way trunk 4 (77%), one-way primary 4 (69%); residential 0xC (99%). **FW**: `rpmod:0043ca` returns false for exactly 1, 2, 3, 8, 9, 0xA (slip roads); `0056c0` stores that as a flag used when choosing which segment to snap a position to. Also copied to edge `+0x28` |
 | `+0x0B` bits 4–5 | **direction restriction**: 0 two-way, 1 (bit 4) passable only along the stored direction, 2 (bit 5) only against it, 3 closed to vehicles | vs OSM `oneway`, name/position-matched, rate the bits agree with OSM: 91 / 76 / 82% (CD-ID 21594, Dublin, 2,263 segments), 91 / 75 / 81% (CD-ID 21708), 94 / 50 / 55% (CD-ID 2952, York, 27 years older). Both bits = pedestrian streets (Grafton St, Henry St). **FW**: `rpmod:011ad6` does `(+0x0B & 0x30) >> 4` and switches on it exactly so; `011b42` tests `== 3` |
 | `+0x0B` bit 6 | **toll road** | set on 89% of OSM `toll=yes` segments and 0% of the rest (44 segments: M50, M1) |
-| `+0x0C` | **length in metres** (u16) | correlation 1.000 with the shape length, median 0.999 m per unit (5,952 segments). **FW**: `rpmod:007d88` multiplies it by 100 into the edge record |
+| `+0x0C` | **length in metres** (u16) | correlation 1.000 with the shape length, median 0.999 m per unit (5,952 segments). **FW** (CC-93 listing only): `rpmod:007d88` multiplies it by 100 into the edge record; the RR `sub_01fd80` copies the u16 unchanged to edge `+0x10` (FW-0003, verified), so the two units differ |
 | `+0x0E` / `+0x0F` | **compass bearing** leaving the start node / leaving the end node back into the segment, in 1/256 turn (0 = north, clockwise) | median error 1.1°, 95–96% within 10° (4,512 segments). **FW**: `rpmod:007dd0` picks one by direction and scales by `0x8CA0 >> 8` (36,000 / 256, i.e. hundredths of a degree) |
 | `+0x10 & 0x0F` | **road class**, 0 (motorway/trunk) … 4–5 (residential) … 6 (pedestrian, service, private) | vs OSM `highway` (Dublin). **FW**: copied into the edge record at `007d9e`; `can_traverse` (`rpmod:004360`) rejects class 6 |
 | `+0x10` bits 4–6 | **class 6 subtype**, 0 on every other class: 1 restricted road (most private/service/estate roads), 3 private or permissive, 5 pedestrian street or footway, 6 pedestrian street closed to vehicles (`access=no`); 2 and 4 rare | vs OSM `highway`/`access` on 1,418 class 6 segments (Dublin + Leeds). **FW** compares it with 5 (not traced further) |
@@ -427,16 +461,16 @@ Types `0x00`–`0x03` form a routable road graph. `0x00` is the street level and
 | `+0x11 >> 4` | 2 on every CD segment and on 192,669 of 192,779 sampled DVD segments; 1 (65) and 4 (45) occur only with junction type 3 (and 1 with 4: 14 segments) | **hint** (2026-10-01, Germany, today's OSM): junction 3 segments come in clusters (34 / 44 in Duisburg, 28 / 33 in Gennep have another within 60 m), in town centres and pedestrian / shared-space streets; nibble 4: car streets (`motor_vehicle` allowed on 21 / 24 matched; residential, tertiary, living_street), nibble 1: parking aisles and paths (10 / 10 matched). The firmware's `can_traverse` rule (open only with `0x43`) agrees. No OSM tag separates them; absent in Puglia. Details: `examples/06_osm_vs_disc_modugno/CHANGES.md` |
 | `+0x12` → section 10 | start of this segment's **forbidden turns** (see below) | monotone in 108 / 108 tiles |
 | `+0x14` → section 12 | TMC location references (see below; on DVDs and on the 2007 CD) | |
-| `+0x16` → section 13 | **toll points** (DB-REL 34; see below) | every segment of a tile holds the same offset when the section is empty |
-| `+0x18` / `+0x19` | two bytes; `+0x19` is 0 on every segment of every tile checked. `+0x18`: 1, 2, 3 = the segment's slip role, repeating `+0x0B` form 1/8, 2/9, 3/0xA; 4 almost only on class 3–6 (plain DVD tiles: 5 of 393,203 on classes 0–2; mostly class 5 and class 6 subtypes 1, 3, 4, 5; on CD-ID 21594 about a third of class 6 subtype 1, mostly tracks, service roads and farm lanes in OSM; meaning: a **hint** (2026-10-01, Puglia, 1,051 matched): `highway=track` 34.4% against 1.3% of the rest, length >= 200 m 43.5% (8.9%), unpaved surfaces, one-way 2.9% (37.2%): unpaved / rural track, but only 362 of 777 OSM tracks carry it); 5–7 rare; `0x10` rare, on main roads, sometimes combined with a slip role (`0x11`–`0x13`, one `0x14`); **bit `0x10` = tunnel flag** (RR route chain record `+0x1B`, `fw/04` §7; 8 of 8 matched segments are OSM underpasses, `+0x1C` = 0x1D). Plain tiles store it in the record; packed tiles in pass `0x1B`, see "Packed tiles: pass `0x1B`" below. **RR**: `rpmod sub_0630cc` takes the slip role from `+0x18 & 3` on DB-REL ≥ 27, `sub_01fd80` also reads `+0x18 & 0x10` | Plain, CD-ID 21594 (1,114 tiles): 236 / 236 tiles with slip roads mark every slip segment. Plain DVD tiles (`pass18_baseline.py`): non-zero on 185,496 / 2,643,784 segments (21708) and 298,577 / 3,791,013 (21734); every segment with a slip form in `+0x0B` has the same role in `+0x18 & 3`; the reverse fails on 2,855 and 9,290 segments (role only in `+0x18`; `& 3` = 3 on 2,727 and 8,909 of them). Packed (all CF=1 tiles): 39,740,445 / 39,760,087 and 42,257,406 / 42,299,606 agree, same one-way exceptions |
+| `+0x16` → section 13 | **marks** (toll points on the Irish CD only; not tolls on every DB-REL 34 disc, ROAD-0027 refuted; see below) | every segment of a tile holds the same offset when the section is empty |
+| `+0x18` / `+0x19` | two bytes; `+0x19` is 0 on every segment of every tile checked. `+0x18`: 1, 2, 3 = the segment's slip role, repeating `+0x0B` form 1/8, 2/9, 3/0xA; 4 almost only on class 3–6 (plain DVD tiles: 5 of 393,203 on classes 0–2; mostly class 5 and class 6 subtypes 1, 3, 4, 5; on CD-ID 21594 about a third of class 6 subtype 1, mostly tracks, service roads and farm lanes in OSM; meaning: a **hint** (2026-10-01, Puglia, 1,051 matched): `highway=track` 34.4% against 1.3% of the rest, length >= 200 m 43.5% (8.9%), unpaved surfaces, one-way 2.9% (37.2%): unpaved / rural track, but only 362 of 777 OSM tracks carry it); 5–7 rare; `0x10` rare, on main roads, sometimes combined with a slip role (`0x11`–`0x13`, one `0x14`); **bit `0x10` = tunnel flag** (RR route chain record `+0x1B`, `fw/04` §7; 8 of 8 matched segments are OSM underpasses, `+0x1C` = 0x1D). Plain tiles store it in the record; packed tiles in pass `0x1B`, see "Packed tiles: pass `0x1B`" below. **RR**: `rpmod sub_0630cc` takes the slip role from `+0x18 & 3` on DB-REL ≥ 27, `sub_01fd80` also reads `+0x18 & 0x10` | Plain, CD-ID 21594 (1,114 tiles): 236 / 236 tiles with slip roads mark every slip segment. Plain DVD tiles (`tools/probe/s4_flag18_stats.py`, prints statistics without a pass/fail check): non-zero on 185,496 / 2,643,784 segments (21708) and 298,577 / 3,791,013 (21734); every segment with a slip form in `+0x0B` has the same role in `+0x18 & 3`; the reverse fails on 2,855 and 9,290 segments (role only in `+0x18`; `& 3` = 3 on 2,727 and 8,909 of them). Packed (all CF=1 tiles): 39,740,445 / 39,760,087 and 42,257,406 / 42,299,606 agree, same one-way exceptions |
 | `+T[0x09]` → section 2 | road name and locality | `03-road-network.md` §6.3.1 |
 | `+T[0x09]+2` hi (`+0x1C`) | bit 4 always set; **bit 3 = bridge**; bits 1–2 (value `0x16`) on stretches of motorway/trunk/main roads; bit 0 on a few tunnels (`0x1D`) | bit 3: 80% of OSM `bridge` segments vs 1% of the rest. `0x16`: 41% of motorway segments (M621, M50, Leeds Inner Ring Road, M1), 6% of trunk; meaning unknown |
 | `+T[0x09]+3` (`+0x1D`) | bit 7 = built-up area (same as `+0x0A` bit 7); bits 1–2 ≈ **width / lane category** (the `dbq` descriptor takes bits 1–3, `fw/04` §14): 0 one-lane one-way, 1 ordinary road, 2 wide one-way (motorway carriageway), 3 wide two-way (4+ lanes); **bit 0 = the segment has house numbers** (explained 2026-10-01: set on 16,548 / 16,548 segments whose `0x04` record has a side range and on 0 / 25,970 of the others on 21708; 21,468 / 21,468 and 0 / 29,677 on 21734); **bits 4-6 = a 3-bit category, meaning unknown** (2026-10-01): 528 of 192,779 sampled segments, classes 5 and 6 only, values 6 (446) and 3 (76), 1 and 2 rare, in Germany, France and the Netherlands, not in Puglia; spatial clusters (parking aisles in Duisburg), no OSM tag separates them. **FW**: street level only; `rpmod` second edge layout `+0x1E` (0 and 7 neutral, 1-6 in groups; one place adds a cost), `gd_bjl` `sub_00a810` lets category 1 follow only 1, 2 only 2, 3-6 any non-zero, so it groups the segments of one complex junction (`fw/04` §8, §9). Write 0 | vs OSM `lanes`: one-way 1 lane → 0 (63%); two-way 1–2 lanes → 1 (92–94%); motorway → 2 (89%); two-way 5 lanes → 3 (61%). Coarse, not a lane count |
 | `+T[0x09]+4` → section 11 | **signposts** (see below) | |
 
-**Packed tiles: pass `0x1B` (DB-REL ≥ 27).** In `CF=1` tiles `+0x18` comes from a fourth pass over section 4 that the RoadRunner reads after pass `0x17` and its two text flags (`db_pub` `sub_005e6c +0x6e70` → `sub_005594` kind `0x1B`, `+0x5b5c`): per segment, no sentinel, a flag bit, then `+0x18` and `+0x19` as two `getbits(8)`, or both copied from the previous segment. The Mk3 builds (0103–0127), from which `decoder_00.py` was ported, have no such pass; RR 0101, 0102 and 0103 all do. After it the stream holds one 1 bit and zeros; no firmware reads that bit. Every `CF=1` `0x00` tile of CD-IDs 21708 and 21734 passes `scripts/codec_cf1/oracle_00.py` with the pass decoded (86,107 / 86,107 and 91,651 / 91,651). The first segment always carries a value and an explicit value never repeats the previous one (300 tiles per disc); segments repeating the previous value: 95.3% / 95.0% packed, 94.7% / 94.5% plain. The "head" of unknown content described here before (median 18 bits on CD-ID 21594, found by search) was not part of the format: the port skipped the pass `0x15` sentinel record, so pass `0x17` and the two text flags were read shifted. In the aligned stream the gap is the two flags, plus a text blob of exonyms when the second is set. Details: `04-cf1-codec.md` §9.11.12. CD-ID 2952 (DB-REL 22) has no `+0x18` and no pass after `0x15`; DB-REL 34 CD-ID 21594 was not rerun here.
+**Packed tiles: pass `0x1B` (DB-REL ≥ 27).** In `CF=1` tiles `+0x18` comes from a fourth pass over section 4 that the RoadRunner reads after pass `0x17` and its two text flags (`db_pub` `sub_005e6c +0x6e70` → `sub_005594` kind `0x1B`, `+0x5b5c`): per segment, no sentinel, a flag bit, then `+0x18` and `+0x19` as two `getbits(8)`, or both copied from the previous segment. The Mk3 builds (0103–0127), from which `decoder_00.py` was ported, have no such pass; RR 0101, 0102 and 0103 all do. After it the stream holds one 1 bit and zeros; no firmware reads that bit. Every `CF=1` `0x00` tile of CD-IDs 21708 and 21734 passes `tools/verify/oracle_type00.py` with the pass decoded (86,107 / 86,107 and 91,651 / 91,651). The first segment always carries a value and an explicit value never repeats the previous one (300 tiles per disc); segments repeating the previous value: 95.3% / 95.0% packed, 94.7% / 94.5% plain. The "head" of unknown content described here before (median 18 bits on CD-ID 21594, found by search) was not part of the format: the port skipped the pass `0x15` sentinel record, so pass `0x17` and the two text flags were read shifted. In the aligned stream the gap is the two flags, plus a text blob of exonyms when the second is set. Details: `04-cf1-codec.md` §9.11.12. CD-ID 2952 (DB-REL 22) has no `+0x18` and no pass after `0x15`; DB-REL 34 CD-ID 21594 was not rerun here.
 
-On DB-REL 22 (30 B records) there is no `+0x16` section 13 pointer: `+0x14` is the last section pointer, `+0x16` is the always-zero u16, `T[0x09]` = `0x18`, and the flags u16 is at `+0x1A`. On CD-ID 2952 (100 tiles, 15,186 segments) the same fields show the same patterns: class 6 subtypes, `+0x11` 0/5/6/9, the `+0x1A` hi byte 0x10/0x18/0x90, low byte 0x80–0x87. The speed values differ slightly (mostly 13, 17, 22, 31 and 2 instead of 11, 16, 22, 31 and 2). These were not matched to OSM on that disc. Tools: `local/tools/seg4.py` (per-class survey), `seg4osm.py` (OSM matching), `seg4study.py` and `seg4bits.py` (cross-tabs).
+On DB-REL 22 (30 B records) there is no `+0x16` section 13 pointer: `+0x14` is the last section pointer, `+0x16` is the always-zero u16, `T[0x09]` = `0x18`, and the flags u16 is at `+0x1A`. On CD-ID 2952 (100 tiles, 15,186 segments) the same fields show the same patterns: class 6 subtypes, `+0x11` 0/5/6/9, the `+0x1A` hi byte 0x10/0x18/0x90, low byte 0x80–0x87. The speed values differ slightly (mostly 13, 17, 22, 31 and 2 instead of 11, 16, 22, 31 and 2). These were not matched to OSM on that disc. Tools: `local/tools/seg4.py` (per-class survey), `seg4osm.py` (OSM matching), `seg4study.py` and `seg4bits.py` (cross-tabs); none of them is in the repo, so these counts cannot be re-run.
 
 **Nodes and tiles:**
 - Section 5 (`T[0x10]` = 8 B): nodes inside the tile, `(u, v, …)` in the tile frame.
@@ -445,12 +479,12 @@ On DB-REL 22 (30 B records) there is no `+0x16` section 13 pointer: `+0x14` is t
 
 **Levels.** Every node of `0x01`, `0x02` and `0x03` lies exactly on a `0x00` node (100% on CD-ID 21594). Coarse segments pass through street junctions without stopping (32% of `0x03`, 37% of `0x02`, 46% of `0x01` segments), so each coarser level is the main-road network with minor junctions merged. **Section 8** of a coarse tile links it to the next level down (`0x01` → `0x02` → `0x03` → `0x00`; empty in `0x00`). It holds `gw × gh` `u32` `BLOCK_ID`s, one per cell of a grid over the tile, numbered column-major (`cx · gh + cy`), with the grid aspect equal to the tile aspect. A coarse node is found one level down by position: its cell gives the tile, and the node with identical coordinates is its twin. This resolved every node with a twin (CD-ID 21594: 869, 1,428 and 569 nodes; CD-ID 2952: 1,101, 964 and 668, with 55 nodes lacking a twin).
 
-**Coarse tiles on the 2007 Master CD (DB-REL 34, 512-byte unit; 4 / 8 / 14 `0x01` / `0x02` / `0x03` tiles in `5.6–6.1° E, 51.3–51.6° N`, 2026-10-05).** `T[0x08]` = 32 is the street record: a coarse S4 record is **26 bytes** (the street layout up to `+0x19`: `+0x16` S13 pointer, `+0x18` / `+0x19` slip bytes; no name, flags or signpost pointer), and the section holds `n4 + 1` records, the last one the sentinel. The next section (S5) starts at the next 4-byte boundary after those records, so a plain division of the distance by `n4 + 1` is wrong for some tiles: 6 of the 9 tiles listed in full are exact (tile 742868: `(9984 − 208) / 376 = 26`), 3 have two bytes of padding (tile 742962: S5 at 4136, records end at 4134). Dividing anyway and falling back to 32 read garbage and dropped 9 of the 14 `0x03` tiles of the test region. Read as 32 bytes the fields drift and the class takes all 16 values. A tile's parent is the `u32` BLOCK_ID at header **`+88`** (`0x00` → `0x03` → `0x02` → `0x01`: 143 / 143, 14 / 14, 8 / 8; `+84` is not a block). The hierarchy is complete around the region (window `4.8–6.6° E, 50.6–52.2° N`: 20 `0x01`, 67 `0x02`, 151 `0x03` tiles, every `0x02` / `0x03` tile names an existing parent, and every street tile in `5.6–6.1° E, 51.3–51.6° N` names one of 14 `0x03` parents). Tile sides are 3,145,728 / 1,572,864 / 786,432 CARiN units (0.57° / 0.28° / 0.14°) for `0x01` / `0x02` / `0x03`, sometimes halved in one direction. The shape of three decoded records: start / end node `+0x00` / `+0x02`, shape `+0x04`, next segment at the start node `+0x06`, at the end node `+0x08`, speed `+0x0A` (0x20 on the class 0 records seen), form `+0x0B` (0x10 forward, 0x20 reverse: the two carriageways of a motorway are two segments with the same bearings), length `+0x0C` (6,994 m), class `+0x10` = 0, junction `+0x11` = 0x20. `carin.export.tiles.parse_tile(..., level=1)` reads them; `scripts/routing/export_routable.py --layers coarse` writes them as the `coarse_edges` table and sets `edges.level` on the street edges (`carin/export/levels.py`).
+**Coarse tiles on the 2007 Master CD (DB-REL 34, 512-byte unit; 4 / 8 / 14 `0x01` / `0x02` / `0x03` tiles in `5.6–6.1° E, 51.3–51.6° N`, 2026-10-05).** `T[0x08]` = 32 is the street record: a coarse S4 record is **26 bytes** (the street layout up to `+0x19`: `+0x16` S13 pointer, `+0x18` / `+0x19` slip bytes; no name, flags or signpost pointer), and the section holds `n4 + 1` records, the last one the sentinel. The next section (S5) starts at the next 4-byte boundary after those records, so a plain division of the distance by `n4 + 1` is wrong for some tiles: 6 of the 9 tiles listed in full are exact (tile 742868: `(9984 − 208) / 376 = 26`), 3 have two bytes of padding (tile 742962: S5 at 4136, records end at 4134). Dividing anyway and falling back to 32 read garbage and dropped 9 of the 14 `0x03` tiles of the test region. Read as 32 bytes the fields drift and the class takes all 16 values. A tile's parent is the `u32` BLOCK_ID at header **`+88`** (`0x00` → `0x03` → `0x02` → `0x01`: 143 / 143, 14 / 14, 8 / 8; `+84` is not a block). The hierarchy is complete around the region (window `4.8–6.6° E, 50.6–52.2° N`: 20 `0x01`, 67 `0x02`, 151 `0x03` tiles, every `0x02` / `0x03` tile names an existing parent, and every street tile in `5.6–6.1° E, 51.3–51.6° N` names one of 14 `0x03` parents). Tile sides are 3,145,728 / 1,572,864 / 786,432 CARiN units (0.57° / 0.28° / 0.14°) for `0x01` / `0x02` / `0x03`, sometimes halved in one direction. The shape of three decoded records: start / end node `+0x00` / `+0x02`, shape `+0x04`, next segment at the start node `+0x06`, at the end node `+0x08`, speed `+0x0A` (0x20 on the class 0 records seen), form `+0x0B` (0x10 forward, 0x20 reverse: the two carriageways of a motorway are two segments with the same bearings), length `+0x0C` (6,994 m), class `+0x10` = 0, junction `+0x11` = 0x20. `carin.export.tiles.parse_tile(..., level=1)` reads them; `tools/export/export_routable.py --layers coarse` writes them as the `coarse_edges` table and sets `edges.level` on the street edges (`carin/export/levels.py`).
 
 **Coarse segment = street path, checked (2026-10-06, same region, 143 street and 26 coarse tiles, 4,054 coarse segments in the window, 39,063 street segments).** Matching a coarse shape to a street edge by distance does not work (a coarse shape keeps a subset of the street points, its chord leaves the street edge by 5–10 m on curves: 70% of the class 0–2 edges matched at 6 m, 87% at 25 m, with false matches on class 3+ growing). Following how the level is made does: both ends of a coarse segment lie on street nodes (1 m), and the shortest street path of the **same road class** between them, along the one-way directions, is exactly as long as the stored length. Of the 4,054 coarse segments 2,883 resolve to a path with a length within 2 m; 1,165 have an end outside the exported street tiles (the coarse tiles are larger than the window) and 6 have no path. That puts 4,870 of the 5,222 class 0–2 street edges on a coarse level (93.3%) and **none of the 33,841 class 3–6 edges** (0 false matches), and 38,626 of 39,063 edges (98.9%) agree with the class rule (`0x03` classes 0–2, `0x02` classes 0–1, `0x01` class 0). Levels reached: 578 edges up to `0x01`, 1,566 up to `0x02`, 2,726 up to `0x03`. The 352 class 0–2 edges on no coarse level: 183 lie within 2 km of the border of the exported window (their coarse segment ends outside it), 169 do not (3.2% of the class 0–2 edges; these are the "left out" runs listed above, the A67 and a provincial road among them; 64 two-way, 105 one-way), so the rule "a level keeps the street roads of its classes" holds for about 97% of the class 0–2 edges here.
 
-**Levels on CD-ID 2952** (plain tiles, `local/tools/build_attempt21.py`):
-- A tile's header `+84` is its parent one level up: `0x00` → `0x03` → `0x02` → `0x01`.
+**Levels on CD-ID 2952** (plain tiles, `local/tools/build_attempt21.py`, not in the repo; DB-REL 22 disc):
+- A tile's header `+84` is its parent one level up: `0x00` → `0x03` → `0x02` → `0x01` (on DB-REL 22; on DB-REL 34 the parent is at `+88`, ROAD-0008, CONFLICTS C11).
 - `0x03` holds road classes 0–2, `0x02` classes 0–1 and `0x01` class 0 (15,000 segments sampled).
 - Coarse segment records are 24 B: the 30 B layout up to `+0x15`, then `+0x16` = 0 (no name).
   Coarse tiles store their sections in the order 0–7, 9, 8, 10–12 (4,424 / 4,424); their section 2
@@ -540,7 +574,7 @@ in-tile offset: S4 `+0x00 +0x02 +0x04 +0x06 +0x08 +0x12 +0x14 +0x16`, street rec
 S11 text; S0 / S1 / S2 / S14 links). The sections follow each other in the order 0 1 2 3 4 5 6 7 9 8 10 11 12 13 14 (name blob last); S11 and S12
 are followed by two zero bytes (S4 `+0x1E` / `+0x14` of the sentinel point at the end of the section, before them). The ranges
 `+0x04` (S7), `+0x12` (S10), `+0x14` (S12), `+0x16` (S13) and `+0x1E` (S11) are monotone covers: a segment owns the entries up to the next
-segment's pointer (460 / 460 here). Checked on 62 tiles of the disc (40 street CF=1 tiles over the size range, 20 coarse, the two of this test; `scripts/codec_cf1/check_tile00_relayout.py`):
+segment's pointer (460 / 460 here). Checked on 62 tiles of the disc (40 street CF=1 tiles over the size range, 20 coarse, the two of this test; `tools/verify/check_tile00_relayout.py`):
 parse and build give the tile byte for byte, and a tile whose sections are shifted by extra bytes has the same graph and re-encodes (`encode_type00`) to the same decoded bytes.
 Facts found on the way:
 - **Level group k of S3 holds the class-k segments and the S5 nodes whose lowest class is k** (7 groups for classes 0 to 6; 460 / 460 segments and 294 / 294 nodes
@@ -563,7 +597,7 @@ Where a record is removed, an entry that names it is redirected to the nearest r
 whose house-number ranges are recomputed from the new `0x04` records (the envelope rule above).
 `examples/04_update_modugno_roundabout` (steps 5 to 7) uses all of it: roundabout of 6 ring records, 4 links and 2 arms of Viale della Repubblica in 24 sectors (12,208 of 12,288 B). Not run on a unit.
 
-**Section 10 (`T[0x14]` = 8 B): forbidden turns.** A segment's entries run from its `+0x12` to the next segment's. Each entry is `u32 BLOCK_ID` (own tile), `u16` offset of a target segment and `u16` flag:
+**Section 10 (`T[0x14]` = 8 B): forbidden turns** (ROAD-0024 partial: the pointer monotony is ROAD-0006, verified; the ban semantics rest on OSM restriction relations that are not in the repo; flags 2 / 3 are unknown, ROAD-0025, and are not dead ends, ROAD-0026 refuted). A segment's entries run from its `+0x12` to the next segment's. Each entry is `u32 BLOCK_ID` (own tile), `u16` offset of a target segment and `u16` flag:
 - flag 0: the target meets the owner at its start node (548 / 562);
 - flag 1: at its end node (514 / 542);
 - flags 0 and 1 also occur with the owner itself as the target (CD-ID 2952, 6,000 sampled tiles: 106 with flag 0, 97 with flag 1): a ban on turning back into the same segment at its start or end node, i.e. a **U-turn ban**, stored like any other entry. This is read from the data alone; not yet checked against OSM `no_u_turn` or on a unit;
@@ -571,7 +605,7 @@ whose house-number ranges are recomputed from the new `0x04` records (the envelo
 
 In central Dublin (CD-ID 21594), 55% of these junctions lie within 15 m of an OSM turn restriction, against 10% for random junctions, and 57% of OSM restriction vias have an entry within 20 m. Using the bearings to classify each entry's turn: at OSM `no_right_turn` junctions 33 of 38 entries are right turns; at `only_straight_on` junctions all listed turns are left or right; at `only_right_turn` junctions they are left turns. Found in the RR firmware (2026-09-28): `rpmod` `sub_06322c` reads the range from `+0x12` and `sub_01fd80` splits the entries by flag bit 0 into start-node and end-node lists (≤ 8 each).
 
-**Routable export check (2026-10-03).** A 2007 Master CD (DB-REL 34, 512-byte unit), tiles in `5.4–5.6° E, 51.35–51.5° N` (118 `0x00` tiles, 26,330 nodes, 34,215 segments), exported with `scripts/routing/export_routable.py` and compared with OpenStreetMap data of 2026 (the disc is 19 years older, so new roads and rebuilt junctions show up as differences). The scripts used for the checks below are not part of the export PR.
+**Routable export check (2026-10-03).** A 2007 Master CD (DB-REL 34, 512-byte unit), tiles in `5.4–5.6° E, 51.35–51.5° N` (118 `0x00` tiles, 26,330 nodes, 34,215 segments), exported with `tools/export/export_routable.py` and compared with OpenStreetMap data of 2026 (the disc is 19 years older, so new roads and rebuilt junctions show up as differences). The scripts used for the checks below are not part of the export PR.
 - **Graph:** 38 connected components, the largest has 99.3% of the nodes, no singletons; 91.7% of the segments are car-passable (not class 6, not closed), 7,288 one-way, 353 roundabout segments. Stored length `+0x0C` against the polyline: median 1.003 (p5 0.971, p95 1.041).
 - **Tile joins:** 4,802 section 6 twin links, 4,376 of them inside the exported window; none of those lies more than 2 m from its twin. The other 426 point to tiles outside the window.
 - **vs OSRM (public demo, OSM 2026), 40 random routes of 3–25 km:** the distance ratio CARiN / OSRM has median 0.996 (p10 0.859, p90 1.097). Replaying the OSRM geometries on the CARiN segments (sample every 50 m, 25 m tolerance): 96.9% of 18,666 samples have a CARiN segment nearby (misses cluster in a few new areas); for the 18,090 matched samples, a car-passable segment that allows OSRM's direction of travel is within 25 m in all but 52 (0.29%: car-passable segments exist but all one-way against OSRM, mostly the rebuilt A2 / A58 interchange) and 42 (0.23%: only class 6 segments nearby).
@@ -583,22 +617,22 @@ In central Dublin (CD-ID 21594), 55% of these junctions lie within 15 m of an OS
 
 On the 2007 Master CD (DB-REL 34, 512-byte unit; 143 street tiles around Eindhoven, 446 entries, 2026-10-05) 412 destinations resolve to text (92%), the flag is 0 on 222 entries and 1 on 224, and signposts sit on 48 / 595 class 0, 60 / 347 class 1, 68 / 448 class 2, 17 / 596 class 3 and 1 / 3,638 class 4 segments (none on classes 5 and 6). **The flag is the direction of travel the sign is for:** 0 along the stored start → end direction, 1 against it. On the A2 near Budel the segments heading south-east carry `weert` / `maastricht` with flag 0 and the opposite carriageway carries `eindhoven` / `amsterdam` with flag 1; the N611 segments agree (four segments hand-checked against the compass direction of the town named). The route-number text is mostly empty (2 of the first 30 entries carry `a2`). `carin.export` writes them as the `signposts` table (edge, direction, destination, route).
 
-**Section 12: TMC location references.** Pointed to by `+0x14`: whole triples of u16 `(direction 6/7/8, location code, flags)`. On the DVDs they are used by 95% of class 0 and 85% of class 1 segments. The codes are consecutive IDs, not pointers, and occur in the blocks `0x17` (location tables of 13 countries) and, on the DVDs, `0x19`. `0x19` holds TMC location names (`autobahndreieck treptow`, `schönefelder kreuz`). An earlier note called section 12 empty on CDs; that does not hold for the 2007 Master CD (below).
+**Section 12: TMC location references** (registry: the triple layout and the link to `0x18` / `0x17` are verified on DVD 21708, TMC-0015, TMC-0016; the 2007-CD figures are partial, TMC-0023; "empty on every CD" is refuted, TMC-0024; the `flags >> 10` bits and the `0x19` relation are unknown, TMC-0025). Pointed to by `+0x14`: whole triples of u16 `(direction 6/7/8, location code, flags)`. On the DVDs they are used by 95% of class 0 and 85% of class 1 segments. The codes are consecutive IDs, not pointers, and occur in the blocks `0x17` (location tables of 13 countries) and, on the DVDs, `0x19`. `0x19` holds TMC location names (`autobahndreieck treptow`, `schönefelder kreuz`). An earlier note called section 12 empty on CDs; that does not hold for the 2007 Master CD (below).
 
 **Section 12 on the 2007 Master CD (DB-REL 34, 512-byte unit; 2026-10-09).** Populated: 2,095 of 2,499 sampled `0x00` tiles (every tenth of 24,989) hold entries, 553,787 triples in all. Direction is 6, 7 or 8 (213,974 / 215,412 / 124,401 triples); the flags are `0x1D`, `0x20F`, `0x11E` … plus high bits (`0x41D`, `0xA0F`, `0xC1D`, `0x91E` …).
 
 * **`flags & 0x3FF` is the table id of `0x18`**, `(LTN << 4) | CC` (`0x1D` de, `0x20F` fr, `0x11E` es), so a triple names its own table: the location codes are consecutive per table and collide across countries (matching every code against every table put Germany at 76 % and Spain at 26 %). Tile 292280 on the Canary Islands carries `0x11E` and `0x91E`, the Spanish table.
 * **`flags >> 10`** are flag bits: 0–3 and 6, 7, 8 occur (`0x400`, `0x800`, `0x1000`, `0x2000`). Not decoded.
-* **`code`** is the location code of a `0x17` record (`01-architecture.md` §4.7). A segment lists point and line locations; **direction 8 names only lines** (all 124,397 resolved direction-8 triples), 6 and 7 name points and lines in about equal numbers. 6 / 7 are probably the two travel directions and 8 both; not verified.
+* **`code`** is the location code of a `0x17` record (`01-architecture.md` §4.7). A segment lists point and line locations; **direction 8 names only lines** (all 124,397 resolved direction-8 triples), 6 and 7 name points and lines in about equal numbers. 6 / 7 are probably the two travel directions and 8 both; not verified (TMC-0017, hypothesis).
 
-Test, `scripts/routing/check_tmc_locations.py --s12` (tile parser, every tenth tile, 553,777 triples): 506,202 triples name an existing record, 234 (0.04 %) a code that is not in the table, and the other 47,341 carry table ids with no `0x17` table on the disc, all of them the UK (`0x0AC` 28,350, `0x07C` 18,991; `01-architecture.md` §4.7). For a point location the distance from the nearest vertex of the segment to the nearest of the record's points is 1.5 km (median; p90 8.5 / 8.2 km for directions 6 / 7; 42 % under 1 km). A random point of the same table is 260 km away (median; 0.04 % under 1 km). The segment lies between two TMC points rather than on one, so the distance is not expected to reach 0. 116 of the 2,499 sampled tiles (4.6 %) did not parse with the tile parser and are skipped by this test; the raw count in the first paragraph reads the section descriptor only and covers all 2,499.
+Test, `tools/verify/check_tmc_locations.py --s12` (tile parser, every tenth tile, 553,777 triples): 506,202 triples name an existing record, 234 (0.04 %) a code that is not in the table, and the other 47,341 carry table ids with no `0x17` table on the disc, all of them the UK (`0x0AC` 28,350, `0x07C` 18,991; `01-architecture.md` §4.7). For a point location the distance from the nearest vertex of the segment to the nearest of the record's points is 1.5 km (median; p90 8.5 / 8.2 km for directions 6 / 7; 42 % under 1 km). A random point of the same table is 260 km away (median; 0.04 % under 1 km). The segment lies between two TMC points rather than on one, so the distance is not expected to reach 0. 116 of the 2,499 sampled tiles (4.6 %) did not parse with the tile parser and are skipped by this test; the raw count in the first paragraph reads the section descriptor only and covers all 2,499.
 
 **Open:** the bits of `flags >> 10`, the meaning of directions 6 and 7 against 8, and how this link relates to the DVD's `0x19` links.
 
-**Section 13 (DB-REL 34, `+0x16`): toll points.** Entries are 8 B, like section 10: `u32 BLOCK_ID` (always the tile's own), `u16` offset of a segment record, `u16` flag `0x1200` or `0x3200`. They come in pairs, one per flag, on consecutive class 0–2 segments of one road. On CD-ID 21594 they sit in 16 / 247 `0x01`, 23 / 426 `0x02` and 27 / 1,476 `0x03` tiles, and in 1 of 1,114 plain `0x00` tiles (2 of 60 sampled on DVD 21708). Every pair checked lies on a toll point: the Limerick Tunnel, M8 Fermoy, N25 Waterford bridge, M6 Ballinasloe, M7 Portlaoise, M4 Enfield, M3 Dunshaughlin and the Dublin East Link. The two flags are probably the two directions; not verified.
+**Section 13 (DB-REL 34, `+0x16`): marks; toll points on the Irish CD only (ROAD-0027: refuted as a general reading, CONFLICTS C10).** Entries are 8 B, like section 10: `u32 BLOCK_ID` (always the tile's own), `u16` offset of a segment record, `u16` flag `0x1200` or `0x3200`. They come in pairs, one per flag, on consecutive class 0–2 segments of one road. On CD-ID 21594 they sit in 16 / 247 `0x01`, 23 / 426 `0x02` and 27 / 1,476 `0x03` tiles, and in 1 of 1,114 plain `0x00` tiles (2 of 60 sampled on DVD 21708). Every pair checked lies on a toll point: the Limerick Tunnel, M8 Fermoy, N25 Waterford bridge, M6 Ballinasloe, M7 Portlaoise, M4 Enfield, M3 Dunshaughlin and the Dublin East Link. The two flags are probably the two directions; not verified.
 
 **Section 13 on the 2007 Master CD (2026-10-05): not tolls there.** The same 8-byte entry, `u16` flag `0x1000` or `0x3000` (`0x1200` / `0x3200` on the Irish disc). The flag decodes as **bit 12 always set, bit 13 = the node is the owner's end node (0x3000) rather than its start node (0x1000), bits 0–11 = a kind**: `0x200` on the Irish toll pairs (which fits "one entry per flag": one at each end of the road), 0 on this disc. Checked on all 531 junctions that carry entries in `5.0–6.2° E, 51.0–51.8° N` (1,016 `0x00` tiles, 128,432 junction nodes: degree 3 or more, and the nodes that carry an entry): the owner and the target segment always meet at the node the flag names (532 of 532 entries; 250 at the start node, 282 at the end node), the node flags are `0xd0xx` (509 of 531; degree 3 on 459, 4 on 63, S5 nodes in all 38 entries listed in full), and every junction has one entry (one has two). There are 13,275 entries in 6,980 of 24,989 `0x00` tiles of the whole disc, **none in a `0x01`–`0x03` tile**, and 24 of the 13,275 target a segment with the toll bit (`+0x0B` bit 6). So on this disc they are not toll points. They sit on 0.4% of junctions, on ordinary class 2–4 streets, in every part of the region. Tested and **not** explained: OSM `highway=give_way` / `stop` / `traffic_signals` / `crossing` / `barrier=*` within 12 m (a bulk OSM download of 60,300 such nodes against 524 marked junctions of degree 3 or more and 12,791 others: give way 10.1% against 3.5%, crossing 6.1% against 3.5%, `stop` 1.0% against 0.2%, signals 0.6% against 1.2%; 83% of the marked junctions have none of them; the disc is from 2007, OSM from 2026), the turn from owner to target (left 235, right 224, as random pairs), the angle between the two segments (60–90°: 50, 90–120°: 162, 120–150°: 148, 150–180°: 99, none below 60°), same name on both (210 of 459), and the third arm's class (equal or lower). `carin.export` therefore keeps them under a neutral name, the `marks` layer (edge, target, node, flag, kind, `at` = start / end), and does not call them toll points.
 
 **Section 14 (DB-REL ≥ 23):** `{u16 text offset, u8 length, u8 type}`. Type 0 entries are two-letter name prefixes (`st`, `ki`, `ch`, …), i.e. a name search index.
 
-**Not found:** lane counts or lane arrows. `+0x1D` bits 1–2 give only a coarse width category. The per-segment speed is `+0x0A` bits 0–4; how the route planner turns it into a cost is not traced (upstream's cost function `rpmod:6eae` is the candidate).
+**Not found:** lane counts or lane arrows. `+0x1D` bits 1–2 give only a coarse width category. The per-segment speed is `+0x0A` bits 0–4; how the route planner turns it into a cost is not traced (upstream's cost function `rpmod:6eae` is the candidate, a CC-93 address; the RR numeric cost function is still unfound, FW-0019 unknown; no RR code reads the speed category, FW-0018 partial).

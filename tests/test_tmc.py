@@ -88,7 +88,7 @@ def _loc(code, **kw):
 
 def test_check_records_flags_broken_links_and_points():
     from collections import Counter
-    from scripts.routing.check_tmc_locations import check_records
+    from tools.verify.check_tmc_locations import check_records
     good = [_loc(1, next=2), _loc(2, prev=1, parent=1)]
     fail = Counter()
     check_records(good, fail)
@@ -103,7 +103,7 @@ def test_check_records_flags_broken_links_and_points():
 
 def test_check_link_distances_separates_a_real_link_from_a_random_one():
     from collections import Counter
-    from scripts.routing.check_tmc_locations import check_link_distances
+    from tools.verify.check_tmc_locations import check_link_distances
     fail = Counter()
     check_link_distances([0.5, 1.2, 1.5, 3.0, 9.0], [150.0, 260.0, 300.0, 640.0], fail)
     assert not any(fail.values())
@@ -140,7 +140,7 @@ class _FakeVolume:
 
 
 def test_check_script_passes_a_consistent_disc_and_fails_a_broken_chain(monkeypatch, capsys):
-    import scripts.routing.check_tmc_locations as chk
+    import tools.verify.check_tmc_locations as chk
     monkeypatch.setattr(chk, "CarinVolume", _FakeVolume)
     monkeypatch.setattr(chk, "open_image", lambda p: None)
     monkeypatch.setattr(sys, "argv", ["check_tmc_locations", "disc"])

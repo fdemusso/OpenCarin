@@ -1,0 +1,1260 @@
+# Seeded from docs/carindb/01-architecture.md and 06-objectives-roadmap.md. Checks were run against DVD 21708 only unless an entry says otherwise.
+
+[[claim]]
+id = "ARCH-0001"
+statement = "On DVD 21708 the two database files DB_0 and DB_1 form one virtual sector space of 512-byte sectors: virtual_sector = file_index * 0x400000 + local_sector, DB_0 holds 4,194,199 sectors (105 window sectors are absent), DB_1 starts with BLOCK_ID 0x4000002B and its last virtual sector is 6,489,786."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.1"]
+source = "own"
+notes = "Every block's BLOCK_ID >> 8 equals the virtual sector it sits at, which is what proves the window rule. The doc prints the hole as 0x3FFED7..0x3FFFFF and the end of DB_1 as 0x62FFFB / 6,489,787: both are wrong (see AUDIT). 21734 counterpart: ARCH-0054."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0002"
+statement = "On DVD 21708 the block chain (each block starts where the previous one ends, root block counted as 2 sectors) covers DB_0 and DB_1 completely with 315,095 blocks and no gap."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.2"]
+source = "own"
+notes = "21734 counterpart: ARCH-0055."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0003"
+statement = "On DVD 21708 the per-type block counts are those of the table in section 1.2 (e.g. 91,756 type 0x00, 74,247 type 0x0E, 9,518 type 0x10, 920 type 0x17); no block of type 0x05 exists."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.2"]
+source = "own"
+notes = "Only the block counts are checked; the sector ranges and total-sector columns of the table are not. 21734 counterpart: ARCH-0056."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0004"
+statement = "A block header is BLOCK_ID u32 = (sector << 8) | length_in_sectors, BLOCK_TYPE u16, COMPRESSION_FLAG u8, UNCOMPRESSED_SIZE u8, big endian, with length >= 1 on every block."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#2"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0005"
+statement = "On DVD 21708 COMPRESSION_FLAG takes only the values 0, 1 and 2, on 24,806, 96,433 and 193,856 blocks respectively."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#2.1"]
+source = "own"
+notes = "The doc table says 15,984 / 96,011 / 203,100 for the same disc; those numbers do not reproduce (AUDIT). 21734 counterpart: ARCH-0057."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0006"
+statement = "On DVDs 21708 and 21734 every CF=2 block is a zlib stream (RFC 1950, header byte 0x78) starting right after the 8-byte header and inflating to exactly UNCOMPRESSED_SIZE * 512 - 8 bytes."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#2.1"]
+source = "own"
+notes = "All 193,856 CF=2 blocks of 21708 and all 212,111 of 21734 inflated."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0007"
+statement = "On DVDs 21708 and 21734 the largest on-disc block is 96 sectors and the largest UNCOMPRESSED_SIZE is 96 sectors (49,152 bytes), well below the 255-sector limit of the 8-bit fields."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#2.2"]
+source = "own"
+notes = "The doc says the largest BLOCK_ID.length observed is 70; the check prints 96 (AUDIT). The check asserts 96 / 96 on both discs."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0008"
+statement = "The root block at sector 0 is BLOCK_TYPE 0x12, CF=0, SECTION_DESCRIPTOR[0] = {0x60, 1}, declares length 1 but spans sectors 0 and 1 (the next block, 0x13, starts at sector 2)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0009"
+statement = "Superblock +0x1A is the DB-REL (34 on DVD 21708) and +0x22 is a second version number (0x0060 on DVD 21708)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/carindb/04-cf1-codec.md#9.11.7"]
+source = "own"
+notes = "Values on 21708 are checked; that +0x22 is read as the CF=1 sub-revision is a claim of the codec area. Section 3.1 of the architecture doc never names +0x22 (AUDIT)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "external"
+ref = "issue #6"
+what = "+0x22 = 0x0008 on CD-ID 5944 (DB-REL 26), 0x0060 on lugovskovp's CD-ID 20407 (screenshot)"
+
+[[claim]]
+id = "ARCH-0010"
+statement = "The RECORD_SIZE_TABLE descriptor at superblock +0x28/+0x2A is {0xA6, 93}; its 93 pairs (section_type, record_size) have ids 0x01..0x5A, 0x8A, 0x97, 0x9D and the 93 values equal the table printed in section 3.2."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.2"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0011"
+statement = "The BLOCK_TYPE_LIST at superblock +0x68 is 30 u16 values 0x00..0x1E without 0x05, and S0's first record names the 0x07 block (BLOCK_ID 0x304)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0012"
+statement = "The BLOCK_MAP at superblock +0x21C (descriptor at +0x4C/+0x4E = {0x21C, 25}) has one 16-byte entry per block type {u16 type, u16 0, u32 spatial-index BLOCK_ID, u32 first BLOCK_ID, u32 last BLOCK_ID}; first and last name blocks of that type, and the index field is non-zero exactly for types 0x00-0x03, 0x06, 0x14-0x16, 0x1C-0x1E where it names a 0x08 block."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1"]
+source = "PR #37"
+notes = "Checked on 21708 and 21734 (PR #37 reported 21734 as well)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0013"
+statement = "The two coverage boxes at superblock +0x34 and +0x50 are u32 SW lon, SW lat, NE lon, NE lat in CARiN units; on DVD 21708 box A is -28.83..135.14 E, 27.64..70.48 N and box B is -28.83..18.86 E, 27.64..60.83 N."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1"]
+source = "PR #37"
+notes = "That the two boxes differ on 21734, CD-ID 21425 and CD-ID 19629 and are absent on a DB-REL 30 disc is contributor-reported. What the firmware uses them for is not known. 21734 counterpart: ARCH-0058 (box A reaches 149.99 E there, confirmed locally)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0014"
+statement = "The record size at each RECORD_SIZE_TABLE id is the size of the corresponding section record in the CF=1 decoders: for DB-REL 34 T[0x08] = 32, T[0x09] = 26, T[0x0B] = 116, T[0x15] = 6, T[0x40] = 10, T[0x46] = 100."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.2", "docs/carindb/04-cf1-codec.md#9.11.3"]
+source = "own"
+notes = "oracle_00 derives every 0x00 section layout from this table and passes on all 91,756 tiles of 21708 and all 99,355 of 21734; the CC-93 defaults (28 / 22 / 108 / 4 / 6) are firmware text, see the CC-93 defaults claim of the codec area."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0015"
+statement = "Of the superblock, the routing engine reads only DB-REL at +0x1A and the RECORD_SIZE_TABLE descriptor at +0x28/+0x2A, and overrides its 66 factory defaults only for ids <= 0x42 when DB-REL >= 18."
+status = "hypothesis"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/carindb/01-architecture.md#3.2"]
+source = "own"
+notes = "Read by hand from rpmod.asm (CC-93); also contradicted in spirit by superblock +0x22 being read as subrel by RR db_bh_read. No Ghidra evidence entry."
+[claim.scope]
+discs = []
+db_rel = []
+units = ["cc93"]
+
+[[claim]]
+id = "ARCH-0016"
+statement = "CD-ID 5944 (DB-REL 26, North America) carries its 0x13 block at sector 1 with CF=0; CD-ID 2952 and 21594 carry the database in a single /carindb file counted in 2048-byte sectors; a 2007 BeNeLux CD with DB-REL 34 counts in 512-byte sectors."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#1", "docs/carindb/01-architecture.md#4.1"]
+source = "own"
+notes = "The pytest evidence is synthetic (probe_sector_size on generated images), not a disc; none of these discs is available locally."
+[claim.scope]
+discs = []
+db_rel = [26, 22, 34]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "issue #19"
+what = "daglitch: CD-ID 5944 0x13 at sector 1, CF 0"
+[[claim.evidence]]
+kind = "external"
+ref = "electricduck, issue number not stated in 01-architecture.md section 1"
+what = "CD-ID 2952 and 21594: single /carindb, 2048-byte unit"
+[[claim.evidence]]
+kind = "external"
+ref = "Tintom1, issue #19"
+what = "2007 Master CD counts in 512-byte sectors"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_volume_layout.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "ARCH-0017"
+statement = "On DVDs 21708 and 21734 the 0x13 block (sector 2) is a CF=2 block of 1,024 decompressed bytes: descriptors {0x10,1} {0x1C,1}, section 0 = (1, DB-REL, 0x38, 9, 0x41, 15), the strings \"no label\" at 0x38 and \"no description\" at 0x41, section 1 = 16 bytes, then (1, 1, DB-REL, 0x50, text length incl. NUL, 0), and the NUL-terminated build-info text at 0x50 (589 bytes on 21708, 608 bytes on 21734, starting with the name line)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.1"]
+source = "issue #19"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0018"
+statement = "The 16 bytes at the start of 0x13 section 1 read as four u32 are 111,111,111 x 1..4 on DVDs 21708 and 21734."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.1"]
+source = "own"
+notes = "Both discs re-run. What it means is a separate unknown claim."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "external"
+ref = "issue #19"
+what = "same constant on the 2007 CD, DVD 21734, a DB-REL 30 disc and DB-REL 26 CD-ID 5944"
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0019"
+statement = "The meaning of the 111,111,111 x 1..4 constant in 0x13 (placeholder, or the box 10 W..30 E, 40..80 N since 111,111,111 units are 20 degrees) is not determined."
+status = "unknown"
+docs = ["docs/carindb/01-architecture.md#4.1"]
+source = "issue #19"
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "ARCH-0020"
+statement = "On DVDs 21708 and 21734 the 0x07 block (sector 3, 4 sectors, CF=0) has descriptors {0x174,40} {0x264,13} {0x382,43}, 12 layer records of 28 bytes at +0x14 of which 11 share one root square, and a 16-byte trailer at +0x164."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.2"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0021"
+statement = "0x07 SECTION_0 holds 40 records (u16 category code, u16 name offset, u16 0) in ascending order on DVD 21708; every name is empty (the offset points at a NUL) and the code set equals the set of categories used by the disc's 0x06 records."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.2"]
+source = "issue #24"
+notes = "On DVD 21734 the list is not ascending at position 26 and on CDs 2952 / 21594 it was compared with the used categories by electricduck only (external). 21734 differs, see ARCH-0059."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0022"
+statement = "0x07 SECTION_1 holds 13 records of 20 bytes on the DVDs, one per TMC location table: BLOCK_ID of the 0x18 block, TABLE, first location code, country-name offset, COUNTRY_ID and a list of COUNTRY_IDs."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0023"
+statement = "0x0B (sectors 7 and 8 on DVDs 21708 and 21734) is a one-level letter index: descriptor {0x0C, 18}, 12-byte records >IBBHHH (BLOCK_ID, letter, leaf, offset, count, align), all 36 records have leaf = 1 and align = 0 and name a 0x0A block."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.3"]
+source = "issue #18"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0024"
+statement = "In the letter tries 0x0D, 0x0F and 0x11 of DVDs 21708 and 21734 (all of 0x0D, the first 400 blocks of 0x0F and 0x11) a record with leaf = 1 names a block of the type one below and a record with leaf = 0 names a block of the same type; the last u16 is always 0."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.3", "docs/carindb/01-architecture.md#4.4.1"]
+source = "issue #18"
+notes = "Counts reproduced on 21708: 0x0D 31,140 leaf / 2,752 inner, 0x0F 1,634,823 / 106, 0x11 1,636,526 / 55; on 21734: 0x0D 32,834 / 2,931, 0x0F 1,634,851 / 125, 0x11 1,636,529 / 94. Whole-disc scan of 0x0F/0x11 not re-run."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0025"
+statement = "0x0A on DVDs 21708 and 21734 consists of two CF=2 blocks (sectors 9 and 13) with 44 (incl. the pseudo-country europe) and 43 countries; S0 entries are 8 bytes (NAME_OFF, LANGUAGE, REC_OFF), country records in S1 are 56 bytes apart, S3 holds 12-byte records pointing at 0x11 blocks."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "own"
+notes = "The doc says '44 + a pseudo-country europe'; the first block has 44 entries including europe (AUDIT)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0026"
+statement = "In every 0x0A country record of DVDs 21708 and 21734 the four u32 at +0x08 are 11, 22, 33, 44 and the four u16 at +0x1C are 500, 300, 1000, 500; REGION (+0x32) is 'eu'."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "own"
+notes = "The same four u16 on every disc is contributor-reported (issue #25); that the firmware multiplies them by 100 is firmware text. Their meaning is unknown."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0027"
+statement = "The four u16 at 0x0A +0x1C are not per-country default speeds."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "own"
+notes = "Negative claim: the identical constant on 43 countries of 21708 is checked, the argument against 'speeds' also rests on contributor reports."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "external"
+ref = "issue #1"
+what = "lugovskovp: UK limits 30/60/70 mph differ from 50/90/120 elsewhere, yet the four values are identical"
+[[claim.evidence]]
+kind = "external"
+ref = "issue #25"
+what = "daglitch: the same values on the US disc (CD-ID 5944)"
+
+[[claim]]
+id = "ARCH-0028"
+statement = "0x0A LEFT_HAND (+0x24) is 1 only for Ireland and the United Kingdom on DVDs 21708 and 21734; +0x26 is non-zero exactly for be, cz, de, gi, li, lu, me, nl, at, ch, sk, rs; COUNTRY_ID (+0x28) is unique per country (al 0x02, ad 0x05, at 0x0E, gb 0xDF, rs 0xF5, me 0xF6) and ISO_CC (+0x2E) is the ISO 3166 alpha-2 code."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "PR #13"
+notes = "That COUNTRY_ID follows the English-name order of ISO 3166 is checked only through these six samples. Gibraltar's LEFT_HAND = 0 (issue #25) is on 21486, not run."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0029"
+statement = "0x0A +0x00 is a full BLOCK_ID of a 0x0D city-trie root (not a 32-bit NAME_PTR with a truncated block id)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4", "docs/carindb/01-architecture.md#5"]
+source = "PR #13"
+notes = "Replaces the old NAME_PTR reading (roadmap section 3)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0030"
+statement = "0x0A LANGUAGE codes map 1 Dutch, 2 English, 3 French, 4 German, 5 Italian, 6 Spanish, 7 Swedish, 10 Danish, 11 Catalan, 12 Finnish, 14 Norwegian, 15 Portuguese, 18 Polish, 19 Czech, 20 Slovak, 21 Russian, 23 Slovenian, 24 Lithuanian, 25 Bosnian, 26 Croatian, 27 Latvian, 255 none."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "own"
+notes = "check_carinet prints the LANGUAGE ids used on 21708 and the text sets that exist, but the id -> language names were assigned by reading phrases, not asserted."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+
+[[claim]]
+id = "ARCH-0031"
+statement = "The 0x0F road-name trie root of a city is at 0x0C S1 +0x00; city records in 0x0C S1 are 24 bytes on DB-REL 34 (+0x00 BLOCK_ID of a 0x0F block, +0x08/+0x0A POI range in S3, +0x0C BLOCK_ID of a 0x00 tile, +0x10 offset); S0 (8 bytes) is directly followed by S1."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4.1"]
+source = "PR #13"
+notes = "First 200 0x0C blocks on 21708 (78,240 records) and on 21734 (78,012 records). The 20-byte DB-REL 22 form is contributor-reported."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0032"
+statement = "0x0C S1 is an administrative hierarchy (Region -> City -> District) of 24-byte OS-9 tree nodes."
+status = "refuted"
+docs = ["docs/carindb/01-architecture.md#4.6"]
+source = "own"
+notes = "Section 4.6 of the doc still says this; section 4.4.1 and the check show S1 is the city record table. S0 is 8 bytes, S1 24, S3/S5 12-byte POI ranges."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0033"
+statement = "The 0x0A country record of DB-REL 34 is 56 bytes; DB-REL 22 and DB-REL 26 records are 44 bytes (no COVERAGE, ISO_CC, REGION)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.4"]
+source = "own"
+notes = "56 bytes verified on 21708; 44 bytes contributor-reported."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "external"
+ref = "PR #13"
+what = "CD-ID 2952: 44-byte records"
+[[claim.evidence]]
+kind = "external"
+ref = "issue #26"
+what = "daglitch: DB-REL 26 record 44 bytes, US COUNTRY_ID 0xE0"
+
+[[claim]]
+id = "ARCH-0034"
+statement = "CARINET (/CARINET on DVDs 21708 and 21734, 750,592 bytes on both) is a separate 512-byte block space: root 0x66 at sector 0, a chain of two 0x64 event-table blocks, 49 0x65 phrase blocks in 11 text sets, 1,493 events; chains, limits, code ordering and attribute-word field ranges hold with 0 failures."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.5"]
+source = "own"
+notes = "Doc says it was decoded on a 2007 CD; the DVD's file passes the same check. The comparison with the published ALERT-C list (8,951 of 8,952) needs an external list and was not re-run. Both DVDs: 1,493 events, 49 text blocks, 11 text sets, 0 failures."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/High_2019_WE_SC_SL.bin --carindb dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 600
+
+[[claim]]
+id = "ARCH-0035"
+statement = "CARINET set 17 is American English and the 0x64 attribute word decodes as nature / directionality / quantifier type / duration / urgency / update class matching the published ALERT-C list in 8,951 of 8,952 field comparisons."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.5"]
+source = "own"
+notes = "The field ranges are asserted; the comparison with the published list is not reproducible offline from this repo."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+[[claim.evidence]]
+kind = "external"
+ref = "Tintom1, 2007 Master CD (issue number not stated in 01-architecture.md 4.5)"
+what = "comparison with the OSM wiki TMC/Event_Code_List and redsea events_data.cc"
+
+[[claim]]
+id = "ARCH-0036"
+statement = "On DVD 21708 the 0x17 block chain has 920 blocks in 13 TMC tables and 0x18 has 13 blocks, one per table (TABLE = LTN << 4 | CC), whose S0 lists every 0x17 block of the table in chain order with a terminator {0, last code + 1, 0}; the 13 tables cover all 920 0x17 blocks."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "21734 counterpart: ARCH-0060."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0037"
+statement = "A 0x17 TMC location record on DB-REL 34 is 100 bytes (RECORD_SIZE_TABLE[0x46]) with u16 location code, string pointers at +0x06..+0x0C landing in the string area, parent/road/previous/next links (+0x0E, +0x10, +0x12, +0x14, +0x18, +0x1A) that are location codes of the same table with symmetric previous/next, and six (X, Y) CARiN coordinate pairs at +0x20, +0x38, +0x44, +0x4C, +0x54, +0x5C; all points lie in lon -35..65, lat 20..75."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "293,606 records on 21708, 347,938 on 21734. Which of the six points is which, the bits of +0x02 / +0x05 and +0x1C / +0x1E are not decoded (separate claim)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0038"
+statement = "The meaning of the 0x17 type bits (+0x02), +0x05, +0x1C, +0x1E and the role of each of the six coordinate pairs is not determined."
+status = "unknown"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "ARCH-0039"
+statement = "The 0x17 record size depends on the DB-REL: 56 bytes on DB-REL 26 (one coordinate pair at +0x20/+0x24) against 100 bytes on DB-REL 34; carin.parser.tmc reads it from RECORD_SIZE_TABLE[0x46]."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "DB-REL 34 (100 bytes) is verified by the 0x17 record claim above; the DB-REL 26 half rests on the contributor and a synthetic unit test."
+[claim.scope]
+discs = []
+db_rel = [26, 34]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "issue #22"
+what = "daglitch: block 0x2D6AB has S0 {0x1C, 170} and strings start at 0x1C + 56 * 170"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_tmc.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "ARCH-0040"
+statement = "0x1A is a one-level index over the 0x19 chain (S0 8-byte records {BLOCK_ID, first key x, y} for every 0x19 block, then an uncounted terminator), and 0x1B is a single 22-byte record {BLOCK_ID of 0x1A, first key, X0 = 0x0E678A6A, Y0 = 0x11627AEA (13.5 E, 52.5 N), two u16 0x0104 / 0x1000, COUNTRY_ID 0x51 (de)}; the 0x07 layer directory lists 0x1B with an all-zero root square."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0041"
+statement = "0x19 holds 92,341 records of 40 bytes on DVD 21708, sorted by key (u16 x, u16 y compared as unsigned), in one doubly linked chain of 279 blocks; every non-null link lands on a record start (133,082 links)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "21734 counterpart: ARCH-0061."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0042"
+statement = "A 0x19 key is a position in 100 m steps: y = round(R (phi - phi0) / 100), x = round(R (lambda - lambda0) cos(phi) / 100) with R = 6,371 km +- 35 m and (lambda0, phi0) = (13.5 E, 52.5 N) from 0x1B, fitted against the linked 0x00 geometry with residual sd 1.2 steps."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "The fit cannot separate 6,371,000 m from radii within about 50 m. 21734 counterpart: ARCH-0062 (the fitted radii differ by more than the +- 35 m stated here)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0043"
+statement = "The low nibble of a 0x18 TABLE is the RDS country code and (LTN, CC) agree with the published TMC table list for 12 of the 13 tables on the DVDs (UK: disc LTN 10, list 7)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "The low-nibble = CC relation to the 0x07 country is asserted by check_tmc_index; the comparison with the published list is external."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "external"
+ref = "redsea issue #97 (external project)"
+what = "published TMCINFO.ini table list used for the CC / LTN comparison"
+
+[[claim]]
+id = "ARCH-0044"
+statement = "No firmware reader of 0x19 / 0x1A / 0x1B was found; the 0x18 -> 0x17 and 0x19 use by the firmware is not known."
+status = "unknown"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+[claim.scope]
+discs = []
+db_rel = []
+units = ["roadrunner", "mk3"]
+
+[[claim]]
+id = "ARCH-0045"
+statement = "0x00 tiles on DVDs 21708 and 21734 have a 15-entry section descriptor whose record sizes are T[0x40] (S0-S2), T[0x12] (S3), T[0x08] (S4), T[0x10] (S5), T[0x06] (S6), T[0x0C] (S7), T[0x0F] (S9), T[0x14] (S10), T[0x13] (S11), T[0x15] (S12), T[0x4C] (S13), T[0x59] (S14), S8 is always empty, sections follow in index order after the T[0x0B] prologue, 4-byte aligned, S3 and S4 carrying count + 1 records."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.2.1"]
+source = "own"
+notes = "21708: 858 CF=0, 4,791 CF=2 and 86,107 CF=1 tiles, 0 failures; 21734: 809 CF=0, 6,895 CF=2 and 91,651 CF=1 tiles, 0 failures. The CC-93 variant (13 entries) is firmware text only."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0046"
+statement = "The scale-layer blocks 0x14-0x16 and 0x1C-0x1E have a six-entry descriptor with record sizes T[0x3B] (S0, 4 B), T[0x3A] (S1, 20 B), T[0x3C] (S2, 16 B), 4- or 8-byte S3 vertices, T[0x15] (e4) and T[0x59] (e5), a T[0x3D] = 52 byte prologue, and S0/S1/S2 carry count + 1 records (terminator last); every block on DVDs 21708 and 21734 satisfies the structural oracle."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.2.1"]
+source = "own"
+notes = "The layout check counts 21,216 blocks of these six types on 21708 and 22,999 on 21734 (14,225 CF=1, 8,774 CF=0 / CF=2; per-type table in the oracle output); the figure 46,215 quoted earlier matches neither disc."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0047"
+statement = "0x0E blocks have T[0x2B] = 48, T[0x2D] = 8, T[0x41] = 6, T[0x42] = 24 byte records for the prologue, S0, S1, S2 on DB-REL 34, and their S0 pointers, S1 pointers and S2 anchor indexes are consistent in the sampled blocks."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#3.2.1"]
+source = "own"
+notes = "oracle_0e samples 10 blocks by default; the doc cites 67/67 CF=1 blocks. Run with --sample for more."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+
+[[claim]]
+id = "ARCH-0048"
+statement = "Of the 93 RECORD_SIZE_TABLE ids, 69 are not assigned to any block type."
+status = "refuted"
+docs = ["docs/carindb/01-architecture.md#3.2.1"]
+source = "own"
+notes = "Refuted by cross-reference inside the docs, no check. Stale: ids such as 0x17, 0x18, 0x19 (0x07 trailer / layer record), 0x2F (0x10 detail), 0x32 (0x06 record), 0x46 (0x17 record), 0x9D (0x1B record) are used by blocks described later in the same docs. No exact current count is established."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+
+[[claim]]
+id = "ARCH-0049"
+statement = "A moved block works on a CNI1: the firmware reaches blocks only through BLOCK_IDs, never by chain position, and carindb can grow."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.4.1"]
+source = "own (CNI1 hardware test, CD-ID 2952)"
+notes = "Hardware test by the maintainer; no re-runnable proof. Pointer-kind table found by local/tools/refs.py (not in the repo)."
+[claim.scope]
+discs = []
+db_rel = [34, 22]
+units = []
+
+[[claim]]
+id = "ARCH-0050"
+statement = "A POI index written from scratch (city section 3 / 5 ranges, 0x11 leaves, two 0x10 copies, 0x06 cell) is accepted by a CNI1 with CD-ID 2952, provided names are in order within each letter leaf."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#4.4.2"]
+source = "own (CNI1 hardware test)"
+notes = "Hardware test; the generator scripts named in the doc (local/tools/build_attempt25*.py) are not in the repo."
+[claim.scope]
+discs = []
+db_rel = [22]
+units = []
+
+[[claim]]
+id = "ARCH-0051"
+statement = "The CD-i Bridge format of CD-ID 2952 (system id CD-RTOS CD-BRIDGE, Mode 2 Form 1 with 8-byte subheaders, carindb from LBA 2274) and the burning recipe (raw image, EDC/ECC recomputed, cdrdao TRACK MODE2_RAW) produce a disc the CNI1 accepts."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#1"]
+source = "own (CNI1 hardware test)"
+notes = "No local CD image and no re-runnable check."
+[claim.scope]
+discs = []
+db_rel = [22]
+units = []
+
+[[claim]]
+id = "ARCH-0052"
+statement = "String data (names) are ISO-8859-1, lowercase, NUL-terminated, referenced by u16 offsets relative to the block."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#5"]
+source = "own"
+notes = "Verified for country names (0x0A), 0x13 text, and 0x16 city names; not for every block type listed in the 'where names live' table."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0053"
+statement = "On DVDs 21708 and 21734 every country record of the two 0x0A blocks (87 records) has the COUNTRY_ID (record +0x28) listed in carin.parser.countries.COUNTRY_IDS for its ISO code (+0x2E); the pseudo-country europe is 0x400 / eu."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "issue #26"
+notes = "Verified on both DVDs (87 records each, 0 failures). CD discs 2952, 21594, the 2007 BeNeLux CD and CD-ID 5944 (us = 0xE0, a 44-byte record without an ISO field) are contributor observations of the same ISO-ordered numbering. The table is observed, not a vendor table: a code that is not listed is not an error."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_country_ids.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "external"
+ref = "issue #26 comments by electricduck (CD-ID 2952, 21594), Tintom1 (BeNeLux 2007), daglitch (CD-ID 5944, us = 0xE0)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_country_ids.py dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0054"
+statement = "On DVD 21734 the two database files DB_0 (2,147,443,712 bytes) and DB_1 (1,548,889,600 bytes) form the same virtual sector space as on 21708 (virtual_sector = file_index * 0x400000 + local_sector): DB_0 holds 4,194,226 sectors (78 window sectors are absent), DB_1 starts with BLOCK_ID 0x40000022 and its last virtual sector is 7,219,478."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.1"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0001. The check selects its expected numbers by the CD-ID in /ABSTRACT (tools/discverify/src/profile.rs). DB-REL is 34 and superblock +0x22 is 0x0060, as on 21708."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0055"
+statement = "On DVD 21734 the block chain (each block starts where the previous one ends, root block counted as 2 sectors) covers DB_0 and DB_1 completely with 365,339 blocks and no gap."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.2"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0002."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0056"
+statement = "On DVD 21734 the per-type block counts are 99,355 type 0x00, 78,804 type 0x0E, 11,699 type 0x10, 1,076 type 0x17, 88,325 type 0x04, 11,242 type 0x06, 29,909 type 0x09, 15,872 type 0x16 (all 30 types in tools/discverify/src/profile.rs); no block of type 0x05 exists."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1.2"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0003. Versus 21708: 7,599 more type 0x00 tiles, 4,557 more type 0x0E, 2,181 more type 0x10, 156 more type 0x17, 2,688 -> 11,242 type 0x06."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0057"
+statement = "On DVD 21734 COMPRESSION_FLAG takes only the values 0, 1 and 2, on 46,710, 106,518 and 212,111 blocks respectively."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#2.1"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0005."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0058"
+statement = "On DVD 21734 the coverage box A at superblock +0x34 is -28.83..149.99 E, 27.64..70.48 N and box B at +0x50 is -28.83..18.86 E, 27.64..60.83 N: box B equals that of DVD 21708, box A reaches 14.85 degrees further east."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0013. What the firmware uses the boxes for is not known."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0059"
+statement = "On DVD 21734 0x07 SECTION_0 holds 40 records (u16 category code, u16 name offset, u16 0) that are not in ascending order: code 28 stands at position 26 between 47 and 49; every name is empty; the 0x06 records use the 40 listed categories plus category 48, which the list does not contain (on 21708 the list is ascending and equals the used set)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.2"]
+source = "own"
+notes = "Difference between the two DVDs. Counterpart of ARCH-0021. The full 40-code order is the expected list in tools/discverify/src/profile.rs (POI_21734)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0060"
+statement = "On DVD 21734 the 0x17 block chain has 1,076 blocks in the same 13 TMC tables as on 21708, and 0x18 has 13 blocks, one per table, whose S0 lists every 0x17 block of the table; the 13 tables cover all 1,076 0x17 blocks (347,938 location records)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0036 (920 blocks on 21708)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0061"
+statement = "On DVD 21734 0x19 holds 93,189 records of 40 bytes, sorted by key (u16 x, u16 y compared as unsigned), in one doubly linked chain of 282 blocks; every non-null link lands on a record start (133,684 links); 0x1A has 282 entries."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0041 (92,341 records, 279 blocks, 133,082 links on 21708)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0062"
+statement = "On DVD 21734 the 0x19 key is the same 100 m position frame (origin 13.5 E, 52.5 N from 0x1B): fitted against the linked 0x00 geometry (82,965 records linked to 7,737 tiles, 10,224 without a tile) R = 6,370,932 m on y and 6,370,954 m on x with residual sd 1.15 and 1.16 steps."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "Numeric counterpart of ARCH-0042 / GEO-0004. The fitted R is 68 m / 46 m below 6,371 km, outside the +- 35 m stated for 21708; the fit cannot separate radii within about 70 m."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/High_2019_WE_SC_SL.bin --geometry"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900

@@ -1,0 +1,689 @@
+# Seeded from docs/carindb/02-geo.md. Checks were run against DVD 21708 only unless an entry says otherwise.
+
+[[claim]]
+id = "GEO-0001"
+statement = "CARiN coordinates are linear in latitude and longitude with X = (lon + 30) * 2e9 / 360 and Y = lat * 2e9 / 360 (K = 2e9/360 units per degree, origin at 30 W on the equator): 19 well-known cities found as named points in the plain 0x16 blocks of DVD 21708 land within 5 km of their published centre, rms below 3 km (1.98 km measured)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7", "docs/carindb/02-geo.md#7.1"]
+source = "own"
+notes = "Zero-parameter model; 19 reference cities hard-coded in the check (the doc used 38 anchors from tools/probe/extract_anchors.py). 21734 counterpart: GEO-0032 (20 cities found there instead of 19)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0002"
+statement = "With the longitude origin at 0 instead of -30 the same cities are more than 1,600 km off, so the -30 deg origin is required."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7"]
+source = "own"
+notes = "21734 counterpart: GEO-0033."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0003"
+statement = "A full turn is 2,000,000,000 units, so one unit is 0.18 microdegrees (about 2 cm at the equator) and coordinates fit a signed int32."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7"]
+source = "own"
+notes = "Arithmetic consequence of the frame; the exact constant is only established to the 2 km anchor accuracy (and about 35 m via the 0x19 fit, next-but-one claim)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0004"
+statement = "The 0x19 position keys fit the same frame to about 35 m (R = 6,370,947 m on y, 6,370,957 m on x) against the geometry of the linked 0x00 tiles."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.7"]
+source = "own"
+notes = "Evidence also under ARCH area; here it bounds the frame error to tens of metres in Germany. 21734 counterpart: ARCH-0062 (fitted radii 68 m / 46 m below 6,371 km)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0005"
+statement = "The independent verifications of section 7.2 (westernmost POI tile in the Azores, southernmost at El Hierro, northernmost Shetland, the Canary POI clusters, bbox 0x01 at the Strait of Gibraltar) hold."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7.2"]
+source = "own"
+notes = "Not scripted; the 19-city check passes but these extremes were not re-derived (AUDIT)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+
+[[claim]]
+id = "GEO-0006"
+statement = "0x07 holds a layer directory of 12 records of 28 bytes at +0x14: u32 BLOCK_ID of the layer's first 0x08 block (record 8: the 0x1B block), four i32 root square (identical for the 11 grid layers, all zero for the 0x1B record), four u16 parameters."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0007"
+statement = "The quadtree root square of DVDs 21708 and 21734 is 3 * 2^29 units wide: lon -75.00..214.91, lat -203.91..86.00; it is the frame of the quadtree, not the data extent."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0008"
+statement = "0x08 grid blocks (CF=0) have one descriptor {0x10, count}, a u32 cell side at +0x0C and u32 entries at +0x10; a layer's grid is the run of physically consecutive 0x08 blocks starting at the directory BLOCK_ID with N x N entries (N = root side / cell side), cell k = (x = k div N, y = k mod N) column-major; entries are 0 or a 0x09 BLOCK_ID, no 0x09 appears twice."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+notes = "117 0x08 blocks on 21708, 289 on 21734 (22 of them an orphan grid outside the 0x07 directory, see GEO-0034)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0009"
+statement = "0x09 cell nodes have S0 = q^2 u16 item pointers (column-major) at +0x14, S1 = u32 tile BLOCK_IDs at the next 4-aligned offset, an item side u32 at +0x10 dividing the cell side; the item side is the gcd of the tile sides and offsets in the cell; items pointing at a tile are disjoint and their union is exactly the tile's bounding box (13,348 / 13,348 blocks, 128,690 / 128,690 tiles)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+notes = "21734 counterpart: GEO-0034."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0010"
+statement = "carin.parser.spatial.tiles_at returns the right tile at the centre of every one of the 128,690 tiles of DVD 21708."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+notes = "21734 counterpart: GEO-0035 (only the tiles reachable from the 0x07 directory are found)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_spatial.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "GEO-0011"
+statement = "On DVD 21708 every tile side is the root side / 2^k with k = 4..16 (100,663,296 down to 24,576 units), tiles are 1:1 or 2:1 and the SW corner is a multiple of the tile's own width and height from the root corner; 2,837 tiles have a side that is not a multiple of 98,304 and no tile corner lies on a 98,304 grid from (0, 0)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "issue #20"
+notes = "21734 (3,887 tiles) and the CD numbers are not re-run. 21734 counterpart: GEO-0036."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0012"
+statement = "All tile boundaries on the DVDs are multiples of 98,304 units from (0, 0) (the 98,304-unit universal grid)."
+status = "refuted"
+docs = ["docs/carindb/02-geo.md#7.3", "docs/carindb/06-objectives-roadmap.md#3"]
+source = "PR #11"
+notes = "0 of 128,690 tiles have their corner on that grid. 98,304 = root side / 2^14 is one of thirteen tile sizes."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0013"
+statement = "Bounding boxes sit at a fixed offset per tile type (+0x44 for 0x00-0x03, +0x10 for 0x06, +0x20 for 0x14-0x16 and 0x1C-0x1E) and equal the union of the 0x09 items pointing at the tile; for CF=1 blocks the box is in the plaintext prologue."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.4"]
+source = "own"
+notes = "The doc's find_bbox column and the 0x1D/0x1E coverage numbers are historic. The CF=1 prologue half is checked through the plaintext header, not with the Rust decoder (--cf1-rust not run). Also passes on 21734."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0014"
+statement = "On DVDs 21708 and 21734 the 12 layers carry the parameters (6,0,1,0) 0x00, (0,0,0,0) 0x06, (0,1200,3000,0) 0x01, (1,120,1200,0) 0x02, (2,1,120,0) 0x03, (0,320,1200,0) 0x14, (2,40,120,0) 0x15, (2,1,40,0) 0x16, zeros for the 0x1B record, (1,120,320,0) 0x1C, (0,1200,3000,0) 0x1D, (65535,3000,65535,0) 0x1E; param 3 is 0 and on road layers 0x01-0x03 param 2 equals param 1 of the next coarser layer."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Grids and tile counts per layer are printed by check_spatial_index."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0015"
+statement = "Layer parameter 0 is the highest road class (S4 +0x10 & 0x0F) stored in the layer; the maximum is reached on layers 0x01, 0x02 and 0x03 and no segment exceeds it."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Verified for 0x01-0x03 (class 0, 1, 2). For 0x00 (class 0..6) the check needs the Rust decoder (--cf1-rust) and was skipped here; area layers unknown."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0016"
+statement = "Layer parameter 1 is the lower scale bound of the layer (the RR picks the coarsest area layer whose 50 * param1 does not exceed the requested scale); the unit of the scale is not known."
+status = "hypothesis"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Read from RR code (dbq 0x5478 / 0x5508) in Ghidra; no firmware evidence entry recorded in this registry."
+[claim.scope]
+discs = []
+db_rel = []
+units = ["roadrunner"]
+
+[[claim]]
+id = "GEO-0017"
+statement = "Layer parameters 2 and 3 are not read by the RR code found; param 2 looks like an upper scale bound."
+status = "unknown"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0018"
+statement = "The 16-byte trailer at 0x07 +0x164 (99555696 00000000 a6a62a9a 07d60000 on 21708) is read by the RR (bit fields at +0x164 / +0x16C, u32 at +0x168, a u16 offset of a string at +0x170) but its meaning is not known."
+status = "unknown"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0019"
+statement = "On DVD 21734 an unreferenced complete 512x512 0x08 grid (22 blocks at 0x32F1E060) reaches 1,476 0x09 blocks and 3,129 0x06 tiles that no layer of 0x07 references."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Found by the maintainer's script on 21734 (dataset/High_2019_WE_SC_SL.bin). Whether the firmware reads that grid is unknown."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = []
+
+[[claim]]
+id = "GEO-0020"
+statement = "On CD discs (2952, 21594) the same quadtree scheme holds with side 46 * 2^22 resp. 2^29 root squares, 8 resp. 11 layers, and on CD-ID 2952 an empty cell points to an empty 0x09 block instead of 0."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "No CD available locally."
+[claim.scope]
+discs = []
+db_rel = [22, 34]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "contributor test 2026-09-28 (02-geo.md 7.3, issue number not stated)"
+what = "'not re-checked here'"
+
+[[claim]]
+id = "GEO-0021"
+statement = "Type 0x00 tiles of CD-era discs store the frame at +0x44 differently: DB-REL 34 (CD-ID 21594) the full box, DB-REL 22 (CD-ID 2952) only (Y_min, X_max, Y_max) with the west edge derived from the geometry."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#7.4.1"]
+source = "own"
+notes = "Synthetic unit tests only; the CD images are not available."
+[claim.scope]
+discs = []
+db_rel = [22, 34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_geometry.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "GEO-0022"
+statement = "A 0x06 POI tile record is T[0x32] bytes (28 on DB-REL 34) with u32 BLOCK_ID of the 0x10 block, u16 offset of the POI's S0 record in it, u16 LOCAL_X, u16 LOCAL_Y, u16 CATEGORY, u16 BRAND offset, u16 flag, u32 POI_ID, and the records of a tile are sorted by LOCAL_X."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.1"]
+source = "own"
+notes = "2,048,403 records in 2,688 tiles checked on 21708; BRAND offset and the +0x0E flag are not asserted. 21734 counterpart: GEO-0037 (68,353 records have a zero link there)."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0023"
+statement = "A 0x06 record's absolute position is X_min + LOCAL_X * 64, Y_min + LOCAL_Y * 64 and equals, to the unit, the X/Y of the 0x10 detail record it points to (and the POI_ID is equal); max(LOCAL_X) = width / 64 - 1 for tile widths 98,304 ... 3,145,728."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.1"]
+source = "own"
+notes = "21734 counterpart: GEO-0037."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0024"
+statement = "On DB-REL 22 the 0x06 record is 20 bytes (T[0x32] = 20 on CD-ID 2952), the same fields without the trailing 8 zero bytes."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#8.1"]
+source = "own"
+notes = "No CD locally."
+[claim.scope]
+discs = []
+db_rel = [22]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "electricduck (02-geo.md 8.1, issue number not stated)"
+what = "CD-ID 2952 (730 blocks, 64,433 records) and CD-ID 21594 (1,652 blocks, 466,310 records)"
+
+[[claim]]
+id = "GEO-0025"
+statement = "A 0x10 POI parcel has S0 index records of 8 bytes whose DETAIL_PTR (+0x06) is the byte offset of an S1 detail record, and S1 detail records holding absolute X (+0), Y (+4) and POI_ID (+0x1C); the other pointer fields (street, city, county, country, house number, phone, postcode) are Latin-1 string offsets from the block start."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#8.1.1"]
+source = "own"
+notes = "DETAIL_PTR, X, Y, POI_ID are exercised on 2,048,403 records of 21708; the string pointers are checked on CDs by the contributor (counts in the doc) and were not re-run on a DVD."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+
+[[claim]]
+id = "GEO-0026"
+statement = "A type 0x16 feature record is 20 bytes: u16 NAME_PTR, u16, u32, i32 X at +8, i32 Y at +0x0C, u16, u16; records live in the section of descriptor entry 1 with a sentinel at the tail; the same layout applies to 0x14, 0x1C, 0x1D, 0x1E."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#8.2"]
+source = "own"
+notes = "NAME_PTR, X, Y verified on plain 0x16 blocks of 21708 (city names decode to the right place); unnamed fields and the other types are covered by the structural oracle only."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "GEO-0027"
+statement = "Section 0 of the scale-layer blocks is a list of 4-byte records (u8 category, u8 draw flag, u16 offset into S1 or S2), count + 1 records with a terminator; every S0 offset lands on an S1 or S2 record boundary and never decreases (46,215 blocks, plain, zlib and packed)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.4"]
+source = "own"
+notes = "21734 counterpart: GEO-0038."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "GEO-0028"
+statement = "The category codes of the scale layers mean 0x00 land, 0x01 water/sea, 0x03 forest, 0x05 built-up, 0x06 industrial, 0x08 island, 0x61 canal, 0x62 river, 0x65 major river, 0x66 railway, 0x67 border, 0x68-0x6A coarse road classes."
+status = "hypothesis"
+docs = ["docs/carindb/02-geo.md#8.4"]
+source = "own"
+notes = "Inferred from rendering and overlap statistics on CDs (tools/verify/compare_scale_layers.py prints statistics, no assertion)."
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "GEO-0029"
+statement = "The six scale layers 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E are alternatives for different zoom levels, to be rendered one at a time, not composited."
+status = "hypothesis"
+docs = ["docs/carindb/02-geo.md#8.4"]
+source = "own"
+notes = "364 vs 26 water polygons over land tiles measured on CD-ID 21594; no repeatable check in the repo."
+[claim.scope]
+discs = []
+db_rel = []
+units = []
+
+[[claim]]
+id = "GEO-0030"
+statement = "In a 0x00 section 4 record (T[0x08] bytes) +0x00 / +0x02 are start / end node pointers into sections 5 or 6, +0x04 the first shape point in section 7 and +0x10 the display class; local coordinates are u16 x, y in units of 64 CARiN units from the tile's SW corner."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#8.3"]
+source = "own"
+notes = "Pointers +0, +2, +4 and the tile-local ranges are asserted by oracle_00; the 64-unit scale of road geometry is only supported by the 88.7 % OSM match on CD-ID 21594 (contributor) and synthetic tests."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_geometry.py"
+needs = []
+timeout_s = 300
+
+[[claim]]
+id = "GEO-0031"
+statement = "0x16 anchors and POI positions agree with OpenStreetMap to tens of metres for distinctive names (median 52 m over 28 matches in one CD-ID 21594 parcel); 88.7 % of OSM road vertices of a test area have a decoded 0x00 segment within 40 m on CD-ID 21594."
+status = "partial"
+docs = ["docs/carindb/02-geo.md#8.1.1", "docs/carindb/02-geo.md#8.3"]
+source = "own"
+notes = "Needs OSM extract and CD-ID 21594."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "external"
+ref = "own OSM comparison on CD-ID 21594 (02-geo.md 8.1.1, 8.3; no issue cited)"
+what = "not reproducible offline"
+
+[[claim]]
+id = "GEO-0032"
+statement = "CARiN coordinates follow the same linear frame X = (lon + 30) * 2e9 / 360, Y = lat * 2e9 / 360 on DVD 21734: 20 well-known cities found as named points in its plain 0x16 blocks land within 5 km of their published centre (max 4.12 km), rms 1.98 km."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7", "docs/carindb/02-geo.md#7.1"]
+source = "own"
+notes = "Counterpart of GEO-0001 (19 cities, max 4.09 km, rms 1.98 km on 21708). The 21734 disc names one more reference city."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0033"
+statement = "On DVD 21734, with the longitude origin at 0 instead of -30, the 20 reference cities are more than 1,600 km off (nearest: 1,647 km), so the -30 deg origin is required there too."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7"]
+source = "own"
+notes = "Counterpart of GEO-0002. The check itself asserts more than 100 km; the 1,600 km figure is read from its output."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0034"
+statement = "On DVD 21734 the spatial index has 289 0x08 grid blocks and 29,909 0x09 cell nodes (27,885 plain, 2,024 zlib) over 147,272 tiles: item sets equal the tile bounding box for all 147,272 tiles. The 0x06 layer of the 0x07 directory is a grid of 171 0x08 blocks (1024 x 1024 cells of 1,572,864 units); a further run of 22 0x08 blocks (512 x 512 cells of 3,145,728 units, first BLOCK_ID 0x32f1e060, the grid layout 21708 uses for 0x06) is not referenced by the directory: 1,476 of the 0x09 nodes and 3,129 of the 0x06 tiles are reached only through it; 3,753 tiles are listed in more than one 0x09 node (none on 21708)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Difference between the two DVDs. Counterpart of GEO-0009 / GEO-0008. On 21708 all 13,348 0x09 blocks and 128,690 tiles are reached from 0x07 and no tile is listed twice."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0035"
+statement = "On DVD 21734 carin.parser.spatial.tiles_at returns the right tile at the centre of each of the 144,143 tiles reachable from the 0x07 directory; the other 3,129 tiles (type 0x06, only in the unreferenced grid) are not reachable through it."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Difference between the two DVDs. Counterpart of GEO-0010 (all 128,690 tiles on 21708)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0036"
+statement = "On DVD 21734 every tile side is the root side / 2^k with k = 4..16, tiles are 1:1 or 2:1 and the SW corner is a multiple of the tile's own width and height from the root corner; 3,887 tiles have a side that is not a multiple of 98,304 and no tile corner (0 of 147,272) lies on a 98,304 grid from (0, 0)."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3"]
+source = "own"
+notes = "Counterpart of GEO-0011 (2,837 tiles on 21708)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0037"
+statement = "On DVD 21734 the plain 0x06 POI blocks hold 5,118,481 records in 11,242 blocks; 68,353 of them carry a zero link instead of the BLOCK_ID of a 0x10 detail block, every other record points at a plain 0x10 block whose X/Y and POI_ID equal X_min + LOCAL_X * 64, Y_min + LOCAL_Y * 64 and the POI_ID, LOCAL_X <= width / 64 - 1, and records are sorted by LOCAL_X."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.1"]
+source = "own"
+notes = "Difference between the two DVDs. Counterpart of GEO-0022 / GEO-0023 (2,048,403 records in 2,688 blocks, no zero link on 21708). What a zero link means (POI without a detail record) is not determined."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0038"
+statement = "On DVD 21734 section 0 of the 22,999 scale-layer blocks of types 0x14-0x16 and 0x1C-0x1E (8,774 plain or zlib, 14,225 packed) is a list of 4-byte records with a terminator whose offsets land on S1 or S2 record boundaries and never decrease."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.4"]
+source = "own"
+notes = "Counterpart of GEO-0027."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900

@@ -58,7 +58,7 @@ We have achieved major breakthroughs across the entire format specification. Eve
   * A city's POI index written from scratch (`0x06`, `0x10`, `0x11`, `0x0C` sections 3 and 5): made-up POIs, with and without brands, are listed, found by name and routed to. See [`01-architecture.md`](docs/carindb/01-architecture.md) §4.4.2 and [`03-road-network.md`](docs/carindb/03-road-network.md) §6.7.
 * ✅ **TMC Traffic Message Channel Indices Decoded (`0x17`–`0x1B`)**:
   * TMC location tables (`0x17`), table index (`0x18`), TMC position records (`0x19`), and spherical coordinate spatial index (`0x1B` → `0x1A`).
-  * The `0x17` location record (names, links, coordinates; 100 bytes on DB-REL 34, 56 on DB-REL 26) and the road tiles' section 12 reference `(direction, code, flags & 0x3FF = table id)` are decoded on a 2007 CD (`carin/parser/tmc.py`, `scripts/routing/check_tmc_locations.py`); see [`01-architecture.md`](docs/carindb/01-architecture.md) §4.7.
+  * The `0x17` location record (names, links, coordinates; 100 bytes on DB-REL 34, 56 on DB-REL 26) and the road tiles' section 12 reference `(direction, code, flags & 0x3FF = table id)` are decoded on a 2007 CD (`carin/parser/tmc.py`, `tools/verify/check_tmc_locations.py`); see [`01-architecture.md`](docs/carindb/01-architecture.md) §4.7.
 * ✅ **High-Performance Rust Toolchain (`carindb-rs`)**:
   * Fast native CLI tool with memory-mapped ISO access, ultra-fast CF=2 zlib and full CF=1 bit-packing decoders, supporting `dump-type`, `stats`, and disc-wide `xref` cross-referencing.
 
@@ -74,7 +74,7 @@ With the reading and decoding of the binary format solved, our focus is shifted 
 * Trace inter-tile crossing logic (Section 6 twins) and hierarchical layer transitions (Section 8) in the firmware. On the data side the levels are known: which street roads and nodes reach `0x03`/`0x02`/`0x01` and how coarse segments are built ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7); still open are the ~4% of runs the disc leaves out and how coarse shapes are simplified.
 
 ### 2. Routable Export Pipeline (GeoPackage / OSRM / Valhalla) 🟠 High
-* ✅ Street level (`0x00`) segments, nodes, geometry, one-ways, turn bans, names and speeds export to GeoPackage, CSV and OSM XML (`scripts/routing/export_routable.py`, [`examples/05_routable_export`](examples/05_routable_export)); `osrm-extract` reads the result and honours the bans. Checked on a CD against OSM and OSRM ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7).
+* ✅ Street level (`0x00`) segments, nodes, geometry, one-ways, turn bans, names and speeds export to GeoPackage, CSV and OSM XML (`tools/export/export_routable.py`, [`examples/05_routable_export`](examples/05_routable_export)); `osrm-extract` reads the result and honours the bans. Checked on a CD against OSM and OSRM ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7).
 * ✅ Signposts (S11), the coarse levels `0x01`–`0x03` (each coarse segment resolved to its street path) and the `0x04` house numbers are layers of the same export, decoded on all cores; section 13 entries come as a neutral `marks` layer (they are not toll points on a CD without tolls, [`03-road-network.md`](docs/carindb/03-road-network.md) §6.7).
 * Still open: what the section 13 marks are, Valhalla, a whole-disc export (the export is region-based), and a check on a DVD.
 
@@ -135,12 +135,16 @@ Before diving into code, consult the modular technical documentation:
 ├── docs/
 │   ├── carindb/             # Modular documentation parts 0-9
 │   └── fw/                  # Annotated firmware listings & provenance
-├── scripts/
-│   ├── codec_cf1/           # Decoders and oracle validation scripts
-│   ├── geo/                 # Spatial index checks and coordinate optimizers
-│   ├── routing/             # Graph analysis, TMC checks, and house number tools
-│   └── firmware/            # Firmware extractors and disassemblers
-└── tests/                   # Pytest test suite (37 unit tests)
+├── tools/
+│   ├── verify/              # Checks and oracles that decide claims (exit non-zero on failure)
+│   ├── probe/               # Exploration: statistics, sweeps, calibration (leads, not proof)
+│   ├── export/              # GeoPackage / GeoJSON / OSM exporters
+│   ├── firmware/            # Firmware extractors and disassemblers
+│   ├── common/              # Helpers shared by the groups above
+│   └── evidence/            # Rust runner for the evidence registry
+├── evidence/                # Evidence registry: claims, status and proof (single source of truth)
+├── legacy/superseded/       # Retired code kept for history
+└── tests/                   # Pytest test suite
 ```
 
 ---

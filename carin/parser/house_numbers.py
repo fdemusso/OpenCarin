@@ -15,9 +15,9 @@ parities), 2 odd/even split (each side one parity).
 The even/odd ranges of a 0x0E S2 link (decode_s2_links) are the envelope of
 these ranges over the linked SECTION_4 run: run_envelope() reproduces them for
 98.8% of 29,496 links on CD-ID 21708
-(scripts/routing/check_04_house_numbers.py).
+(tools/verify/check_house_numbers.py).
 
-Checked against OSM addresses (scripts/routing/check_house_number_sides.py,
+Checked against OSM addresses (tools/verify/check_house_number_sides.py,
 03-road-network.md §6.4): f0/f1 are the numbers at the start node and f2/f3
 at the end node (97.6% of 210 sides, Bari), and with f4 = 2, (f0, f2) is the
 left side and (f1, f3) the right side of the start -> end direction (91% /

@@ -6,10 +6,10 @@ contributor who checked it; the images themselves are not in the repo except whe
 
 | CD-ID | Media | DB-REL | Unit | Content / build | Checked by | Notes |
 |---|---|---|---|---|---|---|
-| 21708 | DVD (`DB_0` + `DB_1`) | 34 | 512 | `eur_hw_her_bmw_14q4_20150721a_w`, Navteq, BMW, Europe | repo | the reference disc; subrel 9; `0x13` text 589 B |
-| 21734 | DVD | 34 | 512 | BMW, Europe | repo | subrel 9; `0x13` text 608 B; has an unreferenced `0x08` grid (02-geo §7.3) |
-| 2952 | CD, single `/carindb` | 22 | 2048 | Renault Carminat CNI1, 19 countries | electricduck | subrel 8; 20-byte `0x06` POI records |
-| 21594 | CD | 34 | 2048 | Ireland + UK; ABSTRACT `carinet16s2048` | electricduck | subrel 8; REGION `--` |
+| 21708 | DVD (`DB_0` + `DB_1`) | 34 | 512 | `eur_hw_her_bmw_14q4_20150721a_w`, Navteq, BMW, Europe | repo | the reference disc; superblock `+0x22` = `0x0060` (96), `calibrate()` returns subrel 9 (FW-0038); `0x13` text 589 B |
+| 21734 | DVD | 34 | 512 | BMW, Europe | repo | `+0x22` = `0x0060` per the contributors, `calibrate()` gives subrel 9; `0x13` text 608 B; has an unreferenced `0x08` grid (02-geo §7.3) |
+| 2952 | CD, single `/carindb` | 22 | 2048 | Renault Carminat CNI1, 19 countries | electricduck | `calibrate()` gives subrel 8 (superblock `+0x22` not stated); 20-byte `0x06` POI records |
+| 21594 | CD | 34 | 2048 | Ireland + UK; ABSTRACT `carinet16s2048` | electricduck | `calibrate()` gives subrel 8 (superblock `+0x22` not stated, still untested: CODEC-0013 partial); REGION `--` |
 | (2007 Master CD) | CD, 392,500,224 B | 34 | 512 | `bnl_hw_ta_audi_0701_20070726p`, TeleAtlas, Audi, BeNeLux; conversion tool `prince_1.1_20070711` | Tintom1 | `0x13` at sector 2 (CF 2); `0x17`/`0x18` TMC tables (14); `CARINET` 750,592 B; `COVERAGE` 2 |
 | 5944 | CD, single `/carindb` | **26** | 2048 | `us1-10_hw_nt_ald_02I_20021105b`, Navtech 2002, North America, Range Rover P38 | daglitch | superblock `+0x22` = 8; `0x13` at sector 1 (CF 0); 44-byte country record, US = `0xE0`; 56-byte `0x17` record; no `0x19`/`0x1A`/`0x1B` |
 | 20407 | unofficial map of Russia, BMW 2010 | 34 | 512 | not decoded | lugovskovp | superblock below: `+0x22` = `0x0060` |

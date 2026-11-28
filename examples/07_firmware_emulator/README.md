@@ -2,7 +2,7 @@
 
 Goal: a growing emulator of the RoadRunner (RR) firmware, to test our readings of the format and of the firmware **by
 execution** and to predict what the unit does with data we generate. Nothing here writes to a disc image or runs on a
-unit. The firmware is read from `build/fw/` (extract it with `scripts/firmware/extract_firmware.py`), the tiles from
+unit. The firmware is read from `build/fw/` (extract it with `tools/firmware/extract_firmware.py`), the tiles from
 `dataset/NAV_DB_*.ISO`.
 
 ## Evidence levels used in this directory and in `docs/fw/04` §14-15

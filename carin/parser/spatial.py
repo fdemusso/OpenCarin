@@ -1,7 +1,7 @@
 """Spatial index: 0x07 layer directory -> 0x08 grid -> 0x09 cell node -> tiles.
 
 Answers "which tile of layer L covers the point (lon, lat)". Layout, as checked on
-every block of DVDs 21708 and 21734 by scripts/geo/check_spatial_index.py
+every block of DVDs 21708 and 21734 by tools/verify/check_spatial_index.py
 (docs/carindb/02-geo.md §7.3):
 
 - 0x07 (sector 3), DB-REL 34: 12 records of 28 bytes at +0x14, one per layer:

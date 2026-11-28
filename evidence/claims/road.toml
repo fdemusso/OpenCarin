@@ -1,0 +1,673 @@
+# Area: road network (types 0x00-0x03 road graph, 0x0E street-name directory, 0x04 house numbers).
+# Seeded 2026-11-28 from docs/carindb/03-road-network.md, 06-objectives-roadmap.md, 05-failed-attempts.md.
+# Local data: only NAV_DB_21708.ISO (DVD, DB-REL 34). Every claim whose proof rests on another disc
+# (2952, 21594, 21734, 2007 Master CD) or on OSM data is `partial` here, never `verified`.
+# Checks marked "sampled" read every Nth tile/block (stride in the command), not the whole disc.
+
+[[claim]]
+id = "ROAD-0001"
+statement = "In a 0x00 street tile, S4 record +0x00 / +0x02 (start / end node) are in-block offsets of a record of section 5 (8 B) or section 6 (16 B)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled: 115 tiles (stride 800), 55,572 segments, 0 failures. The doc states 100% on 21594, 2952, 21708, 21734; 21708 and 21734 re-run here (21734: 125 tiles, 55,560 segments, 0 failures)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0002"
+statement = "In a 0x00 street tile, a non-zero S4 +0x06 (+0x08) is the offset of another S4 record that has this segment's start (end) node as one of its two nodes, or of the tile's sentinel record."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled (115 tiles): 106,235 pointers, 0 to a record without the shared node, 169 to the sentinel record (last S4 record). The docs say 'the target always shares the node' and '0 = none'; the sentinel case is not documented (see AUDIT). 21734: 106,075 pointers, 0 to a record without the shared node, 162 to the sentinel record."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0003"
+statement = "S4 +0x06 / +0x08 are NOT the left / right children of a BSP tree over the segments: they are the next segment at the start / end node."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#66-type-0x00-91756-blocks--high-resolution-map-geometry--resolved-2026-09-22"]
+source = "own"
+notes = "The BSP/quadtree reading (6.6, 'Section 4 (Spatial Tree)') was killed by ROAD-0002: the target always shares the node. Section 6.6 still carries the old text and a correction note."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0004"
+statement = "S4 +0x0C is the segment length in metres: the median ratio stored length / polyline length is within 0.99..1.01."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled: 49,164 segments longer than 20 m, median 1.0016. The doc's 'correlation 1.000, median 0.999 m per unit' on 5,952 segments is a different statistic; same conclusion. 21734: 49,694 segments longer than 20 m, median 1.0015."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0005"
+statement = "S4 +0x0A bit 7 (built-up area) equals bit 7 of the 0x1D byte (S4 + T[0x09] + 3) on every segment."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled: 55,572 segments, 0 differences. The doc quotes 63,922 segments. 21734: 55,560 segments, 0 differences."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0006"
+statement = "In a 0x00 tile the S4 +0x12 pointers into section 10 never decrease from one segment to the next (a segment owns the entries up to the next segment's pointer)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled: 115 tiles, 0 decreases (doc: 108/108 tiles, and 298/298 in fw/04 section 3). 21734: 125 tiles, 0 decreases."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0007"
+statement = "Node record +6 flag bit 13 (0x2000) is set on every section 6 (tile-edge) node and on no section 5 node."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Sampled: 115 tiles, 0 violations. The doc counted 5,867 S6 and 39,318 S5 nodes in Puglia on 21708. 21734: 125 tiles, 0 violations."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0008"
+statement = "On DB-REL 34, the u32 at header +88 of a 0x00 street tile is the BLOCK_ID of its parent 0x03 tile (header +84 is not a block)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/carindb/06-objectives-roadmap.md#2-block-types-and-their-meaning"]
+source = "PR #36"
+notes = "Sampled: 114 of 115 tiles have a non-zero +88, all name an existing 0x03 block. Only the street-to-0x03 step is checked; the 0x03 -> 0x02 -> 0x01 chain and the +84 value on DB-REL 22 are not. 21734: 124 of 125 tiles have a non-zero +88, all name an existing 0x03 block."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0009"
+statement = "S4 +0x0A bits 0-4 are a speed category of roughly km/h divided by 4, and the value 0 means 'no speed stored', not 0 km/h."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Data against OSM maxspeed (CD 21594 Dublin + Leeds). Needs OSM extracts and discs that are not local. No firmware reader found (fw/04 19)."
+
+[[claim]]
+id = "ROAD-0010"
+statement = "S4 +0x0B & 0x0F is the form of way: 0 motorway, 1/8 on-slip, 2/9 off-slip, 3/0xA link, 4 dual carriageway, 0xB/0xC single carriageway."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Slip roles checked from the graph on CD 21594 and against OSM (Dublin, Leeds). RR firmware copies +0x0B & 0x0F (FW-0002, verified at instruction level) and builds the slip role from forms 1/8, 2/9, 3/0xA when DB-REL < 27 (FW-0015 / FW-0016)."
+
+[[claim]]
+id = "ROAD-0011"
+statement = "S4 +0x0B bits 4-5 are the direction restriction: 0 two-way, 1 passable only along start to end, 2 only against it, 3 closed to vehicles."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Agreement with OSM oneway 91/76/82% on CD 21594, 94/50/55% on CD 2952 (27 years older). The firmware masks the bits (FW-0002) and the decode of the copied field is FW-0012 (instruction-level)."
+
+[[claim]]
+id = "ROAD-0012"
+statement = "S4 +0x0B bit 6 marks a toll road."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Set on 89% of 44 OSM toll=yes segments and 0% of the rest (CD 21594, Ireland). RR rpmod masks +0x0B with 0x40 (FW-0004)."
+
+[[claim]]
+id = "ROAD-0013"
+statement = "S4 +0x0E / +0x0F are the compass bearings leaving the start node and leaving the end node back into the segment, in 1/256 turn (0 = north, clockwise)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Median error 1.1 degrees on 4,512 segments of CD 21594 against the shape; the check script is not in the repo (local/tools) so it was not re-run. Cheap to add: compare with the polyline bearing in the evidence/checks style of ROAD-0004."
+
+[[claim]]
+id = "ROAD-0014"
+statement = "S4 +0x10 & 0x0F is the road class (0 motorway/trunk ... 6 pedestrian, service, private), and bits 4-6 are a subtype that is non-zero only on class 6."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Against OSM highway/access (Dublin, Leeds, 1,418 class 6 segments). The subtype-only-on-class-6 part is checkable on 21708 alone and was not run."
+
+[[claim]]
+id = "ROAD-0015"
+statement = "S4 +0x10 bit 7 is the 'unattributed geometry' (UAG) placeholder: class 6 / subtype 1 where the source had no functional class; it has no routing or drawing effect."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/fw/04-rr-rpmod-edge-record.md#7-the-route-chain-record-and-rs_dump--u-2026-10-01"]
+source = "own"
+notes = "Data side from examples/06_osm_vs_disc_modugno/CHANGES.md (Slovenia on 21708); firmware side is FW-0007 (instruction-level copy) and FW-0030 (UAG meaning, partial). The OSM comparison needs data not local."
+
+[[claim]]
+id = "ROAD-0016"
+statement = "S4 +0x11 & 0x0F is the junction type: 0 ordinary, 6 roundabout, 5 small roundabout (ring at most 66 m), 9 short connector inside a junction; 2 and 3 are rarer kinds with unknown meaning."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "6 matches 91-100% of OSM roundabout segments; ring-length rule for type 5 from both DVDs (fw/04 13.3); type 2 not treated as roundabout by gd_bjl (fw/04 17.6, executed in an emulator). Only the OSM-free ring-length statement could be re-run on 21708 and was not."
+
+[[claim]]
+id = "ROAD-0017"
+statement = "S4 +0x11 >> 4 is 2 on every CD segment and on 192,669 of 192,779 sampled DVD segments; values 1 and 4 occur only with junction type 3 (and 1 with 4)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Purely a count on 21708/21734 Puglia/German tiles; no script in the repo. The OSM reading of nibble 4 / 1 is a hint only."
+
+[[claim]]
+id = "ROAD-0018"
+statement = "S4 +0x18 & 3 is the segment's slip role (1 on-slip, 2 off-slip, 3 link) and +0x18 & 0x10 is a tunnel flag; both live in the record of plain tiles and in pass 0x1B of packed tiles."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Slip role: every segment with a slip form has the same role in +0x18 & 3 (s4_flag18_stats.py, not in repo). Tunnel flag: 8 of 8 matched segments are OSM underpasses, recall 5 of 44 only. Firmware side FW-0005 (tunnel, DB-REL >= 27) and FW-0015 (slip role)."
+
+[[claim]]
+id = "ROAD-0019"
+statement = "S4 +0x18 value 4 is a hint for unpaved tracks."
+status = "hypothesis"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Puglia, 1,051 matched segments: highway=track 34.4% against 1.3%, but only 362 of 777 OSM tracks carry it."
+
+[[claim]]
+id = "ROAD-0020"
+statement = "S4 +0x1C bit 3 marks a bridge; value 0x18 = bridge / flyover, 0x16 = tunnel, underpass or covered main road."
+status = "hypothesis"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Bit 3: 80% of OSM bridge segments against 1% of the rest. 'Tunnel / underpass' for 0x16 is a reading of OSM tag shares (tunnel=yes, toll=yes, maxheight=default), not a decoded meaning."
+
+[[claim]]
+id = "ROAD-0021"
+statement = "S4 +0x1D bit 0 means the segment has house numbers (its 0x04 record has a side range)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Doc: 16,548/16,548 and 0/25,970 on 21708, 21,468/21,468 and 0/29,677 on 21734 (Puglia). Checkable on 21708 by joining S4 +0x1D with the 0x04 records (ROAD-0040 parser); not run."
+
+[[claim]]
+id = "ROAD-0022"
+statement = "S4 +0x1D bits 1-2 are a coarse width / lane category (0 one-lane one-way, 1 ordinary, 2 wide one-way, 3 wide two-way)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Against OSM lanes (63% to 94% depending on class); the dbq descriptor takes bits 1-3 (fw/04 14)."
+
+[[claim]]
+id = "ROAD-0023"
+statement = "The meaning of S4 +0x1D bits 4-6 (a 3-bit category read by the planner and by guidance) is not known."
+status = "unknown"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01"]
+source = "own"
+notes = "528 of 192,779 sampled segments carry it, classes 5-6, values 6 and 3; no OSM tag separates them. Firmware use: FW-0027."
+
+[[claim]]
+id = "ROAD-0024"
+statement = "Section 10 (8 B entries: u32 own-tile BLOCK_ID, u16 target segment offset, u16 flag) lists forbidden turns: an entry bans the turn from the owner segment into the target segment; flag 0 means the target meets the owner at its start node, flag 1 at its end node."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Evidence: 2007 Master CD vs 332 OSM restriction relations (13 + 12 agree, no ban of a mandatory turn), Dublin CD 21594 (55% within 15 m), flag-0/1 targets meet the owner (548/562, 514/542). Not local. Firmware consumer: FW-0020 / FW-0031 (hand-read)."
+
+[[claim]]
+id = "ROAD-0025"
+statement = "Section 10 entries with flag 2 or 3 are not turn bans; their meaning is unknown."
+status = "unknown"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Open item in the roadmap. They sit on mid-network class 1-4 roads, mostly one-way in OSM (83% vs 36%)."
+
+[[claim]]
+id = "ROAD-0026"
+statement = "Section 10 entries with flag 2 or 3 mark dead ends."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Refuted 2026-10-01 on 21708 and 21734 (Puglia): 768 of 785 / 976 of 995 owners have no dead end at either node; form of way 7 is not required either. Killing evidence is in examples/06_osm_vs_disc_modugno/CHANGES.md, no re-runnable check in the registry yet."
+
+[[claim]]
+id = "ROAD-0027"
+statement = "Section 13 entries (8 B, u32 own-tile BLOCK_ID, u16 segment offset, u16 flag with bit 12 set and bit 13 = end node) are toll points on every DB-REL 34 disc."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "True on the Irish CD 21594 (flag 0x1200 / 0x3200, named toll roads) but refuted on the 2007 Master CD: 13,275 entries, 24 of them on a toll segment, flag kind 0, sitting on ordinary junctions. The library keeps them as neutral 'marks'. Refuting disc not local."
+[[claim.evidence]]
+kind = "external"
+ref = "docs/carindb/03-road-network.md section 6.7 'Section 13 on the 2007 Master CD' (PR #36 / issue #22 contributor disc; 2026-10-05, own re-analysis)"
+
+[[claim]]
+id = "ROAD-0028"
+statement = "Section 11 (6 B entries: u16 destination text, u16 route-number text, u16 flag) holds signposts, and the flag is the direction of travel the sign is for (0 along start to end, 1 against)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Text resolves for 92-99% of entries on CD 21594 and the 2007 CD; the direction reading rests on four hand-checked segments on the A2."
+
+[[claim]]
+id = "ROAD-0029"
+statement = "Section 14 (DB-REL >= 23) holds {u16 text offset, u8 length, u8 type} entries; type 0 are two-letter name prefixes forming a name search index."
+status = "hypothesis"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "One sentence in the doc, no counts, no check."
+
+[[claim]]
+id = "ROAD-0030"
+statement = "Section 6 nodes (16 B) carry, at +8 / +12, the BLOCK_ID of the neighbouring same-type tile and the offset of a twin record that points back and sits at the same absolute position."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Doc: 1,574/1,574 (CD 21594), 778/778 and 818/818 (21708/21734), 919/937 on CD 2952. Checkable on 21708 with carin.export (2 m tolerance) but not run here."
+
+[[claim]]
+id = "ROAD-0031"
+statement = "A coarse tile's section 8 is a column-major grid of u32 BLOCK_IDs linking it to the next level down (0x01 to 0x02 to 0x03 to 0x00), and every node of 0x01-0x03 lies exactly on a 0x00 node."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Checked on CD 21594 (869 / 1,428 / 569 nodes resolved) and CD 2952. No check script in the repo."
+
+[[claim]]
+id = "ROAD-0032"
+statement = "On the 2007 Master CD (DB-REL 34, 512-byte unit) a coarse S4 record is 26 bytes, the section holds n4 + 1 records (last one the sentinel) and S5 starts at the next 4-byte boundary, so a plain division of the section length is wrong for some tiles."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "PR #36"
+notes = "Contributor disc (2007 Master CD, Tintom1) not local; tests/test_export_layers.py covers the padding rule on a synthetic tile only. A DVD 21708 check (coarse tiles, zlib) could be added."
+[[claim.evidence]]
+kind = "external"
+ref = "PR #36 (2007 Master CD), docs/carindb/09-known-discs.md"
+
+[[claim]]
+id = "ROAD-0033"
+statement = "Each coarse level keeps the street roads of its classes (0x03 classes 0-2, 0x02 classes 0-1, 0x01 class 0); a coarse segment is the shortest same-class street path between its two nodes, with the sum of the street lengths."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Checked on CD 2952 (15,000 segments) and the 2007 CD (2,883 of 4,054 resolve, 98.9% of edges agree with the class rule). About 4% of runs between junctions are left out and not understood."
+
+[[claim]]
+id = "ROAD-0034"
+statement = "Two bridge-crossing nodes at the same coordinates are distinguished by the node flag low byte 1 and 2, and each has its own next-segment ring."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "CD 2952 only (2,638 and 2,640 in 3,000 tiles)."
+
+[[claim]]
+id = "ROAD-0035"
+statement = "The segments meeting at a node form a cycle (node first-segment offset, then each segment's +0x06 / +0x08) ordered clockwise by leaving bearing starting from the smallest bearing."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "One tile (0x4c184f18, 262/262 cycles); on 62 sampled tiles it holds on 43 untouched, exceptions 10 cycles at tile-edge nodes. Easy to extend to a sampled check on 21708."
+
+[[claim]]
+id = "ROAD-0036"
+statement = "A segment's start node is the end with the lower (x, y), and the S5 nodes are (x, y)-sorted within each level group of section 3; breaking these rules crashed a CNI1 unit when the map loaded."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Hardware observation on CD 2952 (burned discs, 43,757 of 43,809 segments obey the start-node rule); not reproducible without the unit."
+
+[[claim]]
+id = "ROAD-0037"
+statement = "A 0x0E S0 record is 8 bytes (A u16, FLAGS u8, B u8, C u16, D u16) and A points at a NUL-terminated street name inside the block."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#63-type-0x0e-74247-blocks--main-parcel"]
+source = "PR #10"
+notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures). The name check runs only on CF=0 / CF=2 blocks; CF=1 blocks (text blob after S2) are covered by the codec area. 21734 (same stride): 40 blocks, 32,192 S2 links, 34,493 S0 names, 0 failures."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0038"
+statement = "A 0x0E S2 record (24 B) links a street entry to a run of 0x00 segments: +16 is the BLOCK_ID of an existing 0x00 tile, +20 a record boundary of that tile's section 4, +22 the run length (inside the section)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
+source = "PR #10"
+notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures), all CF kinds. Doc: 100% on four discs; 21708 and 21734 re-run (21734: 40 blocks, 32,192 S2 links, 0 failures)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0039"
+statement = "0x0E S2 +8..+14 are two house-number ranges (even lo/hi, odd lo/hi, 0x7FFF pair = none) with lo <= hi and the right parity, not coordinate deltas."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
+source = "PR #10"
+notes = "Sampled check of the structural part (order and parity) on 21708. The OSM comparison (98.9% of 1,355 addresses in a range of their street, CD 21734) is not re-run. The structural part also passes on 21734."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0040"
+statement = "0x0E S2 +8..+14 plus anchor deltas are road geometry (decode_s2_coords: x_anc + delta)."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics", "docs/carindb/06-objectives-roadmap.md#3-corrected-conclusions-do-not-rely-on-the-old-text"]
+source = "own"
+notes = "Killed by ROAD-0039 (the four 'deltas' are parity-ordered house-number ranges). Section 6.5 'Discovery: Dual-Graph Architecture' and the 'S2 coordinate reconstruction' block still describe the old reading."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0041"
+statement = "0x0E S0 FLAGS bits 0-1 give the kind of the name (0 own name, 1 alternative name, 2 second-language name), bit 4 marks a word-reordered form, and B is the language code of the name."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#63-type-0x0e-74247-blocks--main-parcel"]
+source = "own"
+notes = "Checked on CD 21594 (6,873 records, exact counts in the doc) and 300 CF=2 blocks of 21708 for B. CD not local; the 21708 part has no script."
+
+[[claim]]
+id = "ROAD-0042"
+statement = "0x0E S0 FLAGS bit 4 is a one-way flag (bit4 = 1 one-way, 0 bidirectional)."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#63-type-0x0e-74247-blocks--main-parcel"]
+source = "own"
+notes = "Falsified 2026-09-20 by the twin-arc test (50 blocks, 1,915 arcs: twin rate 21.5% vs 22.1%) and by CC-93 static reading (no btst #4 on FLAGS); superseded 2026-09-28 by name metadata (ROAD-0041). The doc also keeps the 'access category' reading of bits 0-1 and the 'functional class' reading of B as old text. scripts/test_twin_arcs.py named in the doc is not in the repo."
+
+[[claim]]
+id = "ROAD-0043"
+statement = "0x0E S0 C, when non-zero, points to a locality string in the same text area (24,137 of 24,137 on 21708) and S0 records are in alphabetical order of name (97%)."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
+source = "PR #14"
+notes = "Counts are for CF=1 and CF=2 blocks of 21708; no script in the repo reproduces the locality and ordering counts."
+
+[[claim]]
+id = "ROAD-0044"
+statement = "0x0E carries no road topology and no geometry; the router's graph is S4 of 0x00-0x03."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics", "docs/carindb/06-objectives-roadmap.md#3-corrected-conclusions-do-not-rely-on-the-old-text"]
+source = "PR #10"
+notes = "Negative claim: no node/neighbour reference found in decoded 0x0E fields. Supported by ROAD-0001/0002 (graph is in 0x00) but absence cannot be proven by a check; the doc itself says 'where the router gets its topology from is not settled' (see AUDIT)."
+
+[[claim]]
+id = "ROAD-0045"
+statement = "Every 0x04 block's +0x0C is the BLOCK_ID of a 0x00 tile, no tile has two 0x04 blocks, and the record count equals that tile's S4 count."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
+source = "own"
+notes = "Full scan of the 80,825 0x04 blocks of 21708 for the link and duplicate rule, 200 sampled tiles for the record count (the script samples). Doc also states CD 21594, not re-run. 21734: all 88,325 0x04 blocks name a 0x00 tile with no duplicate, 200 sampled tiles agree on the record count."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0046"
+statement = "A 0x04 record is 10 bytes (five u16 f0..f4, 0x7FFF = no number) with f4 = numbering scheme (0 none, 1 mixed parity, 2 odd/even split)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
+source = "own"
+notes = "The wrapper asserts f4 in 0..2 and that scheme 0 never carries numbers (22,793,560 empty records). Whether 'scheme 1 = mixed parity' and '2 = odd/even split' name the right semantics is only supported by the doc's parity counts, which the script prints but the wrapper does not assert. 21734: 25,463,480 empty scheme-0 records."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0047"
+statement = "0x04 records are 8 bytes with four fields (as in CC-93 rpmod), with no per-record numbering scheme."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28", "docs/carindb/06-objectives-roadmap.md#3-corrected-conclusions-do-not-rely-on-the-old-text"]
+source = "own"
+notes = "On the DVD the record is 10 bytes (ROAD-0046). The CC-93 value (move.w #8 at rpmod 0x01af8a) is CC-93-only text, not re-checked in the binary."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0048"
+statement = "The 0x0E S2 even/odd ranges equal the envelope of the 0x04 ranges of the linked S4 run (a scheme-1 side contributes both parities of its interval)."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
+source = "own"
+notes = "The wrapper requires at least 98.0%; the script reports 29,140 of 29,496 links = 98.8% on 60 sampled 0x0E blocks (the remainder differs at one end of a mixed-scheme run). Verified as a rate, not as an identity. 21734: 25,735 of 26,060 links agree = 98.8% (325 differ, 20,309 links without numbers)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ROAD-0049"
+statement = "In a 0x04 record (f0 f1 f2 f3 f4), f0 / f1 are the numbers at the start node and f2 / f3 at the end node of the S4 segment, and (f0, f2) is the left, (f1, f3) the right side of the start-to-end direction."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
+source = "own"
+notes = "Against OSM addresses in Bari / Modugno on 21708: orientation 97.6% (205 of 210 sides), side 91% / 95%, ~9% of segments disagree. tools/verify/check_house_number_sides.py needs an Overpass JSON that is not in the repo, so it was not re-run. Other countries and scheme 1 untested. Proof recipe (not a registry check, needs the Overpass file): tools/verify/check_house_number_sides.py --osm osm_modugno.json --bbox 16.74 41.06 16.83 41.12."
+
+[[claim]]
+id = "ROAD-0050"
+statement = "0x0D / 0x0F / 0x11 are letter tries in the 12-byte record format of 0x0B (BLOCK_ID, letter, leaf flag, offset, count, flags); the Destination chain is 0x0A to 0x0D to 0x0C to 0x0F to 0x0E to 0x00 run to 0x04."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#632-types-0x0d--0x0f--0x11--name-tries-letter-by-letter-search-not-spatial"]
+source = "PR #13"
+notes = "Walked on 21708 on 2026-09-28 (87/87 country roots, 2,006/2,006 road leaves to 0x0E) but no walking script is in the repo (PR #13 owns it); the claim belongs to the architecture area."
+
+[[claim]]
+id = "ROAD-0051"
+statement = "0x0D / 0x0F / 0x11 carry an ASCII country / street-type code (B_hi) and a constant B_lo = 1, and the 0x0A country record holds a 32-bit NAME_PTR that can be truncated to 16 bits."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#632-types-0x0d--0x0f--0x11--name-tries-letter-by-letter-search-not-spatial", "docs/carindb/06-objectives-roadmap.md#3-corrected-conclusions-do-not-rely-on-the-old-text"]
+source = "own"
+notes = "Both came from reading at +0x02 instead of +0x00: B_hi/B_lo are the letter and the leaf flag, and +0x00 is a complete BLOCK_ID. Killing evidence is PR #13 (trie walk on three discs); no check in the registry."
+
+[[claim]]
+id = "ROAD-0052"
+statement = "Routing is precalculated: the route planner reads a precomputed hierarchy from 0x0E and never needs 0x00-0x03 records."
+status = "refuted"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics", "docs/fw/03-firmware-provenance.md#4-consequences-for-the-docs"]
+source = "own"
+notes = "The text 'routing is NOT precalculated ... never read 0x00-0x03' is CC-93 reading and is contradicted on the same page by the 6.7 FW rows and by RR sub_01fd80 (FW-0001..FW-0007), which unpacks S4 records of 0x00-0x03 blocks. The refutation of 'planner never reads 0x00' is a firmware claim, FW-0024."
+
+[[claim]]
+id = "ROAD-0053"
+statement = "A 0x00 tile edited in place with the same record counts (node positions, shapes, ends, lengths, bearings, junction type, one-way bits, cycles) re-encodes and reads back identically; a 0x00 tile that grows round-trips through parse and build byte for byte on 62 tiles."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "tools/verify/check_tile00_relayout.py is named in the doc but is not under scripts/ in this tree (it may be on another branch), so it was not run. Not run on a unit; belongs to the writer / codec area."
+
+[[claim]]
+id = "ROAD-0054"
+statement = "A map unit routes along our own plain 0x00 tiles and gives turn-by-turn guidance (arrows, speech, distance) when the next-segment rings, levels, flags, lengths and bearings are written to the documented rules."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "Hardware experiment on a CNI1 with CD-ID 2952 (2026-09-28/29); cannot be re-run without the unit. Maintainer's own report, not an external contributor."
+
+[[claim]]
+id = "ROAD-0055"
+statement = "The routable export (carin.export) of a 2007 Master CD area gives a graph whose routes match OSRM within a median distance ratio of 0.996, with S10 bans agreeing with OSM restriction relations."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "own"
+notes = "2007 CD and OSM / OSRM 2026 data, not local. tests/test_export_routable.py and tests/test_export_layers.py pass on synthetic tiles (31 passed in this run with the tmc / house number tests), which tests the code, not the disc."

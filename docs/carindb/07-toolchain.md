@@ -1,6 +1,6 @@
 # Part 7 — Toolchain Reference
 
-> **Status: 🔧 REFERENCE.** The parser library and scripts that produced/verify
+> **Status: 🔧 REFERENCE.** Only scripts under `tools/verify/` that exit non-zero on failure can support a registry claim; `tools/probe/` and `tools/export/` find leads (`docs/RENAMES.md`). The parser library and scripts that produced/verify
 > everything in these docs. Paths are relative to the repo root.
 >
 
@@ -23,14 +23,14 @@
 
 | `carin/export/` | **routable export** of the street-level graph (`0x00`) and its layers: `tiles.parse_tile` (nodes, segments, S10 bans, S11 signposts, S13 marks of one decoded tile; coarse tiles with `level=`), `levels` (coarse segments and the street paths they are made of), `graph.build_graph` (joins tiles through the S6 twins, `components`), `cost.CostModel` (travel time: default speed for category 0, divisor per road type, junction delay), `router.Router` (edge-based Dijkstra with turn bans, for validation), `writers` (GeoPackage, CSV, OSM XML), `readers.read_gpkg` — see [`03-road-network.md`](03-road-network.md) §6.7. Stdlib only |
 
-## Analysis & extraction scripts (`scripts/`)
+## Analysis & extraction tools (`tools/`, old-to-new names in [`../RENAMES.md`](../RENAMES.md))
 
 ### Geo / records
 | Script | Function |
 |---|---|
 | `extract_anchors.py` | extracts `(name, X, Y)` from `0x16` blocks |
-| `optimize_coords.py` | calibration and residual verification |
-| `check_spatial_index.py` | every rule of the `0x07`–`0x09` layout, tile bbox = union of its items, and `tiles_at` at every tile's centre; `--iso`, `--cf1-rust` (CF=1 bbox via `carindb-rs`); exit 0 only with 0 failures |
+| `calibrate_coords.py` | calibration and residual verification |
+| `check_spatial_index.py` | every rule of the `0x07`–`0x09` layout, tile bbox = union of its items, and `tiles_at` at every tile's centre; `--iso`, `--cf1-rust` (CF=1 bbox via `carindb-rs`, which is no longer in the repo, so that option cannot run); exit 0 only with 0 failures |
 
 ### CF=1 codec — firmware recovery
 | Script | Function |
@@ -46,41 +46,41 @@
 | `extract_firmware.py` | re-extracts codec-bearing firmwares from `NAV_SW(v32).iso` |
 | `fw_hunt_charmap.py` | searches for the 42-byte codec charmap across a firmware ISO |
 | `cf1_defaults.py` | extracts default layout table from firmware |
-| `cf1_super.py` | extracts `RECORD_SIZE_TABLE` from disc superblock |
+| `superblock_layout.py` | extracts `RECORD_SIZE_TABLE` from disc superblock |
 | `cf1_charmap.py` | extracts text-decoder character table |
 
 ### CF=1 codec — decode & validate
 | Script | Function |
 |---|---|
-| `cf1_layout_probe.py` | inspects real CF=0 blocks to infer layout |
-| `cf1_try.py` | decodes a single block, prints descriptor |
-| `cf1_validate.py` | structural + text oracles on selected blocks |
-| `cf1_sweep.py` | batch decodes, reports success rate (1,200/1,200 on type `0x00`) |
+| `layout_probe.py` (was `cf1_layout_probe.py`) | inspects real CF=0 blocks to infer layout |
+| `decode_one_block.py` (was `cf1_try.py`) | decodes a single block, prints descriptor |
+| `validate_decoder.py` (was `cf1_validate.py`) | structural + text oracles on selected blocks |
+| `decode_sweep.py` (was `cf1_sweep.py`) | batch decodes, reports success rate (1,200/1,200 on type `0x00`) |
 
 ### Routable export
 | Script | Function |
 |---|---|
-| `export_routable.py` | `python3 scripts/routing/export_routable.py carindb --bbox LON0 LAT0 LON1 LAT1 --out build/region [--layers house_numbers,coarse] [--speed-model m.json] [--jobs N] [--sector-size 512]`: tiles chosen by header bounds and decoded by all cores (`--jobs`), graph written as `region.gpkg` (tables `nodes`, `edges`, `restrictions`, `signposts`, `marks`, `coarse_edges`), `region_*.csv` and `region.osm` (for `osrm-extract`; Valhalla needs `osmium cat` first). Layers: S11 signposts and S13 marks (always), `0x04` house numbers and the coarse levels `0x01`–`0x03` (`edges.level`). Reads an ISO or a bare `carindb`, probes the sector unit; region-sized only (a whole disc does not fit in a few GB) |
+| `export_routable.py` | `python3 tools/export/export_routable.py carindb --bbox LON0 LAT0 LON1 LAT1 --out build/region [--layers house_numbers,coarse] [--speed-model m.json] [--jobs N] [--sector-size 512]`: tiles chosen by header bounds and decoded by all cores (`--jobs`), graph written as `region.gpkg` (tables `nodes`, `edges`, `restrictions`, `signposts`, `marks`, `coarse_edges`), `region_*.csv` and `region.osm` (for `osrm-extract`; Valhalla needs `osmium cat` first). Layers: S11 signposts and S13 marks (always), `0x04` house numbers and the coarse levels `0x01`–`0x03` (`edges.level`). Reads an ISO or a bare `carindb`, probes the sector unit; region-sized only (a whole disc does not fit in a few GB) |
 
 ### Road-network oracles (STEP 2, 3 & 4)
 | Script | Function |
 |---|---|
-| `oracle_0e.py` | STEP 2 oracle — S0/S1/S2 structural invariants on `0x0E` CF=1 blocks; 10/10 PASS |
-| `oracle_0e_s0.py` | STEP 2 oracle — S0 field statistics (A monotone, B block-constant, D pointer validity) |
-| `oracle_14_16.py` | structural oracle for `0x14`–`0x16`, `0x1C`–`0x1E`, any CF; qualified on all CF=0/2 blocks of 21708/21734, all CF=1 pass (`04-cf1-codec.md` §9.11.11) |
-| `check_04_house_numbers.py` | `0x04` layout (tile link, one 10-byte record per S4 segment, `f4` scheme) and `0x0E` S2 ranges vs the `0x04` envelope; 98.8% on 21708 (`03-road-network.md` §6.4) |
-| `layer_stats.py` | CF=1 vs CF=0/2 distributions of the scale layers (codes, records per section) |
+| `oracle_type0e.py` | STEP 2 oracle — S0/S1/S2 structural invariants on `0x0E` CF=1 blocks; 10/10 PASS |
+| `oracle_type0e_s0.py` | STEP 2 oracle — S0 field statistics (A monotone, B block-constant, D pointer validity) |
+| `oracle_scale_layers.py` | structural oracle for `0x14`–`0x16`, `0x1C`–`0x1E`, any CF; qualified on all CF=0/2 blocks of 21708/21734, all CF=1 pass (`04-cf1-codec.md` §9.11.11) |
+| `check_house_numbers.py` | `0x04` layout (tile link, one 10-byte record per S4 segment, `f4` scheme) and `0x0E` S2 ranges vs the `0x04` envelope; 98.8% on 21708 (`03-road-network.md` §6.4) |
+| `compare_scale_layers.py` | CF=1 vs CF=0/2 distributions of the scale layers (codes, records per section) |
 | `find_parcel.py` | **STEP 3** — `find_parcel(vol, X, Y) → sector`; builds/loads spatial index from S2 anchors (superseded in meaning: S2 anchors are linked `0x00` tile centres; the disc's own index is `0x07`–`0x09`, roadmap A3) |
 | `check_tmc_locations.py` | `0x17` chain, `0x18` index, pointers, links, prev/next symmetry; `--s12` checks the section 12 link and its geometry |
 | `check_carinet.py` | `CARINET` structure, per-set coverage; `--carindb` compares the `0x0A` `LANGUAGE` ids with the text sets |
 | `oracle_find_parcel.py` | STEP 3 oracle — 10/10 PASS 2026-09-19; samples blocks Albania→Austria |
-| `oracle_encode_0e.py` | **STEP 4** oracle — `encode_type0E` round-trip: raw→decode→encode→decode, compare `[4:]`; 10/10 PASS 2026-09-19 |
+| `oracle_encode_type0e.py` | **STEP 4** oracle — `encode_type0E` round-trip: raw→decode→encode→decode, compare `[4:]`; 10/10 PASS 2026-09-19 |
 
 ### Codec analysis (historical — negative results, see [`05-failed-attempts.md`](05-failed-attempts.md))
 | Script | Function |
 |---|---|
-| `analyze_codec.py` | analysis of CF=1 codec on real ISO blocks |
-| `find_pairs.py` | scans DB for plaintext/ciphertext pairs (identical bbox, differing CF) — outcome: none |
+| `analyze_codec.py` | analysis of CF=1 codec on real ISO blocks (no longer in the repo: `docs/RENAMES.md` has no new path) |
+| `find_pairs.py` | scans DB for plaintext/ciphertext pairs (identical bbox, differing CF) — outcome: none (no longer in the repo) |
 
 ## Firmware listings (`docs/fw/`)
 
@@ -93,7 +93,7 @@ Disassembled, annotated decoders so transcription can resume without redoing the
 | `mips_primitives.asm` | `getbits`/`bits_init`/`copy_*` primitives |
 | `mips_dec_A.asm`, `mips_dec_B.asm` | section decoders |
 | `mips_dec_text.asm` | text decoder |
-| `pbp_0x0E_decoder.asm` | type `0x0E` parcel decoder — S0/S1/S2 write traces complete (✅ 2026-09-19) |
+| `pbp_0x0E_decoder.asm` | type `0x0E` parcel decoder — S0/S1/S2 write traces complete (2026-09-19; a CC-93 hand-read listing, a reading aid and not registry evidence) |
 | `rr_rpmod_edge_unpack.asm` | **RR** (DVD unit) `rpmod`: S4 segment → edge record, S10/S12 range helper, DB-REL getter — see [`../fw/04-rr-rpmod-edge-record.md`](../fw/04-rr-rpmod-edge-record.md) |
 
 The `mips_*` decoder listings were traced on Mk3; the m68k ones (and `dbq/`, `rpmod/`) are CC-93. Which platform reads which disc: [`../fw/03-firmware-provenance.md`](../fw/03-firmware-provenance.md).
@@ -101,21 +101,21 @@ The `mips_*` decoder listings were traced on Mk3; the m68k ones (and `dbq/`, `rp
 ## Example invocations
 
 ```bash
-python3 scripts/extract_anchors.py --out build/cities.pkl --names paris london roma
-python3 scripts/optimize_coords.py
-python3 scripts/analyze_codec.py --type 0x1E --count 1
+python3 tools/probe/extract_anchors.py --out build/cities.pkl --names paris london roma
+python3 tools/probe/calibrate_coords.py
+# python3 scripts/analyze_codec.py --type 0x1E --count 1   (script no longer in the repo)
 
 # CF=1 pipeline
-python3 scripts/cf1_super.py      dataset/NAV_DB_21708.ISO   # RECORD_SIZE_TABLE
-python3 scripts/cf1_charmap.py    <firmware>                 # 42-byte charmap
-python3 scripts/cf1_sweep.py      --type 0x00 --count 1200   # batch decode + validate
+python3 tools/common/superblock_layout.py      dataset/NAV_DB_21708.ISO   # RECORD_SIZE_TABLE
+python3 tools/firmware/cf1_charmap.py    <firmware>                 # 42-byte charmap
+python3 tools/probe/decode_sweep.py      --type 0x00 --count 1200   # batch decode + validate
 
 # road geometry as GeoJSON (by sector or WGS84 window)
-python3 scripts/geo/extract_00_geometry.py dataset/NAV_DB_21708.ISO build/roads.geojson --window LON0 LAT0 LON1 LAT1
+python3 tools/export/extract_road_geometry.py dataset/NAV_DB_21708.ISO build/roads.geojson --window LON0 LAT0 LON1 LAT1
 
 # RoadRunner route planner listing
-python3 scripts/firmware/extract_firmware.py
-python3 scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm
+python3 tools/firmware/extract_firmware.py
+python3 tools/firmware/mips_listing.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm
 ```
 
 ## Build artifacts

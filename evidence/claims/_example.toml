@@ -1,0 +1,15 @@
+# Example only; real claims live in the per-area files.
+[[claim]]
+id = "EXAMPLE-0001"
+statement = "Every block's BLOCK_ID sector times the sector unit equals its byte offset."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1"]
+source = "own"
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]

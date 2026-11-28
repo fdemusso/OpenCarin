@@ -120,3 +120,10 @@ archive/
 carindb-rs/target/
 graphify-out/
 .mcp.json
+
+# evidence runner
+tools/evidence/target/
+tools/discverify/target/
+
+# Local evidence run results (regenerate with `evidence run`)
+evidence/status.json

@@ -116,7 +116,7 @@ def need(path: Path, step: str) -> Path:
 
 
 def fold(s: str) -> str:
-    """Case-, accent- and space-folded name, as in scripts/routing/check_house_number_sides.py."""
+    """Case-, accent- and space-folded name, as in tools/verify/check_house_number_sides.py."""
     import re
     import unicodedata
     s = unicodedata.normalize("NFKD", s.casefold().replace("’", "'"))
