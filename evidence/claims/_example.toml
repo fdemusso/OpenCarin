@@ -11,5 +11,5 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run python scripts/geo/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]

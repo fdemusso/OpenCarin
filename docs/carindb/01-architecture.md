@@ -399,7 +399,7 @@ offset), `0x11`=60 (internal width).
 #### BLOCK_TYPE `0x0E` — road parcels (CF=1 / CF=2)
 
 N = 4 descriptor entries (`e0..e3`). No bbox. Source: `docs/fw/pbp_0x0E_decoder.asm`,
-`carin/parser/cf1.py`, `scripts/oracle_0e.py` (67/67 blocks validated).
+`carin/parser/cf1.py`, `tools/verify/oracle_type0e.py` (67/67 blocks validated).
 
 | slot | section_type | record_size | sources |
 |---|---:|---:|---|
@@ -419,7 +419,7 @@ non-zero) to a locality. See `03-road-network.md` §6.3.1.
 N = 6 descriptor entries (`e0..e5`). Bbox at offset `0x20`. The RoadRunner CF=1
 dispatcher sends all six types to one decoder (`db_pub` `sub_004b88`, see
 [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.11). Source: `carin/parser/cf1/decoder_14.py`;
-oracle `scripts/routing/oracle_14_16.py` passes on every block of these types on
+oracle `tools/verify/oracle_scale_layers.py` passes on every block of these types on
 CD-IDs 21708 and 21734, whatever the `COMPRESSION_FLAG`.
 
 | slot | table id | record | records | written by |
@@ -595,7 +595,7 @@ Start of the build-info text on DVD 21708:
 > size among several, not a grid rule; `02-geo.md` §7.3). The
 > 28-byte records around it form the **layer directory**: `u32 BLOCK_ID` of a layer's
 > `0x08` grid, the root square, and the layer's parameters. See `02-geo.md` §7.3 (checked on
-> every record of DVDs 21708 and 21734 by `scripts/geo/check_spatial_index.py`, 2026-09-29).
+> every record of DVDs 21708 and 21734 by `tools/verify/check_spatial_index.py`, 2026-09-29).
 
 **SECTION_0 is the POI category list** (electricduck on CD-IDs 2952 and 21594, issue #24;
 DVDs 21708 and 21734 checked 2026-10-07). Each record is `u16` category code (the code of the
@@ -938,7 +938,7 @@ Rules a writer must keep:
 sets, plus an attribute word per event. It is a CARIN block space of its own: the 512-byte unit
 (`carinet16s512` in the ABSTRACT), `BLOCK_ID = (sector << 8) | length in sectors`, and the 8-byte block
 header of `carindb`. Decoded in full on a 2007 CD (DB-REL 34, 750,592 bytes = 1,466 sectors); 0 failures in
-`scripts/routing/check_carinet.py`, reader `carin/parser/carinet.py`.
+`tools/verify/check_carinet.py`, reader `carin/parser/carinet.py`.
 
 ```
 sector 0-1       root, BLOCK_TYPE 0x66
@@ -1039,14 +1039,14 @@ The `0x0C` block contains administrative region geometry and localized toponyms,
 These three types are one-level sorted indexes over the two TMC block chains: `0x18` over
 `0x17` (TMC location tables, keyed by location code) and `0x1B` → `0x1A` over `0x19`
 (German TMC locations, keyed by position). Every field below not marked ❓ holds on every
-block of DVD 21708 **and** DVD 21734 (`scripts/routing/check_tmc_index.py [--geometry]`,
+block of DVD 21708 **and** DVD 21734 (`tools/verify/check_tmc_index.py [--geometry]`,
 0 failures on both). No firmware reader has been found (see "Firmware" below); the
 evidence is the disc data, the linked `0x00` geometry and a published TMC table list.
 
 **`0x17` and `0x18` are not DVD-only.** The 2007 Master CD (DB-REL 34, 512-byte unit) carries
 1,164 `0x17` blocks and 14 `0x18` blocks (all CF=2, 189,973 location records) but no `0x19`,
 `0x1A` or `0x1B`. The 100-byte `0x17` record below was decoded from it, with names and
-coordinates (`carin/parser/tmc.py`, `scripts/routing/check_tmc_locations.py`, 2026-10-09).
+coordinates (`carin/parser/tmc.py`, `tools/verify/check_tmc_locations.py`, 2026-10-09).
 
 **DB-REL 26 (North America 2002, CD-ID 5944; daglitch, issues #17 and #22).** 20 `0x17` and 3
 `0x18` blocks, again no `0x19` / `0x1A` / `0x1B`. The tables are `0x051`, `0x061`, `0x191`: CC 1

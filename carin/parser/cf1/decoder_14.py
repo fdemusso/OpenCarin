@@ -3,7 +3,7 @@
 Transcribed from the RoadRunner firmware that reads the DVDs: module `db_pub`
 of `/V_2/RR/0101/BMWC01S/app_sw/bsw2` (offsets are inside the module). The
 CF=1 dispatcher `sub_002a48` sends all six types to `sub_004b88`
-(`scripts/firmware/rr_cf1_dispatch.py`), which calls the section decoder
+(`tools/firmware/rr_cf1_dispatch.py`), which calls the section decoder
 `sub_004228(dst, entry, recsize, kind, pass)` once per section and pass.
 
 The earlier port of CC-93 `pbp+0x46aa` stopped after the first pass and read
@@ -128,7 +128,7 @@ def _s2_tail(ctx: Cf1Context) -> None:
     writes S2 +0x0e, yet plain blocks carry a value there. On DB-REL 34 packed
     blocks, bits follow the last text flag exactly when S2 is non-empty, and
     reading, for each of the count + 1 S2 records, `getbits(1) ? getbits(16)
-    : previous value` consumes every remaining set bit (oracle_14_16.py `pad`).
+    : previous value` consumes every remaining set bit (oracle_scale_layers.py `pad`).
     The first record always carries its value; an explicit value never
     repeats the previous one, and the terminator ends at 0, as on plain blocks.
     """

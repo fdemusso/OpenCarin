@@ -26,7 +26,7 @@ from unicorn import (UC_ARCH_MIPS, UC_HOOK_CODE, UC_HOOK_INTR, UC_PROT_EXEC, UC_
 from unicorn import mips_const as M
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts" / "firmware"))
+sys.path.insert(0, str(ROOT / "tools" / "firmware"))
 from mips_dis import FP_BIAS, find_module, load  # noqa: E402
 
 BASE = 0x10000000          # module image

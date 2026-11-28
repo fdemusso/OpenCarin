@@ -132,7 +132,7 @@ this tile without its BLOCK_ID next to it. The coarse tile `0x5c58a51c` is refer
 `Tile00.parse` -> objects (a segment holds its node objects, next-segment links, shape points, turns, signposts) ->
 `build()` lays the sections out again and writes every pointer of the catalog (docstring of `tile00.py`).
 
-| Test (`scripts/codec_cf1/check_tile00_relayout.py`, 62 tiles: 40 street CF=1 over the size range 1 to 56 sectors, 20 coarse zlib, the two tiles of this test) | Result |
+| Test (`tools/verify/check_tile00_relayout.py`, 62 tiles: 40 street CF=1 over the size range 1 to 56 sectors, 20 coarse zlib, the two tiles of this test) | Result |
 |---|---|
 | null relayout (parse, build) | byte for byte identical: 62 / 62 |
 | forced shift of S3 / S4 / S7 / all (extra bytes after the section, so everything behind moves) | same graph (`tile_graph` equality), `encode_type00` accepts it and our decoder reads it back identically: 62 / 62 |

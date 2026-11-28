@@ -63,7 +63,7 @@ across all firmwares:
 
 A frequency-tailored code for European street names: `a`/`e` in 1 bit, `s t r NUL`
 in 2, `SP d g h i l n o` in 3, accented Latin-1 in 7. Searching for these 42 bytes
-is the fastest way to locate the codec in any firmware (`scripts/fw_hunt_charmap.py`).
+is the fastest way to locate the codec in any firmware (`tools/firmware/fw_hunt_charmap.py`).
 
 ## 9.11.2 Primitives (offsets in CC-93 `pbp`)
 
@@ -94,7 +94,7 @@ For a 10,752 B block it is 14 (vs 16 bits of the decompressed field) — hence t
 
 `pbp+0x3582` reads the superblock: descriptor at `+0x28` = `{u16 offset, u16 count}`,
 then `count` pairs `{u16 id, u16 value}` that **override** hardcoded defaults
-(`pbp+0x33ea`, extract via `scripts/cf1_defaults.py`). This is the `RECORD_SIZE_TABLE`
+(`pbp+0x33ea`, extract via `tools/firmware/cf1_defaults.py`). This is the `RECORD_SIZE_TABLE`
 of [`01-architecture.md`](01-architecture.md) §3.2.
 - In **m68k firmware** (`pbp` / `db_pub`), the table is copied into the module's Global Data Area at `-$71cc(a6)` and accessed as `-(0x71cc - 2*idx)(a6)`.
 - In **MIPS firmware**, the table is pointed to by `-0x7900($gp)` with `field(X) = T[(X-8)/2]`.
@@ -325,7 +325,7 @@ CD block with `sector_size=512` fails outright (output buffer too small).
 
 ## 9.11.8 Results
 
-`scripts/cf1_sweep.py` decodes **1,200 `CF=1` blocks of type `0x00`** in
+`tools/probe/decode_sweep.py` decodes **1,200 `CF=1` blocks of type `0x00`** in
 `NAV_DB_21708.ISO`: **1,200 produce a readable name blob geographically consistent
 with the block's bbox**. Examples:
 
@@ -346,7 +346,7 @@ Cross-check with bbox rules out coincidence.
 **Status**: all routing-relevant block types **resolved**.
 - `0x00` (map drawing): decoder verified on 1,200 blocks (1,200/1,200 readable names).
   That check only covers pass `0x14`: passes `0x15`/`0x17` were misaligned until 2026-09-28;
-  now every CF=1 `0x00` block of 21708 and 21734 passes `oracle_00.py` (§9.11.12).
+  now every CF=1 `0x00` block of 21708 and 21734 passes `oracle_type00.py` (§9.11.12).
 - `0x0E` (road parcels): decoder + **encoder** (`encode_type0E`) — round-trip oracle 10/10 PASS 2026-09-19.
 - `0x14`–`0x16`, `0x1C`–`0x1E` (scale layers): every block of both DVDs passes the
   structural oracle (§9.11.11). The 2026-09-19 claim "1,958/1,958 records with X/Y in
@@ -393,7 +393,7 @@ that, the `CF=1` S2 decode is 100% consistent on all four discs tested.
 (bytes 0–3 = block_id legitimately differ if encoded size changes; bytes 4–7 =
 btype/cf/usize are identical after decode_block zeroes cf and usize).
 
-**Oracle**: `scripts/oracle_encode_0e.py` — 10/10 CF=1 `0x0E` blocks, PASS.
+**Oracle**: `tools/verify/oracle_encode_type0e.py` — 10/10 CF=1 `0x0E` blocks, PASS.
 Re-encoded blocks are 30–40% smaller than originals because M_hi/M_lo are derived
 from the actual data distribution, whereas the original encoder used conservative
 fixed widths.
@@ -408,7 +408,7 @@ contains no zlib (no `inflate` tables) and never compares `COMPRESSION_FLAG` aga
 
 ## 9.11.11 Scale layers `0x14`–`0x16`, `0x1C`–`0x1E` — RoadRunner decoder (2026-09-28)
 
-**Dispatch.** `scripts/firmware/rr_cf1_dispatch.py` decodes the CF=1 jump table of
+**Dispatch.** `tools/firmware/rr_cf1_dispatch.py` decodes the CF=1 jump table of
 RR `db_pub` (`bsw2` 0101, module at `0x917c8`): `sub_002a48` tests `hdr[6..7] & 0xf00`
 (`== 0x100` → table, `== 0x200` → zlib `sub_006ee8`), then `sltiu $ra, type, 0x2a`
 at `+0x2aa4`, table at `+0x2acc`:
@@ -467,7 +467,7 @@ record) ends `1 0000000011000100 1 0000000000000000`: `+0x0e` = 196, then 0. Thi
 derived from the data, not from firmware (`decoder_14._s2_tail`); no available RR
 build reads it. Its meaning is unknown.
 
-**Oracle** — `scripts/routing/oracle_14_16.py`, independent of the decoder (layout from
+**Oracle** — `tools/verify/oracle_scale_layers.py`, independent of the decoder (layout from
 the descriptor and `vol.layout`). Checks and their source are listed in its
 docstring: sections contiguous from the prologue; S0 → S1/S2 on record boundaries
 (02-geo.md §8.4); S1/S2 → S3 on boundaries, non-decreasing, first/last = S3 start/end;
@@ -496,7 +496,7 @@ The old check (S1 X/Y inside 20° W–50° E, 25–75° N, `--legacy-eu`) fails 
 10,116 plain `0x16` blocks (CF=0 2,530/6,276 on 21708, 1,969/3,840 on 21734): S1 X/Y
 are points of the whole disc (up to 196° E, 86° N), not of Europe. It was the ~17%
 CF=1 "anomaly" (1,002/7,719 and 2,295/11,049 with the new decoder, which passes
-everything else). `scripts/routing/layer_stats.py` compares CF=1 with CF=0/2 per type
+everything else). `tools/verify/compare_scale_layers.py` compares CF=1 with CF=0/2 per type
 (category codes, records per section, S3 record size, named records).
 
 Not covered: 8-byte S3 records never occur on these discs (all 46,215 blocks use 4 B),
@@ -507,9 +507,9 @@ so the absolute branch (`kind 0xae`) is transcribed but untested; DB-REL < 34 di
 
 `decode_type00` was ported from the **Mk3** (`db_pub+0x3d04`, 0127). The RR decoder of
 `0x00` is `sub_005e6c` (`bsw2` 0101, dispatch case `+0x2b74`,
-`scripts/firmware/rr_cf1_dispatch.py`); section helpers `sub_005038` (S0), `sub_0051e4`
+`tools/firmware/rr_cf1_dispatch.py`); section helpers `sub_005038` (S0), `sub_0051e4`
 (S1), `sub_005378` (S2), `sub_005594` (S4, `kind` in `$a2`). Listing:
-`python scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 db_pub out.asm`.
+`python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 db_pub out.asm`.
 
 Pass by pass, the RR matches the port (prologue `T[0x0b]`, `PB_*` from `e2.count`,
 `e4/e7/e10/e11/e12.count + 1`, two raw widths, verbatim S3 (+1 record), S9, S10, S12 if
@@ -559,7 +559,7 @@ first flag was never set). Those blobs hold exonyms: sector 3522859 (21734) `sev
 `sevil'ya`, `sevilha`, `seville`, `sewilla`; sector 5766936 (21708) `norrbotten` in six
 languages.
 
-**Oracle** — `scripts/codec_cf1/oracle_00.py`, independent of the decoder (layout from the
+**Oracle** — `tools/verify/oracle_type00.py`, independent of the decoder (layout from the
 descriptor and `vol.layout`; checks in its docstring): sections in index order from
 `T[0x0b]`, 4-byte aligned, S3/S4 with count + 1 records; S4 → S5/S6 nodes, → S7 (non-decreasing,
 sentinel = S7 end), → S4 next segments, → S10/S12/S13/S11 (non-decreasing, sentinel = end);
@@ -572,7 +572,7 @@ ranges after the sections and, after the last bit read, one 1 bit and zeros.
 | 21708 | 858/858 | 4,791/4,791 | 0/86,107 | 86,107/86,107 |
 | 21734 | 809/809 | 6,895/6,895 | 0/91,651 | 91,651/91,651 |
 
-**`+0x18` against the plain tiles** (`scripts/codec_cf1/pass18_baseline.py`, plain by default,
+**`+0x18` against the plain tiles** (`tools/probe/s4_flag18_stats.py`, plain by default,
 `--cf 1` for the decoder's output; 21708 / 21734):
 
 | | plain (CF=0/2) | packed (CF=1) |

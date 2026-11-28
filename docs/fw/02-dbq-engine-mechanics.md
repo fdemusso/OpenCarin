@@ -76,7 +76,7 @@ Once initialized, the daemon enters a loop (001022) waiting for signals (via $15
 
 Verified 2026-10-09 against the real `dbd` module — extracted from
 `/CC93_/0560/nav_sw_load` inside `dataset/NAV_SW(v32).iso` with
-`scripts/firmware/os9_modules.py` (module `dbd`, file offset `0x60374`, size
+`tools/firmware/os9_modules.py` (module `dbd`, file offset `0x60374`, size
 `0x381e`; its bytes match `dbq/dbd.asm`'s text byte-for-byte at every address
 checked) — then loaded into Ghidra and decompiled, rather than hand-computed
 from the disassembler's text. That text renders the jump-table words as fake

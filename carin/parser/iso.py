@@ -367,7 +367,7 @@ def find_bbox(payload: bytes):
     tile sides are the 0x07 root side / 2^k, not multiples of 98304. On DVD 21708,
     2,837 of 128,690 tiles have a side that is not a multiple of 98304, so their
     bbox breaks the rule below (21734: 3,887 of 147,272;
-    scripts/geo/check_spatial_index.py).
+    tools/verify/check_spatial_index.py).
     For a lookup by position use carin.parser.spatial.
 
     The descriptor entry count varies per block, so the bbox is found by

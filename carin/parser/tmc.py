@@ -3,7 +3,7 @@ reference of the road tiles.
 
 Layout and evidence: docs/carindb/01-architecture.md §4.7 and 03-road-network.md §6.7. Checked on
 a 2007 CD (DB-REL 34): 189,973 records in 14 tables, 0 pointer or link failures
-(`scripts/routing/check_tmc_locations.py`). Fields that are still open are exposed raw.
+(`tools/verify/check_tmc_locations.py`). Fields that are still open are exposed raw.
 
 A `0x17` payload (header included) is: the 8-byte block header, `+0x0C` u32 next and `+0x10` u32
 previous BLOCK_ID of the chain, `+0x14` u16 table id, `+0x16` / `+0x18` u16 first / last location

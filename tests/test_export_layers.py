@@ -161,7 +161,7 @@ def _block(sector, length, btype, body, unit=512):
 
 def test_export_script_end_to_end_with_worker_processes(tmp_path):
     """A bare 512-byte-unit carindb with a street tile, a coarse tile and a 0x04 block, exported by
-    scripts/routing/export_routable.py with two worker processes."""
+    tools/export/export_routable.py with two worker processes."""
     import subprocess
     import sys
     from pathlib import Path
@@ -188,7 +188,7 @@ def test_export_script_end_to_end_with_worker_processes(tmp_path):
     path.write_bytes(_block(0, 2, 0x12, sb) + _block(2, 4, 0x00, street) + _block(6, 4, 0x01, coarse)
                      + _block(10, 1, 0x04, hn))
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "routing" / "export_routable.py"
+    script = Path(__file__).resolve().parents[1] / "tools" / "export" / "export_routable.py"
     out = tmp_path / "out" / "t"
     r = subprocess.run([sys.executable, str(script), str(path), "--bbox", "4.9", "50.9", "5.2", "51.2",
                         "--sector-size", "512", "--out", str(out), "--formats", "gpkg,csv", "--jobs", "2"],

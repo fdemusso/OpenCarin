@@ -2,7 +2,7 @@
 
 Layout and evidence: docs/carindb/01-architecture.md §4.5. Checked on a 2007 CD (DB-REL 34,
 750,592 bytes): 49 text blocks in 11 text sets, 1,493 event codes, `limit` = last code in 49 / 49
-blocks (`scripts/routing/check_carinet.py`). `CARINET` is a CARIN block space of its own: the
+blocks (`tools/verify/check_carinet.py`). `CARINET` is a CARIN block space of its own: the
 512-byte unit, BLOCK_ID = (sector << 8) | length in sectors, the same header as `carindb` blocks.
 
     0x66 root (sector 0, 2 sectors)   S0: index over the 0x64 chain; S1: the 0x65 blocks

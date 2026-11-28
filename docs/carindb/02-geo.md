@@ -26,8 +26,8 @@ northward; the relationship is **linear in latitude** (no Mercator projection).
 
 Type `0x16` blocks contain 20-byte records with absolute 32-bit coordinates and a
 name pointer (§8.2). Label points of 38 European cities were extracted
-(`scripts/extract_anchors.py`) and compared with published WGS84 city centers
-(`scripts/optimize_coords.py`).
+(`tools/probe/extract_anchors.py`) and compared with published WGS84 city centers
+(`tools/probe/calibrate_coords.py`).
 
 | Fit | K | Cx | Cy | rms | max |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ quadtree** (CF=0, zero records, zero strings): structure, not coverage.
 ### 7.3 Quadtree grid
 
 > **Status (2026-09-29, issue #20): ✅ layout of `0x07` records, `0x08` and `0x09`, and the
-> lookup, on every block of DVDs 21708 and 21734** (`scripts/geo/check_spatial_index.py`,
+> lookup, on every block of DVDs 21708 and 21734** (`tools/verify/check_spatial_index.py`,
 > 0 failures on both). Layer parameters (RR firmware reader found, 2026-09-29): param 0 ✅
 > on road layers, param 1 🟡, params 2–3 ❓ (not read by the RR code found).
 
@@ -88,7 +88,7 @@ The 1:1 / 2:1 aspect ratio and the ×64 local scale (`max(LOCAL_X) = side/64 −
 Every georeferenced tile sits in a quadtree whose root square is stored in `0x07`, and
 the disc carries the index from a grid cell to its tiles. Library: `carin.parser.spatial`
 (`tiles_at(vol, layer, lon, lat)`). Every row marked ✅ is a rule of
-`scripts/geo/check_spatial_index.py` that holds on every block of both DVDs.
+`tools/verify/check_spatial_index.py` that holds on every block of both DVDs.
 
 **`0x07` layer directory** (sector 3, DB-REL 34):
 
@@ -300,7 +300,7 @@ most of the 11% of the disc that `0x09` takes up there).
 The bbox (`4 × int32` = `X_min, Y_min, X_max, Y_max`) immediately follows the
 section descriptor, at a fixed offset per block type (table). On DVDs 21708 and 21734 the
 offsets hold for every tile block of every type below: each bbox read there equals the union
-of the `0x09` items that point at the tile (§7.3, `scripts/geo/check_spatial_index.py`).
+of the `0x09` items that point at the tile (§7.3, `tools/verify/check_spatial_index.py`).
 `carin.parser.iso.find_bbox` (a scan for a box with sides multiple of 98,304) is superseded:
 2,837 tiles on 21708 and 3,887 on 21734 break its side rule.
 
@@ -555,7 +555,7 @@ sit on its edge: they are the cross-tile joins, so both sections 5 and 6 must
 be resolved for segment endpoints, or boundary roads stop short of the edge.
 
 `carin.parser.geometry.road_segments` returns each segment as WGS84 points with
-its name and display class; `scripts/geo/extract_00_geometry.py` exports them
+its name and display class; `tools/export/extract_road_geometry.py` exports them
 as GeoJSON by sector or by WGS84 window. On CD-ID 21594, 88.7% of
 OpenStreetMap road vertices in a test area have a decoded segment within 40 m.
 
@@ -586,9 +586,9 @@ packed blocks.
 
 On the DVDs (CD-ID 21708, 21734) the rule above holds on every block of the six
 types, plain, zlib or packed: every S0 offset lands on an S1 or S2 record boundary
-and the offsets never decrease (`scripts/routing/oracle_14_16.py`, check `s0_ptr`,
+and the offsets never decrease (`tools/verify/oracle_scale_layers.py`, check `s0_ptr`,
 46,215 blocks; decoder: `04-cf1-codec.md` §9.11.11). The same category codes occur
-in packed and plain blocks of each type (`scripts/routing/layer_stats.py`). Full
+in packed and plain blocks of each type (`tools/verify/compare_scale_layers.py`). Full
 record layout: `01-architecture.md`, scale layers.
 
 | code | meaning | evidence |

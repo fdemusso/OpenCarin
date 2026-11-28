@@ -33,5 +33,5 @@ Before running the examples, ensure your environment is fully set up:
 uv sync
 
 # Ensure the spatial parcel index has been built (requires the ISO)
-python scripts/routing/find_parcel.py
+python tools/probe/find_parcel.py
 ```

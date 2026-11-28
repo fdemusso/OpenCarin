@@ -11,7 +11,7 @@ To extract a specific country, we must use a **spatial query**:
 4. Obtain the exact list of sectors (`BLOCK_ID`) that contain the roads for that country.
 
 ## Prerequisites
-- The `parcel_index.npz` must be built. If it does not exist, run `python scripts/routing/find_parcel.py` (which will take ~30 seconds to scan the ISO).
+- The `parcel_index.npz` must be built. If it does not exist, run `python tools/probe/find_parcel.py` (which will take ~30 seconds to scan the ISO).
 - `shapely` and `numpy` must be installed (`uv pip install shapely numpy`).
 - A simplified GeoJSON of the target country (e.g. `italy_simplified.geojson`).
 

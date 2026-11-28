@@ -33,8 +33,8 @@
 
 - Module: `rpmod` in `/V_2/RR/0101/BMWC01S/app_sw/bsw2` at `0x110cf0` (MIPS32 BE, OS-9000),
   code `0x3000`–`0x8e008`, ~1,490 non-leaf functions.
-- Listing: `python scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm`
-  (extract `build/fw/` first with `scripts/firmware/extract_firmware.py`).
+- Listing: `python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm`
+  (extract `build/fw/` first with `tools/firmware/extract_firmware.py`).
 - Calls: `lui/addiu $at` + `addu $at, $at, $fp` + `jalr $at`, target = imm + `0x7FF0`
   (same as `db_pub`); the listing annotates them as `; -> sub_xxxxxx`.
 - **DB descriptor** `gp[-0x6064]`: `+0x14` = DB-REL (`sub_07b390` returns it;
@@ -171,7 +171,7 @@ chain record (§7); the bits 4-6 are carried by the second edge layout (§8) and
 ## 6. `dbq` builds a 52-byte segment descriptor (2026-10-01)
 
 RR `0101` has no `pbp` module (that name is CC-93 only). Listings of `dbq`, `dbpa`, `mm`, `gd_man`
-and `update_carloc` were made with `scripts/firmware/mips_listing.py`; the raw S4 byte `+0x10` is
+and `update_carloc` were made with `tools/firmware/mips_listing.py`; the raw S4 byte `+0x10` is
 read in `dbq` and `dbpa` only.
 
 `dbq` `sub_00fc28` reads the S4 record `s0` directly (not through `rpmod`) and fills a 52-byte
@@ -897,7 +897,7 @@ roundabout announcement.
 
 Goal (roadmap §6): find the reader(s) of S4 `+0x0A & 0x1F` (speed) and of the edge fields `sub_01fd80`
 emits, and recover the route-cost formula and S10 turn-restriction handling. Method: regenerate the full
-`rpmod` listing (`python scripts/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod
+`rpmod` listing (`python tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod
 build/rr_rpmod.asm`, 142,338 instructions / 1,490 functions) and search it exhaustively rather than read
 functions by hand (per the verification rule in memory `feedback-verify-asm-against-real-binary`).
 

@@ -145,7 +145,7 @@ Second image `NAV_DB_21734` (build 2018-05-09, **same binary schema**).
 
 ### 9.12 Spatial index `0x07`–`0x09` (issue #20, 2026-09-29) — not a codec attempt
 1. **"All DVD tile edges are multiples of 98,304 from `(0, 0)`" — falsified** on every tile of
-   both DVDs (`scripts/geo/check_spatial_index.py`): 0 of 128,690 (21708) and 0 of 147,272
+   both DVDs (`tools/verify/check_spatial_index.py`): 0 of 128,690 (21708) and 0 of 147,272
    (21734) tiles have their corner on that grid, and 2,837 / 3,887 have a side that is not a
    multiple of 98,304 (sides 24,576 and 49,152 exist). The rule that holds is root side /
    `2^k` (`02-geo.md` §7.3). `find_bbox`, built on the old rule, is marked superseded.

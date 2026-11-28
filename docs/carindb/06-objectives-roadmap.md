@@ -37,8 +37,8 @@ Every block is readable except one group:
 | CF=0 (plain) | all | ✅ |
 | CF=2 (zlib) | all | ✅ |
 | CF=1 (bit-packed) | `0x00`, `0x0E` | ✅ `carin/parser/cf1/`; `subrel` detected per disc (`CarinVolume.calibrate`), CD layout supported, `dec_text` overwrite fixed (was corrupting ~8% of `0x00` blocks; cause: the missing pass `0x15` sentinel, fixed 2026-09-28); packed `0x0E` name blob decoded and re-encoded (`enc_text`, PR #14: all 563 blocks of 21708 end on the data end) |
-| CF=1 | `0x14`–`0x16`, `0x1C`–`0x1E` | ✅ one decoder, transcribed from RR `db_pub` `sub_004b88` (2026-09-28). Oracle `oracle_14_16.py` qualified on all 20,227 CF=0/CF=2 blocks, then passes all CF=1 blocks: 21708 186/1,446/7,719/318/80/14, 21734 250/2,265/11,049/544/103/14 (`0x14`/`0x15`/`0x16`/`0x1C`/`0x1D`/`0x1E`). The CC-93 port it replaces passed 0 (missing passes, empty-section overwrite). S2 `+0x0e` comes from a last pass no RR build reads (data-derived) |
-| CF=1 `0x00`, DB-REL 34 | passes `0x15`/`0x17` and the `+0x18` pass | ✅ 2026-09-28: pass `0x15` sentinel record (Mk3 and RR read it, the port did not) and pass `0x1B` (`+0x18`, RR `sub_005e6c +0x6e70`). Oracle `oracle_00.py` qualified on all 13,353 CF=0/CF=2 tiles, then passes all CF=1 tiles: 86,107/86,107 (21708), 91,651/91,651 (21734); before, 0 of each. Last bit after pass `0x1B`: a single 1 no firmware reads (`04-cf1-codec.md` §9.11.12) |
+| CF=1 | `0x14`–`0x16`, `0x1C`–`0x1E` | ✅ one decoder, transcribed from RR `db_pub` `sub_004b88` (2026-09-28). Oracle `oracle_scale_layers.py` qualified on all 20,227 CF=0/CF=2 blocks, then passes all CF=1 blocks: 21708 186/1,446/7,719/318/80/14, 21734 250/2,265/11,049/544/103/14 (`0x14`/`0x15`/`0x16`/`0x1C`/`0x1D`/`0x1E`). The CC-93 port it replaces passed 0 (missing passes, empty-section overwrite). S2 `+0x0e` comes from a last pass no RR build reads (data-derived) |
+| CF=1 `0x00`, DB-REL 34 | passes `0x15`/`0x17` and the `+0x18` pass | ✅ 2026-09-28: pass `0x15` sentinel record (Mk3 and RR read it, the port did not) and pass `0x1B` (`+0x18`, RR `sub_005e6c +0x6e70`). Oracle `oracle_type00.py` qualified on all 13,353 CF=0/CF=2 tiles, then passes all CF=1 tiles: 86,107/86,107 (21708), 91,651/91,651 (21734); before, 0 of each. Last bit after pass `0x1B`: a single 1 no firmware reads (`04-cf1-codec.md` §9.11.12) |
 
 ## 2. Block types and their meaning
 
@@ -48,7 +48,7 @@ Every block is readable except one group:
 | `0x01`–`0x03` | coarser levels of the same graph; S8 links a tile to the next level down, header `+84` up (`+88` on DB-REL 34: 2007 CD, PR #36, and DVD 21708); node flag bits 15–14 = highest level reached; which roads and nodes reach each level | ✅ · written by us and drawn on a CNI1 (CD-ID 2952) · ❓ the ~4% of runs left out, shape simplification, node codes 2 and 4 | `03-road-network.md` §6.7 |
 | `0x04` | per-segment house numbers of the linked `0x00` tile (one 10-byte record per S4 segment); `0x0E` S2 ranges are their envelope | ✅ · ❓ left/right and start/end orientation | `03-road-network.md` §6.4 |
 | `0x06` | POI spatial index → `0x10`: position, category, brand, POI ID; sorted by X | ✅ · written by us on a CNI1 | `02-geo.md` §8.1 |
-| `0x07` → `0x08` → `0x09` | country info (§4.2: S0 = POI category list, issue #24) + spatial index: layer directory (12 × 28 B), quadtree grid split over consecutive `0x08` blocks, cell node = column-major grid of `u16` item pointers into a `u32` tile list | ✅ every field of `0x08`/`0x09` and the lookup `carin.parser.spatial.tiles_at` (both DVDs, `scripts/geo/check_spatial_index.py`; 21708: 128,690 / 128,690 tiles; 21734: 144,143 reached from `0x07` + 3,129 `0x06` only through an unreferenced 512² grid) · layer parameters, RR reader `dbq` `0x21270`: param 0 ✅ highest road class of road layers `0x00`–`0x03` (`rpmod` `0x7490c`, checked on every segment of both DVDs), param 1 🟡 lower scale bound (`dbq` `0x5508`, unit ❓), params 2–3 ❓ (not read) · `0x07` `+0x164` trailer: RR read offsets ✅, meaning ❓ | `02-geo.md` §7.3 |
+| `0x07` → `0x08` → `0x09` | country info (§4.2: S0 = POI category list, issue #24) + spatial index: layer directory (12 × 28 B), quadtree grid split over consecutive `0x08` blocks, cell node = column-major grid of `u16` item pointers into a `u32` tile list | ✅ every field of `0x08`/`0x09` and the lookup `carin.parser.spatial.tiles_at` (both DVDs, `tools/verify/check_spatial_index.py`; 21708: 128,690 / 128,690 tiles; 21734: 144,143 reached from `0x07` + 3,129 `0x06` only through an unreferenced 512² grid) · layer parameters, RR reader `dbq` `0x21270`: param 0 ✅ highest road class of road layers `0x00`–`0x03` (`rpmod` `0x7490c`, checked on every segment of both DVDs), param 1 🟡 lower scale bound (`dbq` `0x5508`, unit ❓), params 2–3 ❓ (not read) · `0x07` `+0x164` trailer: RR read offsets ✅, meaning ❓ | `02-geo.md` §7.3 |
 | `0x0A` | country table: `0x0D` city-trie root, language, left-hand traffic, `COUNTRY_ID`, ISO code, per-category `0x11` POI-trie roots | ✅ · ❓ `+0x1C` (500/300/1000/500 everywhere), `+0x26` | `01-architecture.md` §4.4 (PR #13) |
 | `0x0B` | alphabetical index: one-level letter index over the `0x0A` countries | ✅ · record layout and leaf → type − 1 rule checked on both DVDs (issue #18) | `01-architecture.md` §4.3 |
 | `0x13` | CD info (zlib): two one-record sections (DB-REL, string offsets/lengths) + build-info text | ✅ layout (2007 CD, both DVDs; issue #19) · ❓ the 16 bytes 111,111,111 × 1..4 (placeholder or box 10° W..30° E, 40..80° N), the leading `1` fields | `01-architecture.md` §4.1 |
@@ -108,8 +108,8 @@ Every block is readable except one group:
    script that treats `0x0E` as geometry.
 5. ~~**`0x04` vs `0x0E` S2 house numbers**~~ Done 2026-09-28 (`03-road-network.md` §6.4):
    `0x04` holds the numbers per segment and side, `0x0E` S2 their envelope per linked run
-   (98.8%, `scripts/routing/check_04_house_numbers.py`). Side and end done 2026-10-01 against OSM
-   addresses (`scripts/routing/check_house_number_sides.py`, §6.4): `f0`/`f1` at the start node
+   (98.8%, `tools/verify/check_house_numbers.py`). Side and end done 2026-10-01 against OSM
+   addresses (`tools/verify/check_house_number_sides.py`, §6.4): `f0`/`f1` at the start node
    (97.6%), `(f0, f2)` on the left and `(f1, f3)` on the right of the start → end direction
    (91% / 95%, Bari). Left open: the ~9% of segments that disagree, scheme 1 (mixed), a check
    outside Italy, and the RR firmware reader of `0x04` (not yet found).
@@ -166,7 +166,7 @@ Every block is readable except one group:
 12. **Routable export**: nodes/edges with length, class, speed, one-way, toll, turn
     restrictions, names, house numbers → GeoPackage + a routing format; check routes against
     OSM/OSRM in a test area. Street level (`0x00`) done 2026-10-03: `carin/export/` and
-    `scripts/routing/export_routable.py` write GeoPackage (nodes, edges, restrictions), CSV and
+    `tools/export/export_routable.py` write GeoPackage (nodes, edges, restrictions), CSV and
     OSM XML (read by `osrm-extract` as is); checked on a CD, 118 tiles, 34,215 segments, against OSM
     and OSRM (`03-road-network.md` §6.7, "Routable export check"). Region-based: pick tiles by
     `--bbox`. The coarse levels `0x01`–`0x03`, signposts (S11), section 13 marks and the `0x04` house
@@ -174,12 +174,12 @@ Every block is readable except one group:
     §6.7). Left open: what the section 13 marks are on a CD without tolls, S10 flags 2 and 3, the
     layers checked on a DVD, Valhalla, a whole-disc export (memory).
 13. ~~**Unknown blocks** `0x18`, `0x1A`, `0x1B`~~ Done 2026-09-29 (`01-architecture.md` §4.7,
-    `scripts/routing/check_tmc_index.py --geometry`, issue #17; DVDs 21708 and 21734): TMC
+    `tools/verify/check_tmc_index.py --geometry`, issue #17; DVDs 21708 and 21734): TMC
     indexes over `0x17` and `0x19`. 2026-10-09 (2007 Master CD, issue #22): `0x17` and `0x18`
     are on a CD too (1,164 / 14 blocks, 14 tables); the 100-byte `0x17` record is decoded (names,
     links, six coordinate pairs) and section 12 is populated there, `flags & 0x3FF` = table id
     (`01-architecture.md` §4.7, `03-road-network.md` §6.7, `carin/parser/tmc.py`,
-    `scripts/routing/check_tmc_locations.py`). Left open: the bits of `+0x02`, `+0x05` and
+    `tools/verify/check_tmc_locations.py`). Left open: the bits of `+0x02`, `+0x05` and
     `flags >> 10`, which of the six points is which, `+0x1C`/`+0x1E`; the remaining `0x19` record
     fields; `0x1A`/`0x1B` `0x0104`, `0x1000`; `0x07` S1 `+0x0A`; the firmware reader (none found;
     the `hdltmc +0x2f620` switch is not one).
@@ -226,7 +226,7 @@ TMC (location table). Not done: the 2015 OSM snapshot (Overpass attic did not an
 17. ~~`02-dbq-engine-mechanics.md`: handler addresses after `bsr.w` were lost to shell escaping~~ Done
     2026-10-09: recovered by extracting the real `dbd` module (file offset `0x60374`, size
     `0x381e`) from `/CC93_/0560/nav_sw_load` inside `dataset/NAV_SW(v32).iso`
-    (`scripts/firmware/os9_modules.py`) and decompiling it in Ghidra — not by hand-reading
+    (`tools/firmware/os9_modules.py`) and decompiling it in Ghidra — not by hand-reading
     `dbq/dbd.asm`'s text, which renders the jump table as fake `ori.b` instructions and omits
     the `×2` scale factor on the table-read instruction (a first pass within this session
     mis-derived unscaled byte offsets and wrong command IDs from that text; Ghidra's decompiled
