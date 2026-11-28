@@ -467,15 +467,25 @@ needs = []
 
 [[claim]]
 id = "FW-0025"
-statement = "RR sub_01fd80 sets edge +0x1B ('open to cars') to 0 when the road class is 6, or when the junction type is 3 or 4 and the high nibble is not 4, and to 1 otherwise (the CC-93 can_traverse rule)."
-status = "partial"
+statement = "RR sub_01fd80 sets edge +0x1B ('open to cars') to 0 when edge +0x17 (S4 +0x10 & 0xF, the road class) is 6, or when edge +0x14 (S4 +0x11 & 0xF, the junction type) is 3 or 4 and edge +0x18 (S4 +0x11 high nibble) is not 4, and to 1 otherwise; this is the only store to +0x1B in the function (0x130c48)."
+status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#2-the-segment-unpacker-sub_01fd80-and-variant-sub_04e02c", "docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Hand-read from the listing; the branch sequence between 0x130b30 and 0x130c60 was not followed here. Ghidra queue: sub_01fd80 0x130b98..0x130c60. Also the CC-93 can_traverse (rpmod+$4360) is CC-93 only."
+notes = "Re-read on the real bytes in Ghidra on 2026-11-28 (0x130bfc..0x130c48, branch-likely delay slots followed one by one): class 6 -> beql with move t0,zero in the delay slot; junction 3 or 4 -> the high nibble must be 4 (the delay slot addiu t0,1 at 0x130c38 is overwritten by move t0,zero at 0x130c44 when the compare fails); every other case -> 1. The statement matches the doc. Narrowed to RR: that the CC-93 can_traverse (rpmod+$4360) applies the same rule is NOT checked, so the CC-93 half of the old statement was dropped. The 'open to cars' name is the doc's; the other lines of 0x130b30..0x130b94 only decode the two node pointers (descriptor +0x28 / +0x40 and the call through gp-0x7ce4), they do not touch +0x1B. Neighbouring stores: +0x28 / +0x29 (node +6 & 7 == 1, dead end) at 0x130bb8 / 0x130bcc and +0x3C / +0x3D (3 - (node +6 >> 6), level) at 0x130be4 / 0x130bf8, which are also FW-0028 reads."
 [claim.scope]
 discs = []
 db_rel = [34]
-units = ["roadrunner", "cc93"]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x130bfc..0x130c48"
+what = "lbu 0x17 == 6 -> 0; lbu 0x14 in {3,4} and lbu 0x18 != 4 -> 0; else 1; sb 0x1b"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '130bfc: lbu $t0, 0x17($s0)' '130c00: addiu $t1, $zero, 6' '130c04: beql $t0, $t1, 0x130c48' '130c08: move $t0, $zero' '130c0c: lbu $t0, 0x14($s0)' '130c10: addiu $t1, $zero, 3' '130c14: beql $t0, $t1, 0x130c30' '130c18: lbu $t0, 0x18($s0)' '130c1c: lbu $t0, 0x14($s0)' '130c20: addiu $t1, $zero, 4' '130c24: bne $t0, $t1, 0x130c38' '130c2c: lbu $t0, 0x18($s0)' '130c30: addiu $t1, $zero, 4' '130c34: bne $t0, $t1, 0x130c44' '130c38: addiu $t0, $zero, 1' '130c3c: b 0x130c48' '130c44: move $t0, $zero' '130c48: sb $t0, 0x1b($s0)' '130bb8: sb $t0, 0x28($s0)' '130bcc: sb $t0, 0x29($s0)' '130be4: sb $t0, 0x3c($s0)' '130bf8: sb $t0, 0x3d($s0)'"
+needs = []
 
 [[claim]]
 id = "FW-0026"
@@ -507,7 +517,7 @@ statement = "Node record +6 flags have readers in the RR code: & 7 == 1 dead end
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#12-node-6-flags-in-the-firmware-2026-10-01"]
 source = "own"
-notes = "Hand-read. The dead-end and level reads are visible in sub_01fd80 (0x130ba4 andi 7, 0x130bd4 andi 0xc0 on lbu 6($s3)) and could be asserted with fw_ins; not done. 'Nobody reads bit 3' is a negative claim. Data: ROAD-0007 verifies bit 13 on S5 / S6."
+notes = "Hand-read. The dead-end and level reads are visible in sub_01fd80 (0x130ba4 andi 7, 0x130bd4 andi 0xc0 on lbu 6($s3)) and could be asserted with fw_ins; not done. 'Nobody reads bit 3' is a negative claim. Data: ROAD-0007 verifies bit 13 on S5 / S6. Ghidra pass 2026-11-28: the sub_01fd80 reads are confirmed on the real bytes (0x130b98 lbu 6(s3), 0x130ba4 andi 7, == 1 stored at edge +0x28; same for s4 at +0x29; 0x130bd4 andi 0xc0 / srl 6 / 3 - x stored at +0x3C / +0x3D); the store instructions are asserted in the FW-0025 check. The other readers (sub_04e02c, dbq, gd_bjl) and the 'bit 3 is read by nobody' negative are still not re-read."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
