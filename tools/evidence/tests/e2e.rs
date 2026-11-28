@@ -81,9 +81,13 @@ status = "hypothesis"
     let out = String::from_utf8_lossy(&c.stdout);
     assert!(out.contains("GEO-0002") && out.contains("GEO-0003") && !out.contains("GEO-0001"), "{out}");
 
-    // --only restricts what runs
+    // --only restricts what runs and keeps the earlier results of the other claims
     assert!(evidence(root, &["run", "--only", "GEO-0001"]).status.success());
-    assert!(evidence(root, &["check"]).status.success());
+    let c = evidence(root, &["check"]);
+    assert_eq!(c.status.code(), Some(1), "GEO-0002 and GEO-0003 keep their earlier results");
+    let sf: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("evidence/status.json")).unwrap()).unwrap();
+    assert_eq!(sf["claims"].as_array().unwrap().len(), 4);
 
     let rep = root.join("out");
     assert!(evidence(root, &["report", "--out", rep.to_str().unwrap()]).status.success());

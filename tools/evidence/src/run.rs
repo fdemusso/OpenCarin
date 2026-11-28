@@ -76,15 +76,42 @@ fn git_commit(root: &Path) -> Option<String> {
     Some(String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
+/// Claim commands are written for a POSIX shell (single quotes, `$` in arguments). On Windows use the
+/// `sh` of Git for Windows when there is one (or the one named by `CARIN_SHELL`), `cmd` only as a last resort.
+fn posix_shell() -> Option<std::path::PathBuf> {
+    if let Some(p) = std::env::var_os("CARIN_SHELL") {
+        return Some(p.into());
+    }
+    if !cfg!(windows) {
+        return Some("sh".into());
+    }
+    let path = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path) {
+        let cand = dir.join("sh.exe");
+        if cand.is_file() {
+            return Some(cand);
+        }
+    }
+    for cand in ["C:/Program Files/Git/bin/sh.exe", "C:/Program Files/Git/usr/bin/sh.exe"] {
+        if std::path::Path::new(cand).is_file() {
+            return Some(cand.into());
+        }
+    }
+    None
+}
+
 fn shell(cmd: &str) -> Command {
-    if cfg!(windows) {
-        let mut c = Command::new("cmd");
-        c.arg("/C").arg(cmd);
-        c
-    } else {
-        let mut c = Command::new("sh");
-        c.arg("-c").arg(cmd);
-        c
+    match posix_shell() {
+        Some(sh) => {
+            let mut c = Command::new(sh);
+            c.arg("-c").arg(cmd);
+            c
+        }
+        None => {
+            let mut c = Command::new("cmd");
+            c.arg("/C").arg(cmd);
+            c
+        }
     }
 }
 
@@ -247,11 +274,22 @@ pub fn cmd_run(root: &Path, only: Option<String>, jobs: Option<usize>, dataset: 
         .unwrap_or_else(|| PathBuf::from("dataset"));
     let dataset = if dataset.is_absolute() { dataset } else { root.join(dataset) };
     let jobs = jobs.unwrap_or(1);
+    let all_ids: Vec<String> = claims.iter().map(|c| c.claim.id.clone()).collect();
     let selected: Vec<LoadedClaim> = claims
         .into_iter()
         .filter(|c| only.as_deref().map(|p| c.claim.id.starts_with(p)).unwrap_or(true))
         .collect();
-    let statuses = run_claims(&selected, root, &dataset, jobs);
+    let mut statuses = run_claims(&selected, root, &dataset, jobs);
+    // `--only` re-runs part of the registry: keep the results of the claims that were not selected.
+    if only.is_some() {
+        if let Ok(old) = read_status(root) {
+            let mut by_id: std::collections::HashMap<String, ClaimStatus> = old.claims.into_iter().map(|c| (c.id.clone(), c)).collect();
+            for st in statuses.drain(..) {
+                by_id.insert(st.id.clone(), st);
+            }
+            statuses = all_ids.iter().filter_map(|id| by_id.remove(id)).collect();
+        }
+    }
     let sf = StatusFile {
         generated_at: now_rfc3339(),
         git_commit: git_commit(root),
@@ -304,7 +342,7 @@ mod tests {
         let sk = run_check(&ev("echo x", &["NOPE.ISO"], None), d.path(), &ds);
         assert_eq!(sk.status, "skipped");
         assert!(sk.skipped_reason.unwrap().contains("NOPE.ISO"));
-        let to_cmd = if cfg!(windows) { "ping -n 6 127.0.0.1 >NUL" } else { "sleep 5" };
+        let to_cmd = if uses_cmd() { "ping -n 6 127.0.0.1 >NUL" } else { "sleep 5" };
         let t0 = Instant::now();
         let to = run_check(&ev(to_cmd, &[], Some(1)), d.path(), &ds);
         assert_eq!(to.status, "timeout");
@@ -314,9 +352,13 @@ mod tests {
     #[test]
     fn dataset_env_exported() {
         let d = tempfile::tempdir().unwrap();
-        let cmd = if cfg!(windows) { "echo %CARIN_DATASET%" } else { "echo $CARIN_DATASET" };
+        let cmd = if uses_cmd() { "echo %CARIN_DATASET%" } else { "echo $CARIN_DATASET" };
         let r = run_check(&ev(cmd, &[], None), d.path(), d.path());
         assert!(r.output_tail.join("").contains(d.path().to_string_lossy().as_ref()));
+    }
+
+    fn uses_cmd() -> bool {
+        posix_shell().is_none()
     }
 
     #[test]

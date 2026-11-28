@@ -1,0 +1,1905 @@
+{
+  "areas": {
+    "ARCH": {
+      "hypothesis": 1,
+      "partial": 13,
+      "refuted": 2,
+      "unknown": 3,
+      "verified": 34
+    },
+    "CODEC": {
+      "hypothesis": 0,
+      "partial": 12,
+      "refuted": 1,
+      "unknown": 3,
+      "verified": 6
+    },
+    "FW": {
+      "hypothesis": 1,
+      "partial": 16,
+      "refuted": 4,
+      "unknown": 1,
+      "verified": 16
+    },
+    "GEO": {
+      "hypothesis": 3,
+      "partial": 11,
+      "refuted": 1,
+      "unknown": 2,
+      "verified": 14
+    },
+    "ROAD": {
+      "hypothesis": 3,
+      "partial": 29,
+      "refuted": 8,
+      "unknown": 2,
+      "verified": 13
+    },
+    "TMC": {
+      "hypothesis": 1,
+      "partial": 7,
+      "refuted": 2,
+      "unknown": 5,
+      "verified": 14
+    }
+  },
+  "claims": [
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0001",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0002",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0003",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0004",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0005",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0006",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0007",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0008",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0009",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0010",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0011",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0012",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0013",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0014",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0015",
+      "status": "hypothesis"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": true,
+      "id": "ARCH-0016",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0017",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0018",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0019",
+      "status": "unknown"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0020",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0021",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0022",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0023",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0024",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0025",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0026",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0027",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0028",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0029",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0030",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0031",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0032",
+      "status": "refuted"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0033",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0034",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0035",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0036",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0037",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0038",
+      "status": "unknown"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": true,
+      "id": "ARCH-0039",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0040",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0041",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0042",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0043",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0044",
+      "status": "unknown"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0045",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0046",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0047",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "ARCH-0048",
+      "status": "refuted"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0049",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0050",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [],
+      "has_proof": false,
+      "id": "ARCH-0051",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0052",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0053",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0001",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0002",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0003",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0004",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0005",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0006",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": false,
+      "id": "CODEC-0007",
+      "status": "unknown"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0008",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0009",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": false,
+      "id": "CODEC-0010",
+      "status": "unknown"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0011",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0012",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0013",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0014",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": false,
+      "id": "CODEC-0015",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": true,
+      "id": "CODEC-0016",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0017",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0018",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0019",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0020",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": false,
+      "id": "CODEC-0021",
+      "status": "refuted"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": false,
+      "id": "CODEC-0022",
+      "status": "unknown"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0001",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0002",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0003",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0004",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0005",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0006",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0007",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0008",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0009",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0010",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0011",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0012",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0013",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0014",
+      "status": "refuted"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0015",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0016",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0017",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0018",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0019",
+      "status": "unknown"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0020",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0021",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0022",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0023",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0024",
+      "status": "refuted"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0025",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0026",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0027",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0028",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": false,
+      "id": "FW-0029",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0030",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "FW-0031",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": false,
+      "id": "FW-0032",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0033",
+      "status": "refuted"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0034",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0035",
+      "status": "refuted"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0036",
+      "status": "hypothesis"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0037",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "FW-0038",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0001",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0002",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0003",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0004",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": false,
+      "id": "GEO-0005",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0006",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0007",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0008",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0009",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0010",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0011",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0012",
+      "status": "refuted"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0013",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0014",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0015",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0016",
+      "status": "hypothesis"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0017",
+      "status": "unknown"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0018",
+      "status": "unknown"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0019",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0020",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": true,
+      "id": "GEO-0021",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0022",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0023",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0024",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0025",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0026",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0027",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0028",
+      "status": "hypothesis"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0029",
+      "status": "hypothesis"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "GEO-0030",
+      "status": "partial"
+    },
+    {
+      "area": "GEO",
+      "discs": [],
+      "has_proof": false,
+      "id": "GEO-0031",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0001",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0002",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0003",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0004",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0005",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0006",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0007",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0008",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0009",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0010",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0011",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0012",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0013",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0014",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0015",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0016",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0017",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0018",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0019",
+      "status": "hypothesis"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0020",
+      "status": "hypothesis"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0021",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0022",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0023",
+      "status": "unknown"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0024",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0025",
+      "status": "unknown"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0026",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0027",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0028",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0029",
+      "status": "hypothesis"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0030",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0031",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0032",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0033",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0034",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0035",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0036",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0037",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0038",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0039",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0040",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0041",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0042",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0043",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0044",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0045",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0046",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0047",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0048",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0049",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0050",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0051",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0052",
+      "status": "refuted"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0053",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0054",
+      "status": "partial"
+    },
+    {
+      "area": "ROAD",
+      "discs": [],
+      "has_proof": false,
+      "id": "ROAD-0055",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0001",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0002",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0003",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0004",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0005",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0006",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0007",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0008",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0009",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0010",
+      "status": "refuted"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0011",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0012",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0013",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0014",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0015",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0016",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0017",
+      "status": "hypothesis"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0018",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0019",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0020",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0021",
+      "status": "unknown"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0022",
+      "status": "unknown"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0023",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0024",
+      "status": "refuted"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0025",
+      "status": "unknown"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21708"
+      ],
+      "has_proof": true,
+      "id": "TMC-0026",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0027",
+      "status": "partial"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0028",
+      "status": "unknown"
+    },
+    {
+      "area": "TMC",
+      "discs": [],
+      "has_proof": false,
+      "id": "TMC-0029",
+      "status": "unknown"
+    }
+  ],
+  "statuses": [
+    "verified",
+    "partial",
+    "hypothesis",
+    "unknown",
+    "refuted"
+  ]
+}
