@@ -559,7 +559,7 @@ Section 1: 16 bytes, then `1`, `1`, DB-REL, offset of the build-info text (`0x50
 including the NUL, `0`. The 16 bytes are `06 9F 6B C7 0D 3E D7 8E 13 DE 43 55 1A 7D AF 1C` on
 all three discs above: as four u32 they are 111,111,111 × 1..4 (lugovskovp, issue #19; also
 seen on a DB-REL 30 disc). Read as CARiN coordinates the same values are exactly the box
-10° W..30° E, 40..80° N, since 111,111,111 units are 20°. Which reading is meant is open. They
+10° W..30° E, 40..80° N, since 111,111,111 units are 20°. Which reading is meant is open (registry ARCH-0019, unknown; the layout and the constant are ARCH-0017 and ARCH-0018, verified on 21708). They
 are not a hash of the text (MD5, SHA-1, SHA-256 and CRC32 tried). There is no build date in the
 records; the date is only in the text (`conversion date: 20070726-1557`). The record sizes are
 not stored; they follow from the offsets.
@@ -596,7 +596,7 @@ Start of the build-info text on DVD 21708:
 +0x264 SECTION_1: 13 records of 20 bytes  -> ">IHHHHHHHH"
                   one per TMC location table: BLOCK_ID of its 0x18 index block, table,
                   first location code, …, COUNTRY_ID (§4.7)
-+0x382 SECTION_2: 43 records  (dimension UNKNOWN)
++0x382 SECTION_2: 43 records  (dimension UNKNOWN; the rest of this layout: ARCH-0020, verified on 21708)
 +0x750 approx: country names, lowercase ISO-8859-1, delimiter 0x00:
       "österreich\0schweiz\0deutschland\0ceska republika\0españa\0danmark\0
        italia\0united kingdom\0norge\0nederland\0france\0belgië\0sverige\0"
@@ -625,7 +625,7 @@ the categories used by the disc's POIs and city ranges, no more, no less:
 | DVD 21708 | 40 | 12–16, 20–22, 24–26, 29–32, 35, 37–45, 47–61 |
 | DVD 21734 | 40 | as 21708, but 28 instead of 48 at position 26 (so not ascending there) |
 
-On the DVDs it is not checked whether the list matches the codes used. Names for some codes,
+On DVD 21708 the code set equals the set of categories used by the disc's `0x06` records, and every name is empty (registry ARCH-0021, verified); DVD 21734 is not checked here. Names for some codes,
 from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations, 13 car rental,
 14 parking, 16 motorway services, 21 hotels, 22 restaurants, 31 tourist information, 32 museums,
 35 sports centres, 37 landmarks, 39 parks, 41 hospitals, 47 shopping, 48 towns (city centres),
@@ -633,6 +633,8 @@ from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations
 and coach stations, 56 colleges and universities, 57 casinos and leisure.
 
 ### 4.3 `0x0B` — Alphabetical Index (sectors 7 and 8, 1 sector each)
+
+(Registry ARCH-0023 for the layout, ARCH-0024 for the leaf rule below; both verified on DVD 21708.)
 
 ```
 +0x08 SECTION_DESCRIPTOR[1] = {0x000C, 18}
@@ -660,14 +662,14 @@ inner, `0x0F` 1,634,823 / 106, `0x11` 1,636,526 / 55; `0x0B` all 36 leaf).
 
 ### 4.4 `0x0A` — Country Table
 
-Checked on all four discs (CD-ID 2952, 21594, 21708, 21734); tool `local/tools/country0a.py`.
+Re-run only on DVD 21708 (registry ARCH-0025, ARCH-0026, ARCH-0028, ARCH-0029 verified there); the statements for the other discs (CD-ID 2952, 21594, DVD 21734) were made with `local/tools/country0a.py`, which is not in the repo, so they are contributor-level (ARCH-0033 partial).
 The `COUNTRY_ID` to ISO code table is `carin.parser.countries.COUNTRY_IDS` (`parse_country_block` reads the block); `tools/verify/check_country_ids.py` checks it against the disc (registry ARCH-0053).
 
 | Disc | Blocks | Countries | Record size |
 |---|---|---|---|
 | CD-ID 2952 (DB-REL 22) | 1 (sector 5, plain) | 19 (England, Scotland and Wales are separate entries, all with country ID `0xDF`) | 44 B |
 | CD-ID 21594 (DB-REL 34) | 1 (sector 4, plain) | 2 (Ireland, United Kingdom) | 56 B |
-| DVD 21708, DVD 21734 | 2 (sectors 9 and 13, zlib → 5120 B) | 44 + a pseudo-country `europe` (ID `0x400`, code `eu`) in the first block only; the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
+| DVD 21708, DVD 21734 | 2 (sectors 9 and 13, zlib → 5120 B) | 44 entries in the first block, 43 in the second; the 44 include the pseudo-country `europe` (ID `0x400`, code `eu`), which is in the first block only (ARCH-0025); the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
 
 ```
 +0x08 SECTION_DESCRIPTOR[4] = {S0,n}, {S1,n}, {0,0}, {S3,m}      (DVD 21708: {0x30,44},{0x190,44},{0,0},{0xB30,128})
@@ -702,16 +704,18 @@ The `0x0B` block indexes S0 by initial letter (§4.3).
  0x18   2   S3_OFFSET     offset of the country's first S3 record (0 = none)
  0x1A   2   S3_COUNT
  0x1C   8   4 × u16: 500, 300, 1000, 500 for every country on every disc, 0 for `europe`.
-            The firmware multiplies each by 100 (as it does segment lengths); what they
-            mean is not known. Upstream's "default speeds in 0.1 km/h" is unconfirmed, and
-            looks wrong: the same four values stand for the United States (miles, CD-ID 5944,
+            The firmware multiplies each by 100 (CC-93 reading; the RR copies the segment length
+            unchanged, FW-0003); what they mean is not known. Upstream's "default speeds in 0.1 km/h"
+            is unconfirmed, and the argument against it is partial (ARCH-0027, rests on contributors): the same four values stand for the United States (miles, CD-ID 5944,
             daglitch, issue #25) and for the UK (mph) as for Poland or Germany, while real limits
             differ per country (lugovskovp, issue #1: 30 / 60 / 70 mph = 48 / 96 / 112 km/h in
             the UK against 50 / 90 / 120 elsewhere). Probably a constant of the converter
  0x24   2   LEFT_HAND     1 only for Ireland and the United Kingdom (England, Scotland, Wales
                           on CD-ID 2952). Gibraltar, which drives on the right, has 0
  0x26   2   UNKNOWN       1 for be, cz, de, gi, li, lu, me, nl, at, ch, sk, rs; else 0
- 0x28   2   COUNTRY_ID    the country's position in the English-name order of ISO 3166
+ 0x28   2   COUNTRY_ID    unique per country on DVD 21708 (ARCH-0028, ARCH-0053). Said to be the country's
+                          position in the English-name order of ISO 3166 (only six values were
+                          compared, so open: AUDIT item 20)
                           (al 0x02, ad 0x05, at 0x0E, … gb 0xDF, va 0xE5), with Serbia (0xF5)
                           and Montenegro (0xF6) appended at the end. The United States is 0xE0 on
                           the DB-REL 26 Navtech disc (daglitch, issue #26), next to gb 0xDF in the
@@ -758,7 +762,7 @@ for exactly "ash", while `ash` leads on to longer names. A range is split only w
 large, so leaves sit at depths 1 to 18. This is how the unit offers only the letters that can
 still follow.
 
-| Trie | Root | Leaves point to | Check (`local/tools/trie0d.py`, `trie11.py`) |
+| Trie | Root | Leaves point to | Check (`local/tools/trie0d.py`, `trie11.py`; not in the repo, so the counts below cannot be re-run; the leaf rule itself is ARCH-0024) |
 |---|---|---|---|
 | `0x0D` city names | `0x0A` record `+0x00` (one per country) | `0x0C` city records (8 B, name offset first) | every leaf name starts with its prefix: United Kingdom 35,168, Ireland 62,964 (CD-ID 21594); England 26,692, Scotland 2,921 (CD-ID 2952) |
 | `0x11` POI names | `0x0A` section 3 (one per country and category); `0x0C` sections 3 and 5 (per city, category and brand, §4.4.2) | `0x10` POI index records (8 B: name offset, type, locality, detail pointer) | 302 / 302 (CD-ID 21594), 187 / 187 (CD-ID 2952) |
@@ -777,7 +781,7 @@ start with its letter, in name order (85,232 / 85,313 in order on CD-ID 2952; th
 in `ü` / `ue` collation). The unit finds a POI through its letter's leaf and then by name within
 it (§4.4.2).
 
-**`0x0C` city records** (`local/tools/city0c.py FILE SECTOR`). Section 0 holds 8-byte entries in
+**`0x0C` city records** (`local/tools/city0c.py FILE SECTOR`, not in the repo; the 24-byte S1 record and the S0/S1 layout are ARCH-0031, verified on the first 200 blocks of DVD 21708). Section 0 holds 8-byte entries in
 alphabetical order: `u16 name offset, u16 flags, u16 post-town offset (0 = none), u16 pointer
 into section 1` (e.g. `abbas itchen` → `winchester`). Section 1 records are 24 bytes on
 DB-REL 34 and 20 on DB-REL 22:
@@ -864,8 +868,10 @@ pointer kinds and nothing else (`local/tools/refs.py`):
 | The tile itself | header `+0`; slot 10 (and slot 13) own-tile entries | 1 + 12 |
 
 `0x03` slot 8 can also point at a `0x00` tile (not for this one), and `0x10` section 1
-(20 B records) `+8` does for a few tiles. A tile's header points outwards at `+80` (its `0x04`
-block) and `+84` (its `0x03` parent); those don't change when the tile moves.
+(`+8`; the record size is 40 B per §3.2.1 and `02-geo.md` §8.1.1, this line said 20 B: disputed, open
+under GEO-0025) does for a few tiles. A tile's header points outwards at `+80` (its `0x04`
+block) and `+84` (its `0x03` parent on this DB-REL 22 disc; on DB-REL 34 the parent is at `+88` and `+84` is not a
+block, ROAD-0008, CONFLICTS C11); those don't change when the tile moves. Registry: the move is ARCH-0049, partial (CNI1 test only).
 
 #### 4.4.2 POI index of a city: `0x0C` sections 3 and 5
 
