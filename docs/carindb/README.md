@@ -31,10 +31,10 @@ Load order for a cold agent: start here, then jump to the part matching your tas
 | # | File | Scope | Status |
 |---|---|---|---|
 | 0 | this README | Index, dataset, forum-note corrections | — |
-| 1 | [`01-architecture.md`](01-architecture.md) | Filesystem, generic block layout, superblock/schema, system blocks, text encoding | ✅ VERIFIED |
-| 2 | [`02-geo.md`](02-geo.md) | Coordinate system, bounding boxes, POI/feature georeferenced records | ✅ VERIFIED / RESOLVED |
-| 3 | [`03-road-network.md`](03-road-network.md) | Road graph `0x00`–`0x03` (§6.7), street-name directory `0x0E`, address indexes, house numbers | ✅ mostly RESOLVED (open items in part 6) |
-| 4 | [`04-cf1-codec.md`](04-cf1-codec.md) | `COMPRESSION_FLAG=1` decoder, found in original firmware | ✅ RESOLVED (`0x00`, `0x0E`, `0x14`–`0x16`, `0x1C`–`0x1E`) |
+| 1 | [`01-architecture.md`](01-architecture.md) | Filesystem, generic block layout, superblock/schema, system blocks, text encoding | mostly verified on DVD 21708 (`architecture.toml`: 34 verified, 13 partial, 1 hypothesis, 3 unknown, 2 refuted) |
+| 2 | [`02-geo.md`](02-geo.md) | Coordinate system, bounding boxes, POI/feature georeferenced records | frame, quadtree and `0x06` records verified on 21708; layer parameters, category codes partial / hypothesis (`geo.toml`: 14 verified, 11 partial, 3 hypothesis, 2 unknown, 1 refuted) |
+| 3 | [`03-road-network.md`](03-road-network.md) | Road graph `0x00`–`0x03` (§6.7), street-name directory `0x0E`, address indexes, house numbers | `0x0E` directory and `0x04` verified on 21708; most `0x00` field meanings partial (`road.toml`: 13 verified, 29 partial; open items in part 6) |
+| 4 | [`04-cf1-codec.md`](04-cf1-codec.md) | `COMPRESSION_FLAG=1` decoder, found in original firmware | `0x00` and the six scale layers verified on 21708, `0x0E` sampled (partial), DB-REL < 34 untested (`codec.toml`) |
 | 5 | [`05-failed-attempts.md`](05-failed-attempts.md) | Every codec hypothesis that was falsified | ⛔ NEGATIVE KNOWLEDGE |
 | 6 | [`06-objectives-roadmap.md`](06-objectives-roadmap.md) | Status per block type, corrected conclusions, prioritized roadmap | 🎯 OPEN (rewritten 2026-09-28) |
 | 7 | [`07-toolchain.md`](07-toolchain.md) | Parser library + scripts reference | 🔧 REFERENCE |
@@ -47,11 +47,11 @@ CarinDB is an ISO 9660 image whose real payload is a single virtual sector space
 (`DB_0` + `DB_1`, 512-byte sectors) covered 100% by a chain of typed **blocks**.
 The root/superblock holds the *schema* (a `RECORD_SIZE_TABLE`), not table pointers.
 The road network is not global tables but **parcels** with block-local 16-bit
-pointers. Coordinates are a linear (non-Mercator) lon/lat grid, **RESOLVED**.
+pointers. Coordinates are a linear (non-Mercator) lon/lat grid (verified on DVD 21708, GEO-0001).
 30% of blocks use `COMPRESSION_FLAG=1`, which is **not compression** but
 structure-driven bit-packing; its decoder was recovered from the navigation-unit
-firmware and is **RESOLVED for `0x00`, `0x0E`, `0x14`–`0x16` and `0x1C`–`0x1E`** (parts 4 & 5).
-The CF=1 sub-revision is superblock `+0x22`. Discs span DB-REL 22, 26 and 34, on DVD and CD,
+firmware and passes its oracles on DVD 21708 for `0x00` and `0x14`–`0x16`, `0x1C`–`0x1E` (`0x0E`: sampled) (parts 4 & 5).
+The CF=1 sub-revision is read from superblock `+0x22` (FW-0009 verified, FW-0011 partial); `calibrate()` gives a derived value (9 where `+0x22` is 0x60). Discs span DB-REL 22, 26 and 34, on DVD and CD,
 with different unit sizes and record sizes; they are listed in [`09-known-discs.md`](09-known-discs.md).
 Firmware evidence comes from two BMW platforms — the CC-93 (m68k, CD) and the
 RoadRunner (MIPS, DVD) that reads these discs; see [`../fw/03-firmware-provenance.md`](../fw/03-firmware-provenance.md).
@@ -63,7 +63,7 @@ Prior community notes contained errors; corrected against the dump:
 | Forum claim | Dump verification | Outcome |
 |---|---|---|
 | "1 sector = 2048 bytes" | `BLOCK_ID.sector * 512 == offset` for 315,095/315,095 blocks | ❌ on the DVD the CARINdb sector is **512 B** (2048 is the *ISO* sector). ⚠️ CD discs with a single `/carindb` usually use 2048 (`carinet16s2048` in `ABSTRACT`), but a 2007 Master CD with DB-REL 34 uses 512 (`carinet16s512`), so the unit is probed, see `01-architecture.md` §1 |
-| "block from 1 to 8 sectors" | observed lengths 1..96 | ❌ length field = 1 byte, max observed 70 sectors (35 KiB) |
+| "block from 1 to 8 sectors" | observed lengths 1..96 | ❌ length field = 1 byte, max observed 96 sectors (48 KiB) on DVD 21708 (ARCH-0007) |
 | "BLOCK_ID = 0x01030000 → block #3" | `0x00000304` = sector 3, 4 sectors | ⚠️ forum example was little-endian; rule `sector<<8 \| len` is correct |
 | "UNCOMPRESSED_SIZE (1 byte)" | `us*512 == len(payload)+8` on all compressed blocks | ✅ expressed **in 512-B sectors**, not bytes |
 | "Sector 0 = character set" | sector 0 = block type `0x12` (root) | ❌ it is the **root/superblock** |
