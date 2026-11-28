@@ -901,3 +901,22 @@ kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0053"
+statement = "On DVD 21708 every country record of the two 0x0A blocks (87 records) has the COUNTRY_ID (record +0x28) listed in carin.parser.countries.COUNTRY_IDS for its ISO code (+0x2E); the pseudo-country europe is 0x400 / eu."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "issue #26"
+notes = "Verified on the DVD only. CD discs 2952, 21594, the 2007 BeNeLux CD and CD-ID 5944 (us = 0xE0, a 44-byte record without an ISO field) are contributor observations of the same ISO-ordered numbering. The table is observed, not a vendor table: a code that is not listed is not an error."
+[claim.scope]
+discs = ["21708"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_country_ids.py dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "external"
+ref = "issue #26 comments by electricduck (CD-ID 2952, 21594), Tintom1 (BeNeLux 2007), daglitch (CD-ID 5944, us = 0xE0)"

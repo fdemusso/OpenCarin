@@ -113,6 +113,51 @@ pub fn matrix_json(claims: &[LoadedClaim], sf: Option<&StatusFile>) -> Value {
 }
 
 
+
+/// Block types named in a statement as `0xNN` (exactly two hex digits, not an offset `+0xNN`, not a longer
+/// hex number). Heuristic: it is an index into the text, not a claim-to-block link.
+fn block_types_in(text: &str) -> Vec<String> {
+    let b = text.as_bytes();
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i + 4 <= b.len() {
+        if b[i] == b'0' && (b[i + 1] == b'x' || b[i + 1] == b'X') && b[i + 2].is_ascii_hexdigit() && b[i + 3].is_ascii_hexdigit() {
+            let before_ok = i == 0 || !(b[i - 1] == b'+' || b[i - 1].is_ascii_alphanumeric());
+            let after_ok = i + 4 >= b.len() || !b[i + 4].is_ascii_alphanumeric();
+            if before_ok && after_ok {
+                let v = u8::from_str_radix(&text[i + 2..i + 4], 16).unwrap_or(255);
+                if v <= 0x1E || v == 0x29 || (0x64..=0x66).contains(&v) {
+                    let t = format!("0x{:02X}", v);
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+            }
+            i += 4;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Claim counts per block type per status, from the statements.
+pub fn block_index(claims: &[LoadedClaim]) -> BTreeMap<String, BTreeMap<&'static str, usize>> {
+    let mut m: BTreeMap<String, BTreeMap<&'static str, usize>> = BTreeMap::new();
+    for c in claims {
+        for t in block_types_in(&c.claim.statement) {
+            let row = m.entry(t).or_default();
+            for s in STATUSES {
+                row.entry(s).or_insert(0);
+            }
+            if let Some(s) = STATUSES.iter().find(|s| **s == c.claim.status) {
+                *row.get_mut(s).unwrap() += 1;
+            }
+        }
+    }
+    m
+}
+
 fn esc(t: &str) -> String {
     t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
@@ -282,5 +327,11 @@ status = "hypothesis"
         assert!(h.contains("id=\"GEO-0001\"") && h.contains("b | c"));
         assert!(h.contains("st-v") && h.contains("st-u"));
         assert!(!h.contains("<script"));
+    }
+
+    #[test]
+    fn block_types_heuristic() {
+        assert_eq!(block_types_in("tile 0x00 and 0x0E, S4 +0x0A, 0x15f69c, 0x1F"), vec!["0x00", "0x0E"]);
+        assert_eq!(block_types_in("CARINET 0x64 root 0x66"), vec!["0x64", "0x66"]);
     }
 }

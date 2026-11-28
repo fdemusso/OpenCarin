@@ -648,6 +648,7 @@ inner, `0x0F` 1,634,823 / 106, `0x11` 1,636,526 / 55; `0x0B` all 36 leaf).
 ### 4.4 `0x0A` — Country Table
 
 Checked on all four discs (CD-ID 2952, 21594, 21708, 21734); tool `local/tools/country0a.py`.
+The `COUNTRY_ID` to ISO code table is `carin.parser.countries.COUNTRY_IDS` (`parse_country_block` reads the block); `tools/verify/check_country_ids.py` checks it against the disc (registry ARCH-0053).
 
 | Disc | Blocks | Countries | Record size |
 |---|---|---|---|
