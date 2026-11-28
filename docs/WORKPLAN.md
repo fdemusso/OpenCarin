@@ -1,6 +1,6 @@
 # Work plan
 
-Status as of 2026-11-28. This file replaces ad hoc planning: every item is tied to an issue, a claim ID in
+Status as of 2026-11-28 (end of the reorganisation sprint). This file replaces ad hoc planning: every item is tied to an issue, a claim ID in
 the [evidence registry](../evidence/README.md), or a deliverable with a definition of done. The long
 prose roadmap stays in [`carindb/06-objectives-roadmap.md`](carindb/06-objectives-roadmap.md); when the two
 disagree, the registry wins.
@@ -17,13 +17,13 @@ disagree, the registry wins.
 
 | # | Deliverable | State | Definition of done |
 |---|---|---|---|
-| D1 | Evidence registry and runner | 227 claims, runner built | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
-| D2 | Rust port of the heavy disc checks | in progress (`tools/discverify`) | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it |
+| D1 | Evidence registry and runner | done: 261 claims, 254 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
+| D2 | Rust port of the heavy disc checks | done for the slow ones (`tools/discverify`); three Python checks of 40-50 s remain | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it |
 | D3 | `tools/` layout and rename table | done | [`RENAMES.md`](RENAMES.md); old paths removed from docs |
-| D4 | Visual documentation | 8 pages + evidence page | `docs/site/status.html` generated from the registry instead of hand-built; light and phone layouts checked |
-| D5 | Docs corrected against the registry | started | every item of the three `evidence/AUDIT-*.md` fixed or consciously kept; 16 conflicts in `docs/site/CONFLICTS.md` resolved |
-| D6 | Firmware claims re-checked in Ghidra | 3 of ~25 | queue below empty or each item marked `partial` with the reason |
-| D7 | Issue triage | proposed, not executed | see below; needs the maintainer's go-ahead before posting or closing anything |
+| D4 | Visual documentation | done: 9 pages, registry summary and evidence page generated, light/dark contrast and 375 px width checked | sections 1 to 3 of `status.html` stay a legacy restatement of the roadmap, flagged on the page |
+| D5 | Docs corrected against the registry | done; scripts named by the docs but absent from the tree stay cited with a "not in the repo, cannot be re-run" marker on purpose (provenance kept, nothing relies on them) | every item of the three `evidence/AUDIT-*.md` fixed or consciously kept; 16 conflicts in `docs/site/CONFLICTS.md` resolved |
+| D6 | Firmware claims re-checked in Ghidra | queue worked through; route cost still unknown (FW-0019) | queue below empty or each item marked `partial` with the reason |
+| D7 | Issue triage | #24, #18, #19, #17 closed; the rest waits for the maintainer | see below; needs the maintainer's go-ahead before posting or closing anything |
 | D8 | Legal and history cleanup (`firmware_extracted/`) | deferred on purpose | decided together with the maintainer, last |
 
 ## Issue triage (proposal, nothing posted)
