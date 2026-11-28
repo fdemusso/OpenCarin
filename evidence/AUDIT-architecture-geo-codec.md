@@ -26,10 +26,10 @@ bytes with `zlib` and `struct`, only the ISO 9660 file lookup comes from `carin.
   on all 2,048,403 records, local scale 64, 0x07 category list = categories in use.
 - `codec_subrel.py` - sub-revision calibration and a wrong-width negative control on 150 sampled tiles.
 
-Existing scripts that were run and passed (exit 0) on 21708: `scripts/geo/check_spatial_index.py`,
-`scripts/routing/check_tmc_index.py` (with and without `--geometry`), `check_tmc_locations.py`,
-`check_carinet.py` (on the DVD's own `/CARINET`), `oracle_00.py` (all 91,756 `0x00` tiles),
-`oracle_14_16.py` (all six types, every CF), `oracle_0e.py` and `oracle_encode_0e.py` (10 sampled
+Existing scripts that were run and passed (exit 0) on 21708: `tools/verify/check_spatial_index.py`,
+`tools/verify/check_tmc_index.py` (with and without `--geometry`), `check_tmc_locations.py`,
+`check_carinet.py` (on the DVD's own `/CARINET`), `oracle_type00.py` (all 91,756 `0x00` tiles),
+`oracle_scale_layers.py` (all six types, every CF), `oracle_type0e.py` and `oracle_encode_type0e.py` (10 sampled
 blocks each), `check_tile00_relayout.py` (40 sampled tiles), and the whole `tests/` suite (120 passed;
 these tests are synthetic and are only attached as supporting evidence, never as the proof of a disc fact).
 
@@ -52,14 +52,14 @@ Claim IDs with no `check` evidence, and what check would prove them.
 | GEO-0019 | partial | run `check_spatial_index.py --iso dataset/NAV_DB_21734.ISO` once the DVD is available |
 | GEO-0020 | partial | run the same script on CD-ID 2952 / 21594 (`--iso` accepts a bare `carindb`) |
 | GEO-0024 | partial | run a 0x06 record check on CD-ID 2952 (extend `geo_frame_poi.py`; it hardcodes 28-byte records) |
-| GEO-0028 | hypothesis | `layer_stats.py` only prints; a check needs an overlay test against OSM water/forest polygons |
+| GEO-0028 | hypothesis | `compare_scale_layers.py` only prints; a check needs an overlay test against OSM water/forest polygons |
 | GEO-0029 | hypothesis | rendering experiment, not a byte-level fact; keep as design guidance |
 | GEO-0031 | partial | scripted OSM comparison with a pinned extract and CD-ID 21594 |
 | CODEC-0007 | unknown | firmware reader or a disc with a different trailing bit |
 | CODEC-0010 | unknown | firmware reader of S2 `+0x0E`; 8-byte S3 needs a disc that uses it |
-| CODEC-0015 | partial | `scripts/firmware/fw_hunt_charmap.py` against each module of `NAV_SW(v32).iso` (extract with `os9_modules.py`), then Ghidra evidence entries with sha256 and address |
+| CODEC-0015 | partial | `tools/firmware/fw_hunt_charmap.py` against each module of `NAV_SW(v32).iso` (extract with `os9_modules.py`), then Ghidra evidence entries with sha256 and address |
 | CODEC-0021 | refuted | historic (the old CC-93 port was replaced); keep as record. A check would need the old decoder from git history |
-| CODEC-0022 | unknown | run `oracle_14_16.py`/`oracle_00.py` on DB-REL < 34 discs (CD-ID 2952, 21594, 5944) |
+| CODEC-0022 | unknown | run `oracle_scale_layers.py`/`oracle_type00.py` on DB-REL < 34 discs (CD-ID 2952, 21594, 5944) |
 
 Claims with a check that only partly covers them (status `partial`, see `notes`):
 
@@ -69,7 +69,7 @@ Claims with a check that only partly covers them (status `partial`, see `notes`)
 - GEO-0003 (exact constant known to 2 km / 35 m), GEO-0015 (param 0 on layer `0x00` needs `check_spatial_index.py
   --cf1-rust`, which needs the Rust decoder that was dropped from the repo), GEO-0021 (CD frame forms, synthetic tests),
   GEO-0025/-0026 (0x10 string pointers and 0x16 unnamed fields), GEO-0030 (road local scale).
-- CODEC-0004/-0014 (decoder algorithm shown only through its output being oracle-valid), CODEC-0008 (`pass18_baseline.py`
+- CODEC-0004/-0014 (decoder algorithm shown only through its output being oracle-valid), CODEC-0008 (`s4_flag18_stats.py`
   prints statistics without pass/fail), CODEC-0012/-0013 (CD side of subrel), CODEC-0016 (dispatch table: needs firmware
   evidence), CODEC-0017/-0018 (sampled), CODEC-0019/-0020 (firmware side).
 
@@ -116,9 +116,9 @@ Stale or internally inconsistent (not contradicted by a run):
     `oracle_0e` 67/67 (04, 01) against 10 sampled blocks reproduced here.
 15. Stale script paths: `01` 3.2.1 and `04` cite `scripts/oracle_0e.py`, `scripts/oracle_encode_0e.py`, `scripts/cf1_defaults.py`,
     `scripts/cf1_sweep.py`, `scripts/fw_hunt_charmap.py`, `carin/parser/cf1.py`; today they are
-    `scripts/routing/oracle_0e.py`, `scripts/routing/oracle_encode_0e.py`, `scripts/firmware/cf1_defaults.py`,
-    `scripts/codec_cf1/sweep_decode.py`, `scripts/firmware/fw_hunt_charmap.py`, `carin/parser/cf1/`. `02` 7.1 cites
-    `scripts/extract_anchors.py` / `optimize_coords.py` (now `scripts/geo/`).
+    `tools/verify/oracle_type0e.py`, `tools/verify/oracle_encode_type0e.py`, `tools/firmware/cf1_defaults.py`,
+    `tools/probe/decode_sweep.py`, `tools/firmware/fw_hunt_charmap.py`, `carin/parser/cf1/`. `02` 7.1 cites
+    `scripts/extract_anchors.py` / `calibrate_coords.py` (now `scripts/geo/`).
 16. `01` 4.4.1 / 4.4.2 / 4.7 cite `local/tools/*.py` (`country0a.py`, `trie0d.py`, `trie11.py`, `city0c.py`, `refs.py`,
     `triebuild.py`, `textsplice.py`, `build_attempt25*.py`) that are not in the repo, so those counts cannot be re-run.
 17. `02` 7.3 tables label DVDs as "CD-ID 21708 / 21734" next to real CDs; `09-known-discs.md` is the key (DVD vs CD).
@@ -133,4 +133,4 @@ Stale or internally inconsistent (not contradicted by a run):
 
 - DVD 21734 for every `check_*`/`oracle_*` (docs cite it for almost all claims; the scripts accept `--iso`).
 - `check_spatial_index.py --cf1-rust` (needs the dropped Rust `carindb-rs`), `check_carinet.py` on the 2007 CD.
-- `oracle_0e.py --sample N` with a large N (only 10 blocks here) and `oracle_00.py --subrel` on CD discs.
+- `oracle_type0e.py --sample N` with a large N (only 10 blocks here) and `oracle_type00.py --subrel` on CD discs.

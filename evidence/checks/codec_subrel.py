@@ -7,7 +7,7 @@ Asserts, for the disc given:
   2. superblock +0x22 and the data-driven calibration (cf1.probe.detect_subrel) agree on the
      side of 9 (subrel < 9 -> 14-bit section 6 field, >= 9 -> 16-bit);
   3. a random sample of CF=1 type 0x00 blocks decodes and passes the structural oracle
-     (scripts/codec_cf1/oracle_00.py, independent of the decoder) with the detected value, and a
+     (tools/verify/oracle_type00.py, independent of the decoder) with the detected value, and a
      clear majority FAILS it with the other value (so the width really is read from the disc).
 """
 import argparse
@@ -45,7 +45,7 @@ if a.expect is not None:
 
 
 def oracle(subrel):
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/codec_cf1/oracle_00.py"), "--iso", a.iso, "--cf", "1",
+    r = subprocess.run([sys.executable, str(ROOT / "tools/verify/oracle_type00.py"), "--iso", a.iso, "--cf", "1",
                         "--subrel", str(subrel), "--sample", str(a.sample), "--seed", "1"],
                        capture_output=True, text=True, timeout=1500)
     for line in r.stdout.splitlines():

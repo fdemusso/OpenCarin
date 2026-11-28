@@ -238,7 +238,7 @@ needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -348,7 +348,7 @@ needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/geo/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_spatial_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -386,7 +386,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -529,7 +529,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 
@@ -605,7 +605,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 
@@ -622,7 +622,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO --carindb dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 [[claim.evidence]]
@@ -642,12 +642,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -664,7 +664,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -712,7 +712,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -728,7 +728,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -745,7 +745,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -762,7 +762,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -794,7 +794,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -811,7 +811,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -828,7 +828,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_0e.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 

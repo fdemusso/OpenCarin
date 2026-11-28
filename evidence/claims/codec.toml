@@ -2,7 +2,7 @@
 
 [[claim]]
 id = "CODEC-0001"
-statement = "On DVD 21708 every one of the 86,107 CF=1 type 0x00 tiles decodes (with the per-disc subrel) to a block that passes the structural oracle oracle_00.py, an oracle that is independent of the decoder and passes all 858 CF=0 and 4,791 CF=2 type 0x00 tiles of the same disc."
+statement = "On DVD 21708 every one of the 86,107 CF=1 type 0x00 tiles decodes (with the per-disc subrel) to a block that passes the structural oracle oracle_type00.py, an oracle that is independent of the decoder and passes all 858 CF=0 and 4,791 CF=2 type 0x00 tiles of the same disc."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/06-objectives-roadmap.md#1"]
 source = "own"
@@ -13,13 +13,13 @@ db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
 [[claim]]
 id = "CODEC-0002"
-statement = "On DVD 21708 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E (186 / 1,446 / 7,719 / 318 / 80 / 14) decodes to a block that passes oracle_14_16.py, which also passes all 11,453 CF=0 and CF=2 blocks of the same types on that disc."
+statement = "On DVD 21708 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E (186 / 1,446 / 7,719 / 318 / 80 / 14) decodes to a block that passes oracle_scale_layers.py, which also passes all 11,453 CF=0 and CF=2 blocks of the same types on that disc."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
 source = "own"
@@ -30,7 +30,7 @@ db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
@@ -68,12 +68,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -90,7 +90,7 @@ db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
@@ -112,7 +112,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -133,14 +133,14 @@ statement = "The +0x18 pass of packed 0x00 tiles stores two bytes per segment (h
 status = "partial"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
 source = "own"
-notes = "The low byte = 0 and sentinel = 0 are asserted by oracle_00; the percentages come from scripts/codec_cf1/pass18_baseline.py, which prints statistics without a pass/fail."
+notes = "The low byte = 0 and sentinel = 0 are asserted by oracle_00; the percentages come from tools/probe/s4_flag18_stats.py, which prints statistics without a pass/fail."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -157,7 +157,7 @@ db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_14_16.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -190,7 +190,7 @@ needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_0e.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 
@@ -249,7 +249,7 @@ db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/oracle_00.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type00.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
@@ -264,7 +264,7 @@ statement = "The 42-byte character table of the text decoder (61 65 73 74 72 00 
 status = "partial"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.1"]
 source = "own"
-notes = "scripts/firmware/fw_hunt_charmap.py exists but needs extracted firmware; no firmware evidence entry (sha256 + address) recorded."
+notes = "tools/firmware/fw_hunt_charmap.py exists but needs extracted firmware; no firmware evidence entry (sha256 + address) recorded."
 [claim.scope]
 discs = []
 db_rel = []
@@ -300,12 +300,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_0e.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/routing/oracle_encode_0e.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with numpy python tools/verify/oracle_encode_type0e.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
 
@@ -322,7 +322,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python scripts/codec_cf1/check_tile00_relayout.py dataset/NAV_DB_21708.ISO --n 40"
+cmd = "uv run --with numpy python tools/verify/check_tile00_relayout.py dataset/NAV_DB_21708.ISO --n 40"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
