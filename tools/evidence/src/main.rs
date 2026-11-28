@@ -43,6 +43,9 @@ enum Cmd {
         /// Also write the browsable claims page (e.g. docs/site/evidence.html)
         #[arg(long)]
         html: Option<PathBuf>,
+        /// Rewrite the registry block between `<!-- registry:start -->` and `<!-- registry:end -->` in this page (e.g. docs/site/status.html)
+        #[arg(long)]
+        status_html: Option<PathBuf>,
     },
     /// Recompute sha256 of firmware evidence binaries
     FirmwareVerify {
@@ -83,7 +86,7 @@ fn main() -> ExitCode {
         Cmd::Validate => cmd_validate(&root),
         Cmd::Run { only, jobs, dataset } => run::cmd_run(&root, only, jobs, dataset),
         Cmd::Check => check::cmd_check(&root),
-        Cmd::Report { out, html } => report::cmd_report(&root, &out, html.as_deref()),
+        Cmd::Report { out, html, status_html } => report::cmd_report(&root, &out, html.as_deref(), status_html.as_deref()),
         Cmd::FirmwareVerify { fw_dir, strict } => firmware::cmd_firmware(&root, fw_dir, strict),
     };
     ExitCode::from(code)

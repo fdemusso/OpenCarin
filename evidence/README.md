@@ -69,5 +69,5 @@ cargo build --release --manifest-path tools/evidence/Cargo.toml
 cargo build --release --manifest-path tools/discverify/Cargo.toml
 CARIN_DATASET=$PWD/dataset tools/evidence/target/release/evidence run
 tools/evidence/target/release/evidence check
-tools/evidence/target/release/evidence report --out docs/evidence --html docs/site/evidence.html
+tools/evidence/target/release/evidence report --out docs/evidence --html docs/site/evidence.html --status-html docs/site/status.html
 ```
