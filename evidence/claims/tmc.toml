@@ -435,7 +435,7 @@ statement = "The bits of S12 flags >> 10 (0-3 and 6-8 occur) and the relation of
 status = "unknown"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Listed as 'Open' in 6.7."
+notes = "Listed as 'Open' in 6.7. Since PR #45 the firmware side of bits 10-12 is in FW-0052 (matcher, verified) and FW-0053 (callers, partial); what remains unknown is the user-visible meaning of bit 12, bits 13-15 and the 0x19 relation."
 
 [[claim]]
 id = "TMC-0026"

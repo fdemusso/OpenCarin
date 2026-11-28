@@ -919,3 +919,38 @@ what = "lbu 0xa(s0); andi 0x7f; sb 0x12f(sp)"
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 'bbd50: lbu $a3, 0xa($s2)' 'bbe6c: lbu $t0, 0xa($s2)' 'bcd48: lbu $a3, 0xa($s2)' 'bce44: lbu $a3, 0xa($s2)' 'bcf34: lbu $a2, 0xa($s2)' 'bcfa0: lbu $t0, 0xa($s2)' 'c78e0: lbu $t0, 0xa($s0)' 'c7d58: lbu $t0, 0xa($s0)' 'c7d64: andi $t0, $t0, 0x7f' 'c7d70: sb $t0, 0x12f($sp)' 'c7d80: lbu $t0, 0xa($s0)' 'd8d38: lbu $s6, 0xa($s3)' '101334: lbu $t3, 0xa($a1)'"
 needs = []
+
+[[claim]]
+id = "FW-0052"
+statement = "The RR v32 dbpa S12 matcher (dbpa + 0x2a930) returns direction 1 for a type 6 row with bit 10 clear and 2 for type 7; bit 10 set swaps which request direction matches; type 8 matches both requests, returning 1/2 with bit 10 clear and 2/1 with it set; the extent output is 1 with bit 11 clear and 0 with it set; bits 12-15 change neither output."
+status = "verified"
+docs = ["docs/fw/05-rr-dbpa-tmc.md#executed-in-dbpa--0x2a930", "docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
+source = "PR #45"
+notes = "Executed, not read by hand: the real dbpa module runs in FwEmu on a synthetic two-link parcel (48 combinations of row type, request direction and flag bits), with tile fetch and release stubbed. The script checks the module SHA-256. Says nothing about how the DVD's 0x19 records or live traffic messages reach the matcher."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone --with unicorn python examples/07_firmware_emulator/dbpa_tmc.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2"
+needs = []
+timeout_s = 300
+[[claim.evidence]]
+kind = "external"
+ref = "PR #45 (dmcallejo), issue #22"
+
+[[claim]]
+id = "FW-0053"
+statement = "The callers of the dbpa S12 matcher use bit 11 as a request-kind filter (kind 3 accepts clear, 4 set, 5 either), dbpa + 0x2abb8 selects the neighbouring location and its 0x17 seed handle from the request direction, and rpmod + 0x2296c reads bit 12 separately for DB-REL 23 and later when it builds the traffic key."
+status = "partial"
+docs = ["docs/fw/05-rr-dbpa-tmc.md#traced-in-the-callers"]
+source = "PR #45"
+notes = "Caller paths traced in disassembly by the contributor, not executed and not re-read in Ghidra here (Ghidra queue: dbpa 0x2982c, 0x2abb8, rpmod 0x2296c). The user-visible meaning of bit 12 and any use of bits 13-15 are open."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "external"
+ref = "PR #45 (dmcallejo), issue #22"
