@@ -190,7 +190,7 @@ pub fn claims_html(claims: &[LoadedClaim], sf: Option<&StatusFile>) -> String {
     if let Some(sf) = sf {
         s += &format!("<p>Last run: {} on commit <code>{}</code>.</p>\n", esc(&sf.generated_at), esc(sf.git_commit.as_deref().unwrap_or("unknown")));
     }
-    s += "<table><caption>Claims per area and status</caption><thead><tr><th scope=\"col\">Area</th>";
+    s += "<div class=\"tbl-scroll\"><table><caption>Claims per area and status</caption><thead><tr><th scope=\"col\">Area</th>";
     for c in COLS {
         s += &format!("<th scope=\"col\">{c}</th>");
     }
@@ -202,11 +202,11 @@ pub fn claims_html(claims: &[LoadedClaim], sf: Option<&StatusFile>) -> String {
         }
         s += "</tr>\n";
     }
-    s += "</tbody></table>\n";
+    s += "</tbody></table></div>\n";
     let mut areas: Vec<&String> = m.keys().collect();
     areas.sort();
     for area in areas {
-        s += &format!("<h2 id=\"{a}\">{a}</h2>\n<table><thead><tr><th scope=\"col\">ID</th><th scope=\"col\">Status</th><th scope=\"col\">Claim</th><th scope=\"col\">Scope</th><th scope=\"col\">Proof</th></tr></thead><tbody>\n", a = esc(area));
+        s += &format!("<h2 id=\"{a}\">{a}</h2>\n<div class=\"tbl-scroll\"><table><thead><tr><th scope=\"col\">ID</th><th scope=\"col\">Status</th><th scope=\"col\">Claim</th><th scope=\"col\">Scope</th><th scope=\"col\">Proof</th></tr></thead><tbody>\n", a = esc(area));
         for c in claims.iter().filter(|c| &model::area_of(&c.claim.id) == area) {
             let (cls, word) = badge(&c.claim.status);
             let sc = &c.claim.scope;
@@ -237,7 +237,7 @@ pub fn claims_html(claims: &[LoadedClaim], sf: Option<&StatusFile>) -> String {
                 proof = proof.join("<br>"),
             );
         }
-        s += "</tbody></table>\n";
+        s += "</tbody></table></div>\n";
     }
     s += "</main>\n</body>\n</html>\n";
     s
