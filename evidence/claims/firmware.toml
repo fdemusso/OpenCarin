@@ -402,7 +402,7 @@ statement = "RR rpmod sub_04e56c follows the S4 +0x06 / +0x08 next-segment links
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#20-the-third-caller-cluster-sub_04e56c-is-a-traversaltile-crossing-primitive-and-it-gates-turns-2026-10-09-follow-up-to-19"]
 source = "own"
-notes = "Hand-read from a generated listing (build/rr_rpmod.asm), the doc's own words 'read in full'. Only the +0x15 helper (FW-0012) was re-checked. Ghidra queue: sub_04e56c (file 0x15f25c), its callers sub_04757c (file 0x15826c) and sub_047990 (file 0x158680). Cross-check against S10 / +0x15 values on real tiles was never done."
+notes = "Hand-read from a generated listing (build/rr_rpmod.asm), the doc's own words 'read in full'. Only the +0x15 helper (FW-0012) was re-checked. Ghidra queue: sub_04e56c (file 0x15f25c), its callers sub_04757c (file 0x15826c) and sub_047990 (file 0x158680). Cross-check against S10 / +0x15 values on real tiles was never done. Ghidra pass 2026-11-28 (work copy rr_bsw2_work): sub_04e56c, sub_04757c, sub_0476f4 and sub_047990 re-read on the real bytes and now verified separately as FW-0041, FW-0042, FW-0043, FW-0044 (plus FW-0045 partial for sub_047830). The traversal / tile-crossing description and the nine call sites hold; the 'mirror-image pair that both gate by junction + one-way + S10' does NOT: sub_04757c has no S10 lookup, sub_0476f4 does, and the one-way helpers are used by sub_04757c directly and by sub_0476f4 only through sub_047830. This claim stays partial because 'turn feasibility gate' is a reading of what the accept / skip rules mean for the planner, not something the code states (neither function accumulates a cost; no mult / div in any of them)."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -683,3 +683,103 @@ what = "cmd-1; sltiu 0x10; table word 0x88 -> 0x9ffe0; addiu at,-0x789c (+0x7ff0
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '9ff3c: lw $t0, 0x10($sp)' '9ff40: addiu $t0, $t0, -1' '9ff44: sltiu $ra, $t0, 0x10' '9ff50: bal 0x9ff58' '9ff58: addu $t0, $ra, $t0' '9ff5c: lw $t0, 0x14($t0)' '9ff6c: u32 0x54 0x64 0xe0 0xe0 0xe0 0xe0 0xe0 0x88 0x98 0xe0 0x74 0xe0 0xe0 0xe0 0xe0 0xc4' '9ffe0: lw $a0, 0x14($sp)' '9ffe8: b 0xa0008' '9ffec: addiu $at, $at, -0x789c' 'a0008: addu $at, $at, $fp' 'a000c: jalr $at' 'a008c: sw $ra, ($sp)' 'a009c: addiu $at, $at, -0x6824' 'a00ac: jalr $at'"
 needs = []
+
+[[claim]]
+id = "FW-0041"
+statement = "RR rpmod sub_04e56c (file 0x15f25c) takes (a0 = mode, a1 = target triple, a2 = walker record, a3 = out byte); it picks the start or end link of the S4 record at base + rec+0x08 (u16 at +6 or +8, chosen by mode and by the direction byte rec+0x0C), and when that link is 0 it crosses to the next block by loading a u32 at (base + node offset + u16 at descriptor+0x3E) with descriptor = *(gp-0x6064), taking the next S4 link from u16 at +4 of the new node; it stops with *a3 = 0 when rec +0x08 / +0x04 / +0x00 equal the target's, otherwise it recomputes the direction byte from the S4 record's u16 at +0 or +2, calls sub_04e02c (offset 0x4e02c) and sets *a3 = 1. It has exactly nine call sites in five functions: 0x13c4dc and 0x13c750 (sub_02b548), 0x150c90 (sub_03f608), 0x15829c and 0x158390 (sub_04757c), 0x158418 and 0x1584dc (sub_0476f4), 0x158b18 and 0x158c20 (sub_047df4)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#20-the-third-caller-cluster-sub_04e56c-is-a-traversaltile-crossing-primitive-and-it-gates-turns-2026-10-09-follow-up-to-19"]
+source = "own"
+notes = "Instruction-level, read in Ghidra (decompile of a work copy) and asserted by capstone. Matches doc 20.1 and 20.2 (nine sites, five callers). Differences from the doc text: the stop test compares the three words in the order u16 +8, s16 +4, u32 +0; the direction byte is recomputed by comparing the node offset we came from with the S4 record's u16 at +0 (mode 1) or +2 (mode 0). The call at 0x15f2fc goes to 0x4ffb0 (sub_04ffb0, resolved by the 0x7ff0 bias), the unpack call at 0x15f490 to 0x4e02c. That the u32 at descriptor+0x3E is the S6 twin reference is interpretation (the code only shows a block-id word read at node + descriptor[0x3E]). An immediate search for 'addiu at,at,0x657c' with the preceding lui 4 over the whole rpmod finds these nine and no other."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x15f25c..0x15f4a0; call sites 0x13c4dc 0x13c750 0x150c90 0x15829c 0x158390 0x158418 0x1584dc 0x158b18 0x158c20"
+what = "link select lhu 6/8 by rec+0xc; descriptor+0x3e block id; identity compare; direction recompute; call 0x4e02c"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '15f2ec: lui $at, 4' '15f2f0: addiu $at, $at, 0x7fc0' '15f320: lbu $t1, 0xc($s2)' '15f328: lhu $t1, 6($t0)' '15f330: lhu $t1, 8($t0)' '15f340: sh $t1, 8($s2)' '15f34c: lhu $t1, 8($t0)' '15f354: lhu $t1, 6($t0)' '15f360: sh $t1, 8($s2)' '15f38c: lw $t0, -0x6064($t0)' '15f390: lhu $t0, 0x3e($t0)' '15f394: addu $t0, $s4, $t0' '15f398: lw $t0, ($t0)' '15f3a8: sw $t0, ($s2)' '15f3d4: lhu $s5, 4($t0)' '15f3e0: lhu $t0, 4($t0)' '15f3e4: sh $t0, 8($s2)' '15f414: lhu $t0, 8($s2)' '15f418: lhu $t1, 8($s1)' '15f424: lh $t0, 4($s2)' '15f428: lh $t1, 4($s1)' '15f434: lw $t0, ($s2)' '15f438: lw $t1, ($s1)' '15f43c: beql $t0, $t1, 0x15f4a0' '15f440: sb $zero, ($s3)' '15f454: lhu $t0, ($a2)' '15f468: lhu $t0, 2($a2)' '15f478: sb $t0, 0xc($s2)' '15f488: addiu $at, $at, 0x603c' '15f49c: sb $t0, ($s3)' '13c4dc: addiu $at, $at, 0x657c' '13c750: addiu $at, $at, 0x657c' '150c90: addiu $at, $at, 0x657c' '15829c: addiu $at, $at, 0x657c' '158390: addiu $at, $at, 0x657c' '158418: addiu $at, $at, 0x657c' '1584dc: addiu $at, $at, 0x657c' '158b18: addiu $at, $at, 0x657c' '158c20: addiu $at, $at, 0x657c'"
+needs = []
+
+[[claim]]
+id = "FW-0042"
+statement = "RR rpmod sub_04757c (file 0x15826c, a0 = A, a1 = B, a2 = out word) repeatedly calls sub_04e56c(1, A, B, &flag) until flag == 0 or a step is accepted; a step is skipped when B's junction type (+0x14) is 3 or 4 and B +0x19 == 1; otherwise it is tested when (A +0x1A == 5 or B +0x1A != 5) and B +0x18 <= the byte at gp-0x7440, and accepted when sub_04e914(B) != 0 or sub_04e9ac(B) != 0 (the one-way decode of FW-0012 or the closed predicate of FW-0013); it writes *a2 = 1 when a step was accepted, otherwise 2. It does not call sub_047990."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level (decompile of a work copy plus capstone). Disagrees with doc 20.3, which says both sub_04757c and sub_0476f4 call sub_047990 and gate on junction compatibility + one-way + S10: sub_04757c has the junction test, a class threshold (B +0x18 against a global byte, not in the doc) and the one-way / closed pair, but NO S10 lookup. Polarity: a step is accepted when the edge is allowed in this direction (sub_04e914 != 0, FW-0012: two-way, or one-way in the matching direction) or closed (sub_04e9ac != 0); only a one-way edge against the walk direction is not accepted. What 'accepted' means for the planner is not determined here; the doc's name 'feasibility gate' is an interpretation. Callers of sub_04757c: sub_02db24 (0x13eb90), sub_031d70 (0x143214), sub_039780 (0x14a878), found by immediate search."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x15829c..0x1583e0"
+what = "call 0x4e56c with a0 = 1; lbu 0x14 vs 3/4; lbu 0x19 vs 1; lbu 0x1a vs 5; lbu 0x18 vs gp-0x7440; calls 0x4e914 and 0x4e9ac; s2 = 1; sw 1 or 2"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '15829c: addiu $at, $at, 0x657c' '1582b0: addiu $a0, $zero, 1' '1582c8: lbu $t0, 0x14($s1)' '1582d0: beql $t0, $t1, 0x1582ec' '1582dc: addiu $t1, $zero, 4' '1582e8: lbu $t0, 0x19($s1)' '1582f0: beq $t0, $t1, 0x158384' '1582f8: lbu $t0, 0x1a($s0)' '158300: beq $t0, $t1, 0x15831c' '158308: lbu $t0, 0x1a($s1)' '158310: bne $t0, $t1, 0x15831c' '158318: b 0x158384' '158324: lbu $t1, 0x18($s1)' '158328: lbu $t0, -0x7440($t0)' '15832c: sltu $t0, $t0, $t1' '158344: addiu $at, $at, 0x6924' '158354: bnez $v0, 0x158380' '158360: addiu $at, $at, 0x69bc' '158370: bnel $v0, $zero, 0x158384' '158374: addiu $s2, $zero, 1' '158380: addiu $s2, $zero, 1' '1583d8: addiu $t0, $zero, 2' '1583d4: sw $t0, ($s3)' '1583e0: sw $t0, ($s3)'"
+needs = []
+
+[[claim]]
+id = "FW-0043"
+statement = "RR rpmod sub_0476f4 (file 0x1583e4, a0 = A, a1 = B, a2 = out word) sets *a2 = 2, then repeatedly calls sub_04e56c(1, A, B, &flag) until flag == 0 or a step is accepted; it skips a step when B's junction type (+0x14) is 3 or 4 with B +0x19 == 1, or when A +0x1A != 5 and B +0x1A == 5, or when sub_047830(0, A, B) != 0, or when sub_047990(B, A) != 0 (S10 list membership); otherwise it accepts the step and writes *a2 = 1."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level. This is the function that consumes the S10 list (via sub_047990) and the sub_047830 predicate (FW-0045); sub_04757c (FW-0042) is NOT its mirror image: the junction test is negated, the class threshold is absent, and the S10 lookup and category test live here. 'Accepted' means no skip rule fired (a legal-transition reading is the doc's interpretation). Its one caller found by immediate search is at 0x118e70 (module offset 0x79a8 area, outside the cluster the doc names)."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x158418..0x1584f8"
+what = "sw 2; call 0x4e56c(1,A,B); lbu 0x14 vs 3/4; lbu 0x19 vs 1; lbu 0x1a vs 5; bal 0x158520; call 0x47990(B,A); s2 = 1; sw s2"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '158418: addiu $at, $at, 0x657c' '158424: sw $t0, ($s3)' '158428: addiu $a0, $zero, 1' '158448: lbu $t0, 0x14($s0)' '158450: beql $t0, $t1, 0x15846c' '15845c: addiu $t1, $zero, 4' '158468: lbu $t0, 0x19($s0)' '158470: beql $t0, $t1, 0x1584d8' '158478: lbu $t0, 0x1a($s1)' '158480: beq $t0, $t1, 0x158494' '158488: lbu $t0, 0x1a($s0)' '158490: beq $t0, $t1, 0x1584d4' '15849c: bal 0x158520' '1584a4: bnez $v0, 0x1584d4' '1584b0: addiu $at, $at, -0x660' '1584c0: bnel $v0, $zero, 0x1584d8' '1584c8: addiu $s2, $zero, 1' '1584d0: sw $s2, ($s3)' '1584dc: addiu $at, $at, 0x657c'"
+needs = []
+
+[[claim]]
+id = "FW-0044"
+statement = "RR rpmod sub_047990 (file 0x158680, a0 = edge, a1 = target triple) returns 1 when any entry of the list at edge +0x50 + k*0x60 (k = (edge +0x0C != 1)), count at edge +0x48 + 4*k, 12-byte entries, has u16 +8, s16 +4 and u32 +0 equal to the target's; otherwise 0. Its callers are sub_031d70 (0x143114), sub_0357d4 (0x146970), sub_03f608 (0x150a28) and sub_0476f4 (0x1584b0)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#203-sub_04757c--sub_0476f4-the-turn-feasibility-gate-read-in-full-mirror-image-pair"]
+source = "own"
+notes = "Instruction-level; the Ghidra decompile of the work copy shows exactly this loop. It confirms the doc's description of the reader (counts at +0x48 / +0x4C, lists at +0x50 / +0xB0, at most 8 x 12 bytes: 0x60 per list). Caller list found by immediate search (lui 4, addiu -0x660), not by a call-graph run. The loop has no early exit. What the three words identify (a target node address) and that the list is the S10 turn-restriction list are the doc's reading; this function only shows the list walk."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x158680..0x158714; call sites 0x143114 0x146970 0x150a28 0x1584b0"
+what = "lbu 0xc vs 1; list base a0+0x50 + k*0x60; counts a0+0x48; lhu/lh/lw compare against a1; v0 = 1 on hit"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '158680: lbu $t0, 0xc($a0)' '15868c: beql $t0, $t1, 0x158698' '158698: addiu $t1, $a0, 0x48' '1586ac: addiu $t2, $a0, 0x50' '1586b0: sll $t4, $t4, 5' '1586c8: lhu $t5, 8($t0)' '1586cc: lhu $t6, 8($a1)' '1586d8: lh $t5, 4($t0)' '1586dc: lh $t6, 4($a1)' '1586e8: lw $t0, ($t0)' '1586ec: lw $t5, ($a1)' '1586f4: addiu $v0, $zero, 1' '1586f8: addiu $t4, $t4, 0xc' '158700: lw $t0, ($t1)' '158704: slt $t0, $t3, $t0'"
+needs = []
+
+[[claim]]
+id = "FW-0045"
+statement = "RR rpmod sub_047830 (file 0x158520, a0 = mode, a1 = A, a2 = B) returns 1 when sub_04e914(B) == 0 and sub_04e9ac(B) == 0; when B +0x1C == 0 it also returns 1 if A +0x1C != 0 or if sub_04e914(A) != 0 and sub_04e9ac(B) != 0; when B +0x1C != 0 and B +0x1D == 0 it returns 1 for a category in B +0x1E: mode 1: 1 or 4, or 3 or 6 with A +0x18 < B +0x18; other modes: 2, 3, 5 or 6."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01"]
+source = "own"
+notes = "Read from the Ghidra decompile of the work copy and the instruction text around 0x158540..0x158660; not asserted instruction by instruction. It is the only reader of the layout-2 +0x1E category (FW-0027) found on the planner side in this pass: it returns a boolean, no cost arithmetic (no mult / div / mul between 0x15826c and 0x158ac8 or 0x15f25c and 0x15f604, checked by a word sweep). Whether B +0x1C / +0x1D / +0x1E of the layout-2 edge are the fields the doc names was not re-derived from sub_04e02c here. Callers: sub_0476f4 (bal 0x15849c) and two sites at 0x158a58 and 0x158be0."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
