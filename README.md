@@ -136,11 +136,15 @@ Before diving into code, consult the modular technical documentation:
 │   ├── carindb/             # Modular documentation parts 0-9
 │   └── fw/                  # Annotated firmware listings & provenance
 ├── tools/
-│   ├── codec_cf1/           # Decoders and oracle validation scripts
-│   ├── geo/                 # Spatial index checks and coordinate optimizers
-│   ├── routing/             # Graph analysis, TMC checks, and house number tools
-│   └── firmware/            # Firmware extractors and disassemblers
-└── tests/                   # Pytest test suite (37 unit tests)
+│   ├── verify/              # Checks and oracles that decide claims (exit non-zero on failure)
+│   ├── probe/               # Exploration: statistics, sweeps, calibration (leads, not proof)
+│   ├── export/              # GeoPackage / GeoJSON / OSM exporters
+│   ├── firmware/            # Firmware extractors and disassemblers
+│   ├── common/              # Helpers shared by the groups above
+│   └── evidence/            # Rust runner for the evidence registry
+├── evidence/                # Evidence registry: claims, status and proof (single source of truth)
+├── legacy/superseded/       # Retired code kept for history
+└── tests/                   # Pytest test suite
 ```
 
 ---
