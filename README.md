@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Format: CARINdb](https://img.shields.io/badge/format-CARiN%20%2F%20CarinDB-orange.svg)](#)
 [![Tests: 120 passing](https://img.shields.io/badge/tests-120%20passing-brightgreen.svg)](tests/)
+[![Docs: GitHub Pages](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://fdemusso.github.io/OpenCarin/)
 [![Buy Me A Coffee](https://img.shields.io/badge/Donate-Buy%20Me%20A%20Coffee-yellow.svg)](https://buymeacoffee.com/fdemusso)
 
 **OpenCarin** is an open-source reverse-engineering and map compilation toolkit for the proprietary **Philips/VDO CARiN** navigation database format (`CARINdb`, `DB_0`, `DB_1`, `CARINET`).
@@ -92,8 +93,9 @@ With the reading and decoding of the binary format solved, our focus is shifted 
 
 ## 📚 Essential Documentation
 
-Before diving into code, consult the modular technical documentation:
+Before diving into code, browse the published visual documentation or consult the modular technical documentation:
 
+* 🌐 **[Visual Documentation Site](https://fdemusso.github.io/OpenCarin/)** ([`docs/site/`](docs/site/README.md)): Illustrated overview, disc layout, block types, road graph, CF=1 codec, coordinates, firmware notes, [status matrix](https://fdemusso.github.io/OpenCarin/status.html), and [evidence registry](https://fdemusso.github.io/OpenCarin/evidence.html).
 * 📂 **[docs/carindb/](docs/carindb/README.md)**: Agent-oriented modular documentation:
   * [`01-architecture.md`](docs/carindb/01-architecture.md): Filesystem, superblock schema, system blocks, text encoding, TMC.
   * [`02-geo.md`](docs/carindb/02-geo.md): Coordinate system, quadtree, spatial index `0x07`–`0x09`, POI & background layers.
@@ -134,7 +136,9 @@ Before diving into code, consult the modular technical documentation:
 │   └── Cargo.toml
 ├── docs/
 │   ├── carindb/             # Modular documentation parts 0-9
-│   └── fw/                  # Annotated firmware listings & provenance
+│   ├── evidence/            # Generated status matrices and claims reports
+│   ├── fw/                  # Annotated firmware listings & provenance
+│   └── site/                # Static visual documentation site (GitHub Pages)
 ├── tools/
 │   ├── verify/              # Checks and oracles that decide claims (exit non-zero on failure)
 │   ├── probe/               # Exploration: statistics, sweeps, calibration (leads, not proof)
