@@ -291,7 +291,13 @@ def main(argv: list[str]) -> int:
     if args.sectors:
         test_sectors = args.sectors
     else:
-        test_sectors = [CLAIM_SECTOR]
+        # CLAIM_SECTOR is a block of DVD 21708; on another disc it does not name a block.
+        test_sectors = []
+        try:
+            vol.block(CLAIM_SECTOR)
+            test_sectors.append(CLAIM_SECTOR)
+        except ValueError:
+            print(f"sector {CLAIM_SECTOR} is not a block of this disc: sampling only")
         # Campiona altri blocchi 0x0E CF=1
         collected = 0
         for blk in vol.walk(0):

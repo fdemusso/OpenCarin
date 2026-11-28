@@ -10,15 +10,21 @@ statement = "In a 0x00 street tile, S4 record +0x00 / +0x02 (start / end node) a
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 115 tiles (stride 800), 55,572 segments, 0 failures. The doc states 100% on 21594, 2952, 21708, 21734; only 21708 re-run here."
+notes = "Sampled: 115 tiles (stride 800), 55,572 segments, 0 failures. The doc states 100% on 21594, 2952, 21708, 21734; 21708 and 21734 re-run here (21734: 125 tiles, 55,560 segments, 0 failures)."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -27,15 +33,21 @@ statement = "In a 0x00 street tile, a non-zero S4 +0x06 (+0x08) is the offset of
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled (115 tiles): 106,235 pointers, 0 to a record without the shared node, 169 to the sentinel record (last S4 record). The docs say 'the target always shares the node' and '0 = none'; the sentinel case is not documented (see AUDIT)."
+notes = "Sampled (115 tiles): 106,235 pointers, 0 to a record without the shared node, 169 to the sentinel record (last S4 record). The docs say 'the target always shares the node' and '0 = none'; the sentinel case is not documented (see AUDIT). 21734: 106,075 pointers, 0 to a record without the shared node, 162 to the sentinel record."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -61,15 +73,21 @@ statement = "S4 +0x0C is the segment length in metres: the median ratio stored l
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 49,164 segments longer than 20 m, median 1.0016. The doc's 'correlation 1.000, median 0.999 m per unit' on 5,952 segments is a different statistic; same conclusion."
+notes = "Sampled: 49,164 segments longer than 20 m, median 1.0016. The doc's 'correlation 1.000, median 0.999 m per unit' on 5,952 segments is a different statistic; same conclusion. 21734: 49,694 segments longer than 20 m, median 1.0015."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -78,15 +96,21 @@ statement = "S4 +0x0A bit 7 (built-up area) equals bit 7 of the 0x1D byte (S4 + 
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 55,572 segments, 0 differences. The doc quotes 63,922 segments."
+notes = "Sampled: 55,572 segments, 0 differences. The doc quotes 63,922 segments. 21734: 55,560 segments, 0 differences."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -95,15 +119,21 @@ statement = "In a 0x00 tile the S4 +0x12 pointers into section 10 never decrease
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 115 tiles, 0 decreases (doc: 108/108 tiles, and 298/298 in fw/04 section 3)."
+notes = "Sampled: 115 tiles, 0 decreases (doc: 108/108 tiles, and 298/298 in fw/04 section 3). 21734: 125 tiles, 0 decreases."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -112,15 +142,21 @@ statement = "Node record +6 flag bit 13 (0x2000) is set on every section 6 (tile
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 115 tiles, 0 violations. The doc counted 5,867 S6 and 39,318 S5 nodes in Puglia on 21708."
+notes = "Sampled: 115 tiles, 0 violations. The doc counted 5,867 S6 and 39,318 S5 nodes in Puglia on 21708. 21734: 125 tiles, 0 violations."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -129,15 +165,21 @@ statement = "On DB-REL 34, the u32 at header +88 of a 0x00 street tile is the BL
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/carindb/06-objectives-roadmap.md#2-block-types-and-their-meaning"]
 source = "PR #36"
-notes = "Sampled: 114 of 115 tiles have a non-zero +88, all name an existing 0x03 block. Only the street-to-0x03 step is checked; the 0x03 -> 0x02 -> 0x01 chain and the +84 value on DB-REL 22 are not."
+notes = "Sampled: 114 of 115 tiles have a non-zero +88, all name an existing 0x03 block. Only the street-to-0x03 step is checked; the 0x03 -> 0x02 -> 0x01 chain and the +84 value on DB-REL 22 are not. 21734: 124 of 125 tiles have a non-zero +88, all name an existing 0x03 block."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/NAV_DB_21708.ISO --stride 800"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with pytest python evidence/checks/road_s4_graph.py dataset/High_2019_WE_SC_SL.bin --stride 800"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -376,15 +418,21 @@ statement = "A 0x0E S0 record is 8 bytes (A u16, FLAGS u8, B u8, C u16, D u16) a
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#63-type-0x0e-74247-blocks--main-parcel"]
 source = "PR #10"
-notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures). The name check runs only on CF=0 / CF=2 blocks; CF=1 blocks (text blob after S2) are covered by the codec area."
+notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures). The name check runs only on CF=0 / CF=2 blocks; CF=1 blocks (text blob after S2) are covered by the codec area. 21734 (same stride): 40 blocks, 32,192 S2 links, 34,493 S0 names, 0 failures."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -393,15 +441,21 @@ statement = "A 0x0E S2 record (24 B) links a street entry to a run of 0x00 segme
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
 source = "PR #10"
-notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures), all CF kinds. Doc: 100% on four discs; only 21708 re-run."
+notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures), all CF kinds. Doc: 100% on four discs; 21708 and 21734 re-run (21734: 40 blocks, 32,192 S2 links, 0 failures)."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -410,15 +464,21 @@ statement = "0x0E S2 +8..+14 are two house-number ranges (even lo/hi, odd lo/hi,
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
 source = "PR #10"
-notes = "Sampled check of the structural part (order and parity) on 21708. The OSM comparison (98.9% of 1,355 addresses in a range of their street, CD 21734) is not re-run."
+notes = "Sampled check of the structural part (order and parity) on 21708. The OSM comparison (98.9% of 1,355 addresses in a range of their street, CD 21734) is not re-run. The structural part also passes on 21734."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21708.ISO --stride 2000"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/High_2019_WE_SC_SL.bin --stride 2000"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -476,15 +536,21 @@ statement = "Every 0x04 block's +0x0C is the BLOCK_ID of a 0x00 tile, no tile ha
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "Full scan of the 80,825 0x04 blocks of 21708 for the link and duplicate rule, 200 sampled tiles for the record count (the script samples). Doc also states CD 21594 / 21734 not re-run."
+notes = "Full scan of the 80,825 0x04 blocks of 21708 for the link and duplicate rule, 200 sampled tiles for the record count (the script samples). Doc also states CD 21594, not re-run. 21734: all 88,325 0x04 blocks name a 0x00 tile with no duplicate, 200 sampled tiles agree on the record count."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -493,15 +559,21 @@ statement = "A 0x04 record is 10 bytes (five u16 f0..f4, 0x7FFF = no number) wit
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "The wrapper asserts f4 in 0..2 and that scheme 0 never carries numbers (22,793,560 empty records). Whether 'scheme 1 = mixed parity' and '2 = odd/even split' name the right semantics is only supported by the doc's parity counts, which the script prints but the wrapper does not assert."
+notes = "The wrapper asserts f4 in 0..2 and that scheme 0 never carries numbers (22,793,560 empty records). Whether 'scheme 1 = mixed parity' and '2 = odd/even split' name the right semantics is only supported by the doc's parity counts, which the script prints but the wrapper does not assert. 21734: 25,463,480 empty scheme-0 records."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -527,15 +599,21 @@ statement = "The 0x0E S2 even/odd ranges equal the envelope of the 0x04 ranges o
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "The wrapper requires at least 98.0%; the script reports 29,140 of 29,496 links = 98.8% on 60 sampled 0x0E blocks (the remainder differs at one end of a mixed-scheme run). Verified as a rate, not as an identity."
+notes = "The wrapper requires at least 98.0%; the script reports 29,140 of 29,496 links = 98.8% on 60 sampled 0x0E blocks (the remainder differs at one end of a mixed-scheme run). Verified as a rate, not as an identity. 21734: 25,735 of 26,060 links agree = 98.8% (325 differ, 20,309 links without numbers)."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]

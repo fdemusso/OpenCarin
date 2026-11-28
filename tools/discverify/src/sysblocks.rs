@@ -45,6 +45,10 @@ pub fn run(path: &str) -> i32 {
         }
     };
     let mut r = Report::default();
+    let cd = crate::profile::cd_id(&disc);
+    let px = cd.as_deref().and_then(crate::profile::poi_for);
+    r.ok("P", px.is_some(), format!("an expected-value profile exists for CD-ID {}", cd.as_deref().unwrap_or("?")));
+    let px = px.unwrap_or(&crate::profile::POI_21708);
 
     let mut tmap: HashMap<u32, u16> = HashMap::new();
     disc.walk_loose(|v, h| {
@@ -97,11 +101,16 @@ pub fn run(path: &str) -> i32 {
     }
     r.ok("", sq.len() == 1 && nz == 11, format!("0x07: 11 layer records share one root square {sq:?}; one record has an all-zero square"));
     let cats: Vec<(u16, u16, u16)> = (0..40).map(|i| (be16(&d, 0x174 + 6 * i), be16(&d, 0x176 + 6 * i), be16(&d, 0x178 + 6 * i))).collect();
-    r.ok(
-        "",
-        cats.iter().all(|c| c.2 == 0) && cats.windows(2).all(|w| w[0].0 <= w[1].0),
-        "0x07 SECTION_0: 40 records (category, name offset, 0), codes ascending",
-    );
+    r.ok("", cats.iter().all(|c| c.2 == 0), "0x07 SECTION_0: 40 records (category, name offset, 0)");
+    match px.categories_exact {
+        None => {
+            r.ok("", cats.windows(2).all(|w| w[0].0 <= w[1].0), "0x07 SECTION_0 category codes ascending");
+        }
+        Some(want) => {
+            let got: Vec<u16> = cats.iter().map(|c| c.0).collect();
+            r.ok("", got == want, "0x07 SECTION_0 category codes are not ascending: the list of this disc, in order, is the profile's");
+        }
+    }
     r.ok("", cats.iter().all(|c| d[c.1 as usize] == 0), "0x07 SECTION_0: every category name is empty (offset points at a NUL)");
     println!("INFO categories {:?}", cats.iter().map(|c| c.0).collect::<Vec<_>>());
     let kd = 2e9 / 360.0;

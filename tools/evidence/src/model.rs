@@ -34,6 +34,8 @@ pub struct Evidence {
     #[serde(default)]
     pub needs: Vec<String>,
     pub timeout_s: Option<u64>,
+    /// CD-ID this check covers (overrides the name-substring rule on `needs`).
+    pub disc: Option<String>,
     // firmware
     pub binary: Option<String>,
     pub sha256: Option<String>,
@@ -191,6 +193,11 @@ pub fn validate_claim(lc: &LoadedClaim) -> Vec<String> {
                 if ev.cmd.as_deref().unwrap_or("").trim().is_empty() {
                     e.push(format!("{at}: check needs `cmd`"));
                 }
+                if let Some(d) = ev.disc.as_deref() {
+                    if d.is_empty() || !d.chars().all(|c| c.is_ascii_digit()) {
+                        e.push(format!("{at}: disc `{d}` must be a numeric CD-ID"));
+                    }
+                }
             }
             "firmware" => {
                 if ev.binary.as_deref().unwrap_or("").is_empty() {
@@ -210,8 +217,8 @@ pub fn validate_claim(lc: &LoadedClaim) -> Vec<String> {
             "external" => {}
             k => e.push(format!("{at}: unknown evidence kind `{k}`")),
         }
-        if ev.kind != "check" && (ev.cmd.is_some() || !ev.needs.is_empty() || ev.timeout_s.is_some()) {
-            e.push(format!("{at}: cmd/needs/timeout_s only allowed on check evidence"));
+        if ev.kind != "check" && (ev.cmd.is_some() || !ev.needs.is_empty() || ev.timeout_s.is_some() || ev.disc.is_some()) {
+            e.push(format!("{at}: cmd/needs/timeout_s/disc only allowed on check evidence"));
         }
         if ev.kind != "firmware" && (ev.binary.is_some() || ev.sha256.is_some() || ev.address.is_some()) {
             e.push(format!("{at}: binary/sha256/address only allowed on firmware evidence"));
@@ -318,5 +325,23 @@ binary = "rpmod"
         assert!(e.iter().any(|m| m.contains("bogus")), "{e:?}");
         let e = errs(&format!("{OK}foo = 1\n"));
         assert!(!e.is_empty());
+    }
+
+    #[test]
+    fn disc_key_rules() {
+        let with = |d: &str| OK.replace("cmd = \"true\"", &format!("cmd = \"true\"
+disc = \"{d}\""));
+        assert!(errs(&with("21734")).is_empty());
+        assert!(errs(&with("abc")).iter().any(|m| m.contains("numeric CD-ID")));
+        let ext = r#"
+[[claim]]
+id = "GEO-0002"
+statement = "x"
+status = "partial"
+[[claim.evidence]]
+kind = "external"
+disc = "21734"
+"#;
+        assert!(errs(ext).iter().any(|m| m.contains("only allowed on check")));
     }
 }

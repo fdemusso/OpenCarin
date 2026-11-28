@@ -92,3 +92,7 @@ figures above are file-backed mapped pages that the OS can drop at any time.
 envelope and assertions, per-check tally, block chain walker, RST table, chain
 reconstruction, regression fit, tile frame, structural oracle, MT19937 sampling against CPython
 reference values, name matching, haversine, report exit code, zlib padding). None needs the dataset.
+
+## Per-disc expected values
+
+layout, system-blocks and rame-poi assert disc-specific numbers (sector and block counts, the 0x07 category order, POI record counts). They read the CD-ID from the image's /ABSTRACT and take the expected values from src/profile.rs (21708 and 21734). An unknown CD-ID fails the P assertion; add a profile with the measured values to support another DVD.

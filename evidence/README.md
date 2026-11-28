@@ -31,6 +31,7 @@ Each `[[claim]]` table:
 | `cmd` | shell command, run from the repo root |
 | `needs` | list of dataset files it reads (relative to `dataset/`), so the runner can skip if absent |
 | `timeout_s` | optional |
+| `disc` | optional CD-ID (digits) the check covers, e.g. `"21734"`. Needed when the image file name does not contain the CD-ID (`High_2019_WE_SC_SL.bin` is CD-ID 21734). Without it the runner falls back to matching the CD-ID as a substring of the `needs` file names |
 
 `kind = "firmware"`: a pointer into a real binary, never into hand-disassembled text.
 
@@ -45,7 +46,7 @@ Each `[[claim]]` table:
 
 ### Status rules
 
-- `verified`: at least one `check` evidence that passed on the last run, on every disc in `scope.discs`.
+- `verified`: at least one `check` evidence that passed on the last run, on every disc in `scope.discs` (a disc is covered by a passing check whose `disc` equals it, or, when `disc` is absent, whose `needs` file name contains it).
 - `partial`: structure known, meaning not; or verified on fewer discs than the claim is stated for.
 - `hypothesis`: plausible, no proof. Never build on it.
 - `unknown`: explicitly not determined.
