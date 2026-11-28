@@ -13,6 +13,15 @@ pub fn mismatches(sf: &StatusFile) -> Vec<(String, String)> {
     sf.claims.iter().filter_map(|c| mismatch(c).map(|r| (c.id.clone(), r))).collect()
 }
 
+/// A check covers a disc when it declares `disc` equal to it; without `disc`, when a
+/// `needs` file name contains the CD-ID.
+fn covers(r: &crate::run::CheckResult, d: &str) -> bool {
+    match &r.disc {
+        Some(x) => x == d,
+        None => r.needs.iter().any(|n| n.contains(d)),
+    }
+}
+
 fn mismatch(c: &ClaimStatus) -> Option<String> {
     if c.declared_status != "verified" {
         return None;
@@ -29,7 +38,7 @@ fn mismatch(c: &ClaimStatus) -> Option<String> {
     let uncovered: Vec<&str> = c
         .scope_discs
         .iter()
-        .filter(|d| !passing.iter().any(|r| r.needs.iter().any(|n| n.contains(d.as_str()))))
+        .filter(|d| !passing.iter().any(|r| covers(r, d)))
         .map(|d| d.as_str())
         .collect();
     if uncovered.is_empty() {
@@ -70,6 +79,7 @@ mod tests {
         CheckResult {
             cmd: "x".into(),
             needs: needs.iter().map(|s| s.to_string()).collect(),
+            disc: None,
             status: status.into(),
             exit_code: None,
             duration_s: 0.0,
@@ -103,5 +113,14 @@ mod tests {
             vec![chk("passed", &["a_21708.iso"]), chk("skipped", &["a_21734.iso"])],
         );
         assert!(mismatch(&skipped_other).is_some());
+        // explicit disc: file name need not contain the CD-ID
+        let mut d = chk("passed", &["High_2019_WE_SC_SL.bin"]);
+        d.disc = Some("21734".into());
+        let c = claim("verified", &["21734"], vec![d.clone()]);
+        assert!(mismatch(&c).is_none());
+        // and an explicit disc replaces the name rule
+        let mut wrong = chk("passed", &["NAV_DB_21734.ISO"]);
+        wrong.disc = Some("21708".into());
+        assert!(mismatch(&claim("verified", &["21734"], vec![wrong])).is_some());
     }
 }

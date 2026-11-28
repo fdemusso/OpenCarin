@@ -16,6 +16,9 @@ pub const TAIL_LINES: usize = 20;
 pub struct CheckResult {
     pub cmd: String,
     pub needs: Vec<String>,
+    /// CD-ID the check declares to cover (optional).
+    #[serde(default)]
+    pub disc: Option<String>,
     /// passed | failed | timeout | skipped | error
     pub status: String,
     pub exit_code: Option<i32>,
@@ -140,6 +143,7 @@ pub fn run_check(ev: &Evidence, root: &Path, dataset: &Path) -> CheckResult {
     let mut res = CheckResult {
         cmd: cmd.clone(),
         needs: ev.needs.clone(),
+        disc: ev.disc.clone(),
         status: "error".into(),
         exit_code: None,
         duration_s: 0.0,
@@ -210,12 +214,12 @@ pub fn run_claims(claims: &[LoadedClaim], root: &Path, dataset: &Path, jobs: usi
     // (cmd, needs, timeout) once and give every claim a copy of the result.
     let mut tasks: Vec<(usize, usize)> = Vec::new();
     let mut uniq: Vec<(usize, usize)> = Vec::new();
-    let mut slot_of: std::collections::HashMap<(String, Vec<String>, Option<u64>), usize> = std::collections::HashMap::new();
+    let mut slot_of: std::collections::HashMap<(String, Vec<String>, Option<u64>, Option<String>), usize> = std::collections::HashMap::new();
     let mut task_slot: Vec<usize> = Vec::new();
     for (ci, c) in claims.iter().enumerate() {
         for (ei, ev) in c.claim.evidence.iter().enumerate() {
             if ev.kind == "check" {
-                let key = (ev.cmd.clone().unwrap_or_default(), ev.needs.clone(), ev.timeout_s);
+                let key = (ev.cmd.clone().unwrap_or_default(), ev.needs.clone(), ev.timeout_s, ev.disc.clone());
                 let slot = *slot_of.entry(key).or_insert_with(|| {
                     uniq.push((ci, ei));
                     uniq.len() - 1
