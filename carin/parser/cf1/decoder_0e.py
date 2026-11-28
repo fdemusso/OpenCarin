@@ -4,6 +4,7 @@ from .core import *
 from .core import _walk
 from .constants import *
 import struct
+import warnings
 
 from .decoder_00 import dec_text, enc_text, text_end
 
@@ -358,6 +359,10 @@ def decode_s2_coords(decoded: bytes, table: dict[int, int],
       - None  → sentinella (4 × 0x7FFF, nessuna geometria)
       - ((x1,y1),(x2,y2)) → due punti in coordinate CARIN assolute
     """
+    warnings.warn(
+        "decode_s2_coords is superseded: 0x0E S2 +8..+14 are house-number ranges, not geometry "
+        "(docs/carindb/03-road-network.md section 6.3.1). Use decode_s2_links().",
+        DeprecationWarning, stacklevel=2)
     base_d = table[T_DESC_BASE]
     s2_rec = table[T_REC_S2_0E]
     e2_off, e2_cnt = struct.unpack_from(">HH", decoded, base_d + 8)
