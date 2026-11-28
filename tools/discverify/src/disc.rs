@@ -87,7 +87,9 @@ impl Disc {
     /// `n` sectors from virtual sector `v` (clamped to the file end).
     pub fn raw(&self, v: usize, n: usize) -> &[u8] {
         let (i, loc) = (v / WINDOW, v % WINDOW);
-        let t = self.touched.fetch_add(n * SECTOR, Ordering::Relaxed) + n * SECTOR;
+        // every call faults in at least one 4 KiB page
+        let cost = (n * SECTOR).max(4096);
+        let t = self.touched.fetch_add(cost, Ordering::Relaxed) + cost;
         if t >= TRIM_EVERY {
             self.touched.store(0, Ordering::Relaxed);
             trim_working_set();
