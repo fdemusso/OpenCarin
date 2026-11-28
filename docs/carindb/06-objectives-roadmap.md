@@ -25,6 +25,10 @@ CDs 2952 (DB-REL 22), 21594 and a 2007 BeNeLux CD (DB-REL 34), and a North Ameri
 - **RoadRunner (RR, MIPS) firmware** is the reader of our DVDs: use it to confirm and to find fields.
 - **CC-93 (m68k, `dbq/`, `rpmod/`)** is an older CD-only platform: a hint, never proof on its own.
   Three CC-93-only conclusions were overturned by data (see "Corrected" below).
+- **The registry decides** ([`evidence/README.md`](../../evidence/README.md); [`WORKPLAN.md`](../WORKPLAN.md): when this file and the registry
+  disagree, the registry wins). The ✅ marks in this file were set by the authors of each finding; where a
+  claim ID is cited, its status is the one in `evidence/claims/`. Checks ran on DVD 21708 only, so a ✅ that
+  says "both DVDs" or names a CD is a contributor's or earlier result, not re-run.
 
 ---
 
@@ -36,7 +40,7 @@ Every block is readable except one group:
 |---|---|---|
 | CF=0 (plain) | all | ✅ |
 | CF=2 (zlib) | all | ✅ |
-| CF=1 (bit-packed) | `0x00`, `0x0E` | ✅ `carin/parser/cf1/`; `subrel` detected per disc (`CarinVolume.calibrate`), CD layout supported, `dec_text` overwrite fixed (was corrupting ~8% of `0x00` blocks; cause: the missing pass `0x15` sentinel, fixed 2026-09-28); packed `0x0E` name blob decoded and re-encoded (`enc_text`, PR #14: all 563 blocks of 21708 end on the data end) |
+| CF=1 (bit-packed) | `0x00`, `0x0E` | ✅ `0x00` verified on DVD 21708 (CODEC-0001), `0x0E` partial (CODEC-0017, 10 sampled blocks) `carin/parser/cf1/`; `subrel` detected per disc (`CarinVolume.calibrate`), CD layout supported, `dec_text` overwrite fixed (was corrupting ~8% of `0x00` blocks; cause: the missing pass `0x15` sentinel, fixed 2026-09-28); packed `0x0E` name blob decoded and re-encoded (`enc_text`, PR #14: all 563 blocks of 21708 end on the data end) |
 | CF=1 | `0x14`–`0x16`, `0x1C`–`0x1E` | ✅ one decoder, transcribed from RR `db_pub` `sub_004b88` (2026-09-28). Oracle `oracle_scale_layers.py` qualified on all 20,227 CF=0/CF=2 blocks, then passes all CF=1 blocks: 21708 186/1,446/7,719/318/80/14, 21734 250/2,265/11,049/544/103/14 (`0x14`/`0x15`/`0x16`/`0x1C`/`0x1D`/`0x1E`). The CC-93 port it replaces passed 0 (missing passes, empty-section overwrite). S2 `+0x0e` comes from a last pass no RR build reads (data-derived) |
 | CF=1 `0x00`, DB-REL 34 | passes `0x15`/`0x17` and the `+0x18` pass | ✅ 2026-09-28: pass `0x15` sentinel record (Mk3 and RR read it, the port did not) and pass `0x1B` (`+0x18`, RR `sub_005e6c +0x6e70`). Oracle `oracle_type00.py` qualified on all 13,353 CF=0/CF=2 tiles, then passes all CF=1 tiles: 86,107/86,107 (21708), 91,651/91,651 (21734); before, 0 of each. Last bit after pass `0x1B`: a single 1 no firmware reads (`04-cf1-codec.md` §9.11.12) |
 
@@ -44,24 +48,24 @@ Every block is readable except one group:
 
 | Type | Role | Status | Where |
 |---|---|---|---|
-| `0x00` | street-level tile: geometry + routable graph + names | ✅ S2, S4 (incl. `+0x18`), S5, S6, S7, S9–S14 · ❓ S0, S1, S3 | `02-geo.md` §8.3, `03-road-network.md` §6.6–6.7 |
-| `0x01`–`0x03` | coarser levels of the same graph; S8 links a tile to the next level down, header `+84` up (`+88` on DB-REL 34: 2007 CD, PR #36, and DVD 21708); node flag bits 15–14 = highest level reached; which roads and nodes reach each level | ✅ · written by us and drawn on a CNI1 (CD-ID 2952) · ❓ the ~4% of runs left out, shape simplification, node codes 2 and 4 | `03-road-network.md` §6.7 |
+| `0x00` | street-level tile: geometry + routable graph + names | partial: S4 node and next-segment pointers, length, S10 pointers and S12 triples are verified on 21708 (ROAD-0001, -0002, -0004, -0006, TMC-0015), the other field meanings are partial (ROAD-0009..ROAD-0036; `+0x18` ROAD-0018) · S3 holds level groups per `03` §6.7 (no registry claim; CONFLICTS C7) · ❓ S0, S1 (10-byte record, no semantics, ARCH-0045) | `02-geo.md` §8.3, `03-road-network.md` §6.6–6.7 |
+| `0x01`–`0x03` | coarser levels of the same graph; S8 links a tile to the next level down, header `+84` up (`+88` on DB-REL 34: 2007 CD, PR #36, and DVD 21708); node flag bits 15–14 = highest level reached; which roads and nodes reach each level | partial (ROAD-0031..ROAD-0033, no local check) · written by us and drawn on a CNI1 (CD-ID 2952) · ❓ the ~4% of runs left out, shape simplification, node codes 2 and 4 | `03-road-network.md` §6.7 |
 | `0x04` | per-segment house numbers of the linked `0x00` tile (one 10-byte record per S4 segment); `0x0E` S2 ranges are their envelope | ✅ · ❓ left/right and start/end orientation | `03-road-network.md` §6.4 |
 | `0x06` | POI spatial index → `0x10`: position, category, brand, POI ID; sorted by X | ✅ · written by us on a CNI1 | `02-geo.md` §8.1 |
-| `0x07` → `0x08` → `0x09` | country info (§4.2: S0 = POI category list, issue #24) + spatial index: layer directory (12 × 28 B), quadtree grid split over consecutive `0x08` blocks, cell node = column-major grid of `u16` item pointers into a `u32` tile list | ✅ every field of `0x08`/`0x09` and the lookup `carin.parser.spatial.tiles_at` (both DVDs, `tools/verify/check_spatial_index.py`; 21708: 128,690 / 128,690 tiles; 21734: 144,143 reached from `0x07` + 3,129 `0x06` only through an unreferenced 512² grid) · layer parameters, RR reader `dbq` `0x21270`: param 0 ✅ highest road class of road layers `0x00`–`0x03` (`rpmod` `0x7490c`, checked on every segment of both DVDs), param 1 🟡 lower scale bound (`dbq` `0x5508`, unit ❓), params 2–3 ❓ (not read) · `0x07` `+0x164` trailer: RR read offsets ✅, meaning ❓ | `02-geo.md` §7.3 |
-| `0x0A` | country table: `0x0D` city-trie root, language, left-hand traffic, `COUNTRY_ID`, ISO code, per-category `0x11` POI-trie roots | ✅ · ❓ `+0x1C` (500/300/1000/500 everywhere), `+0x26` | `01-architecture.md` §4.4 (PR #13) |
-| `0x0B` | alphabetical index: one-level letter index over the `0x0A` countries | ✅ · record layout and leaf → type − 1 rule checked on both DVDs (issue #18) | `01-architecture.md` §4.3 |
-| `0x13` | CD info (zlib): two one-record sections (DB-REL, string offsets/lengths) + build-info text | ✅ layout (2007 CD, both DVDs; issue #19) · ❓ the 16 bytes 111,111,111 × 1..4 (placeholder or box 10° W..30° E, 40..80° N), the leading `1` fields | `01-architecture.md` §4.1 |
-| `0x0C` | city records: name, post town, `0x0F` road-trie root, POI index by category (S3) and brand (S5), city-centre `0x00` segment | ✅ S0, S1, S3, S5 (issue #21) · written by us on a CNI1 | `01-architecture.md` §4.4.1 (PR #13), §4.4.2, `03-road-network.md` §6.6 |
+| `0x07` → `0x08` → `0x09` | country info (§4.2: S0 = POI category list, issue #24) + spatial index: layer directory (12 × 28 B), quadtree grid split over consecutive `0x08` blocks, cell node = column-major grid of `u16` item pointers into a `u32` tile list | ✅ every field of `0x08`/`0x09` and the lookup `carin.parser.spatial.tiles_at` (both DVDs, `tools/verify/check_spatial_index.py`; 21708: 128,690 / 128,690 tiles; 21734: 144,143 reached from `0x07` + 3,129 `0x06` only through an unreferenced 512² grid) · layer parameters, RR reader `dbq` `0x21270`: param 0 = highest road class of road layers `0x00`–`0x03` (`rpmod` `0x7490c`; partial, GEO-0015: verified on `0x01`–`0x03` of 21708, the `0x00` half needed the dropped Rust decoder), param 1 lower scale bound (`dbq` `0x5508`; hypothesis, GEO-0016, unit ❓), params 2–3 ❓ (not read; GEO-0017 unknown) · `0x07` `+0x164` trailer: RR read offsets from the hand-read listing, meaning ❓ (GEO-0018 unknown); the layer values themselves are verified (GEO-0014) | `02-geo.md` §7.3 |
+| `0x0A` | country table: `0x0D` city-trie root, language, left-hand traffic, `COUNTRY_ID`, ISO code, per-category `0x11` POI-trie roots | ✅ verified on DVD 21708 (ARCH-0025, ARCH-0026, ARCH-0028, ARCH-0029) · ❓ `+0x1C` (500/300/1000/500 everywhere; not default speeds, partial ARCH-0027), `+0x26` | `01-architecture.md` §4.4 (PR #13) |
+| `0x0B` | alphabetical index: one-level letter index over the `0x0A` countries | ✅ verified (ARCH-0023, ARCH-0024; DVD 21708 re-run, 21734 per issue #18) | `01-architecture.md` §4.3 |
+| `0x13` | CD info (zlib): two one-record sections (DB-REL, string offsets/lengths) + build-info text | ✅ layout (verified on DVD 21708, ARCH-0017, ARCH-0018; 2007 CD and 21734 per issue #19) · ARCH-0019 unknown: ❓ the 16 bytes 111,111,111 × 1..4 (placeholder or box 10° W..30° E, 40..80° N), the leading `1` fields | `01-architecture.md` §4.1 |
+| `0x0C` | city records: name, post town, `0x0F` road-trie root, POI index by category (S3) and brand (S5), city-centre `0x00` segment | S0, S1 verified on DVD 21708 (ARCH-0031); S3, S5 from the CDs (issue #21), partial (ARCH-0050) · written by us on a CNI1 (partial, ARCH-0049, ARCH-0050) | `01-architecture.md` §4.4.1 (PR #13), §4.4.2, `03-road-network.md` §6.6 |
 | `0x0D` / `0x0F` / `0x11` | letter tries (city / road / POI names) → `0x0C` / `0x0E` / `0x10`; build rule for `0x0F` known; `0x11` is a first-letter index (almost always one level) | ✅ (checked on DVD 21708 too) · ❓ `0x0D` split rule | `03-road-network.md` §6.3.2, `01-architecture.md` §4.4.1 |
-| `0x0E` | **street-name directory**: name, kind, language, locality → runs of `0x00` segments + house-number ranges | ✅ | `03-road-network.md` §6.3.1 |
-| `0x10` | POI records (name, locality, brand, address, phone, POI ID, road link); branded POIs in a category copy and a brand copy | ✅ · written by us on a CNI1 | `02-geo.md` §8.1.1, `01-architecture.md` §4.4.2 |
-| `0x14`–`0x16`, `0x1C`–`0x1E` | background layers (sea, forest, built-up, rivers, rail) per zoom | ✅ categories | `02-geo.md` §8.4 |
-| `0x17`, `0x19` | TMC locations: `0x17` the location tables of 13 countries on the DVDs, 14 on the 2007 CD (100 B records by location code: names, parent, road, previous / next point, six coordinate pairs), `0x19` (DVD only) ~92,000 records in Germany sorted by position, linked to a `0x00` S4 segment and to other `0x19` records; both one linked block chain | ✅ chains, keys, `0x19` tile/segment links (both DVDs); `0x17` record layout, section 12 link `(direction, code, flags & 0x3FF = table id)` (2007 CD, `check_tmc_locations.py`) · ❓ bits of `+0x02`, `+0x05` and `flags >> 10`, which of the six points is which, `+0x1C`/`+0x1E` | `03-road-network.md` §6.7 (S12), `01-architecture.md` §4.7 |
-| `0x12` | root / superblock (schema, `RECORD_SIZE_TABLE`, DB-REL, two coverage boxes, `BLOCK_MAP` of first / last block per type) | ✅ · ❓ what the coverage boxes are used for | `01-architecture.md` §3 (PR #37) |
-| `0x18` | TMC location-table index: one block per table (`TABLE = LTN << 4 \| CC`), 0x17 `BLOCK_ID` + first location code; reached from `0x07` S1 | ✅ (both DVDs and the 2007 CD, 14 tables; CC/LTN match the published TMC list; UK: the DVD table has LTN 10 and the published list 7, the CD's road tiles use both, `01-architecture.md` §4.7) · ❓ `0x07` S1 `+0x0A` bytes; `0x07` S1 not checked on the CD | `01-architecture.md` §4.7 |
-| `0x1B` → `0x1A` | position index over `0x19`: root (key origin 13.5° E 52.5° N, COUNTRY_ID) → one `0x19` `BLOCK_ID` + first key per block; `0x1B` is in the `0x07` layer directory | ✅ (both DVDs): key = 100 m steps on a 6,371 km sphere, `x` scaled by `cos φ`, rounded · ❓ `0x0104`, `0x1000`; no firmware reader found | `01-architecture.md` §4.7 |
-| `CARINET` | RDS-TMC ALERT-C event list, a block space of its own: root `0x66` → `0x64` event table (key, attribute word, tag) and 49 `0x65` phrase blocks in 11 text sets (1,493 event codes each), numbered like the `LANGUAGE` of the `0x0A` country records | ✅ layout, chains, code → phrase; key and attribute word (nature, directionality, quantifier type, duration, urgency, update class, tag) against the published event list; set 17 = American English (2007 CD, `check_carinet.py`) · ❓ root S4, the 16 tag differences to the list, how the firmware combines phrase, quantifier and the `0x17` location; `--carindb` not run on a disc | `01-architecture.md` §4.5 |
+| `0x0E` | **street-name directory**: name, kind, language, locality → runs of `0x00` segments + house-number ranges | ✅ verified on DVD 21708 for S0 `A` and the S2 links / ranges (ROAD-0037..ROAD-0039); `FLAGS` and `B` meanings partial (ROAD-0041), "no topology" partial (ROAD-0044); CF=1 round trip sampled (CODEC-0017) | `03-road-network.md` §6.3.1 |
+| `0x10` | POI records (name, locality, brand, address, phone, POI ID, road link); branded POIs in a category copy and a brand copy | partial (GEO-0025: `DETAIL_PTR`, X, Y, POI_ID verified on 21708, string pointers from CDs) · written by us on a CNI1 (ARCH-0050 partial) | `02-geo.md` §8.1.1, `01-architecture.md` §4.4.2 |
+| `0x14`–`0x16`, `0x1C`–`0x1E` | background layers (sea, forest, built-up, rivers, rail) per zoom | S0 structure verified (GEO-0027); category meanings hypothesis (GEO-0028), "alternatives, not composited" hypothesis (GEO-0029) | `02-geo.md` §8.4 |
+| `0x17`, `0x19` | TMC locations: `0x17` the location tables of 13 countries on the DVDs, 14 on the 2007 CD (100 B records by location code: names, parent, road, previous / next point, six coordinate pairs), `0x19` (DVD only) ~92,000 records in Germany sorted by position, linked to a `0x00` S4 segment and to other `0x19` records; both one linked block chain | ✅ chains, keys, `0x19` tile/segment links (verified on DVD 21708: TMC-0001..TMC-0009, ARCH-0036, ARCH-0041; 21734 per issue #17); the `0x17` record is 100 B on DB-REL 34 but **56 B on DB-REL 26** (CD-ID 5944: ARCH-0039, TMC-0018, partial); `0x17` record layout, section 12 link `(direction, code, flags & 0x3FF = table id)` (2007 CD, `check_tmc_locations.py`) · ❓ bits of `+0x02`, `+0x05` and `flags >> 10`, which of the six points is which, `+0x1C`/`+0x1E` | `03-road-network.md` §6.7 (S12), `01-architecture.md` §4.7 |
+| `0x12` | root / superblock (schema, `RECORD_SIZE_TABLE`, DB-REL, two coverage boxes, `BLOCK_MAP` of first / last block per type) | ✅ verified on DVD 21708 (ARCH-0008..ARCH-0013; `+0x22` partial, ARCH-0009; "read only DB-REL and the RST descriptor" is a hypothesis, ARCH-0015) · ❓ what the coverage boxes are used for | `01-architecture.md` §3 (PR #37) |
+| `0x18` | TMC location-table index: one block per table (`TABLE = LTN << 4 \| CC`), 0x17 `BLOCK_ID` + first location code; reached from `0x07` S1 | ✅ (verified on DVD 21708, TMC-0002, ARCH-0036; the 2007 CD with 14 tables is partial, TMC-0019; CC/LTN match the published TMC list for 12 of 13, partial, TMC-0020 — the list is not in the repo; UK: the DVD table has LTN 10 and the published list 7, the CD's road tiles use both, `01-architecture.md` §4.7) · ❓ `0x07` S1 `+0x0A` bytes; `0x07` S1 not checked on the CD | `01-architecture.md` §4.7 |
+| `0x1B` → `0x1A` | position index over `0x19`: root (key origin 13.5° E 52.5° N, COUNTRY_ID) → one `0x19` `BLOCK_ID` + first key per block; `0x1B` is in the `0x07` layer directory | ✅ (verified on DVD 21708, TMC-0006..TMC-0008, ARCH-0042): key = 100 m steps on a 6,371 km sphere, `x` scaled by `cos φ`, rounded · ❓ `0x0104`, `0x1000`; no firmware reader found | `01-architecture.md` §4.7 |
+| `CARINET` | RDS-TMC ALERT-C event list, a block space of its own: root `0x66` → `0x64` event table (key, attribute word, tag) and 49 `0x65` phrase blocks in 11 text sets (1,493 event codes each), numbered like the `LANGUAGE` of the `0x0A` country records | ✅ layout, chains, code → phrase (verified on the DVD's `/CARINET`: TMC-0026, ARCH-0034); the comparison with the published list and set 17 = American English are partial (ARCH-0035, TMC-0027); key and attribute word (nature, directionality, quantifier type, duration, urgency, update class, tag) against the published event list; set 17 = American English (2007 CD, `check_carinet.py`) · ❓ root S4, the 16 tag differences to the list, how the firmware combines phrase, quantifier and the `0x17` location; `--carindb` not run on a disc | `01-architecture.md` §4.5 |
 
 ## 3. Corrected conclusions (do not rely on the old text)
 
@@ -100,7 +104,7 @@ Every block is readable except one group:
    reached tile on both DVDs. `find_bbox` marked superseded (per-type bbox offsets, §7.4);
    `find_parcel` kept for `0x0E`, which the disc index does not cover. Layer parameters
    (2026-09-29): RR reader found (`dbq` `0x21270`, `rpmod` `0x7490c`); param 0 = highest road
-   class on the road layers ✅. Left open: param 0 on area layers, the unit of the param-1
+   class on the road layers (partial, GEO-0015). Left open: param 0 on area layers, the unit of the param-1
    scale, params 2–3 (not read by the RR code found), the meaning of the `0x07 +0x164`
    trailer fields, whether the firmware reads the unreferenced `0x08` grid on 21734, DB-REL < 34.
 4. **Retire superseded code**: `decode_s2_links` (tile link, segment run, house numbers) replaces
@@ -131,7 +135,11 @@ Every block is readable except one group:
    **cost-function half is still unfound**: no `mult`/`div` or running-total/priority-queue pattern
    occurs anywhere in that gate or in `sub_04e56c` itself — these decide whether a transition is legal,
    not how much it costs. Whether the numeric cost lives in a different RR module remains open. Not yet
-   cross-checked against real S10/`+0x15` disc data (firmware-code reading only so far). Still open.
+   cross-checked against real S10/`+0x15` disc data (firmware-code reading only so far; note that the
+   one-way field itself, S4 `+0x0B & 0x30` copied to edge `+0x15` (FW-0002, verified), is compared with OSM in
+   `03-road-network.md` §6.7: 91 / 76 / 82 % agreement, ROAD-0011 partial). The numeric cost is still unfound
+   (FW-0019 unknown); the RR `sub_04e9ac` returns 1 for `+0x15 == 3` and 0 otherwise (FW-0013, verified;
+   the polarity stated in `fw/04` §20.3 was the opposite, FW-0014 refuted). Still open.
 7. **Graph traversal**: callers of `sub_01fd80` / `sub_04e02c`, tile crossing via S6 twins,
    level switching via S8. **2026-10-09 (`fw/04` §20.1-§20.2):** found a concrete candidate for the
    tile-crossing mechanism — `sub_04e56c`, `sub_04e02c`'s sole in-module caller — which follows S4's
@@ -143,7 +151,7 @@ Every block is readable except one group:
    S10 flags 2/3 (data: not dead ends, not restrictions; see `examples/06_osm_vs_disc_modugno/CHANGES.md`); `examples/07_firmware_emulator` runs the `dbq` descriptor builder in an emulator and maps every descriptor byte to its S4 input bits (`fw/04` §14; the `dbq` stream, `gd_bjl` items and junction passes, `fw/04` §17), the per-block-type table `gp[-0x7A30]`.
 9. **Issue #6**: where `subrel` (LAYOUT `+2`) comes from; trace the RR `db_pub` setup.
    Firmware side confirmed 2026-10-09 against the real `V_2_RR_0101_BMWC01S_app_sw_bsw2`
-   (`build/fw/`, Ghidra, `MIPS:BE:32:default`), independent of the CD-ID 20407 bytes still
+   (`firmware_extracted/`, Ghidra, `MIPS:BE:32:default`; instruction-level facts FW-0009, FW-0010 verified, the superblock identity of the buffer FW-0011 partial), independent of the CD-ID 20407 bytes still
    awaited from the issue: `db_bh_read +0x23c0` (`0xa1cf8`) copies superblock `+0x22` into a
    GP-relative global at `+0x16` and superblock `+0x1a` (DB-REL) into `+0x14` (`lh t1,0x22(s1)` /
    `lh t1,0x1a(s1)`, each followed by `sh` through the GOT-relative pointer at `gp-0x7f34`);
@@ -157,7 +165,7 @@ Every block is readable except one group:
    Data side, first point 2026-11-05 (daglitch, CD-ID 5944, DB-REL 26): `+0x22` = 8 and
    `calibrate()` picks subrel 8 (51/60 vs 5/60 name hits), so `+0x22` is the sub-revision and not an
    offset (`04-cf1-codec.md`). Done 2026-11-23: `CarinVolume.subrel` reads `+0x22`, `calibrate()` stays
-   as a cross-check (`subrel_mismatch`). Still to test on CD-IDs 2952 / 21594; the 20407 superblock has `+0x22` = `0x0060` (`09-known-discs.md`).
+   as a cross-check (`subrel_mismatch`); note that on the DVDs `+0x22` is 0x60 (96) while `calibrate()` returns 9 (FW-0038), so the two numbers are not the same quantity (CONFLICTS C12). Still to test on CD-IDs 2952 / 21594; the 20407 superblock has `+0x22` = `0x0060` (`09-known-discs.md`).
 10. **RR vs Mk3 `db_pub`**: diff the CF=1 decoders (the listings in `docs/fw/` are Mk3).
     Done for `0x00` (§9.11.12) and `0x14`–`0x1E` (§9.11.11); `0x0E` and `0x29` remain.
 
@@ -174,7 +182,7 @@ Every block is readable except one group:
     §6.7). Left open: what the section 13 marks are on a CD without tolls, S10 flags 2 and 3, the
     layers checked on a DVD, Valhalla, a whole-disc export (memory).
 13. ~~**Unknown blocks** `0x18`, `0x1A`, `0x1B`~~ Done 2026-09-29 (`01-architecture.md` §4.7,
-    `tools/verify/check_tmc_index.py --geometry`, issue #17; DVDs 21708 and 21734): TMC
+    `tools/verify/check_tmc_index.py --geometry`, issue #17; passes on DVD 21708, which is the only one available for a re-run; 21734 is the contributor's): TMC
     indexes over `0x17` and `0x19`. 2026-10-09 (2007 Master CD, issue #22): `0x17` and `0x18`
     are on a CD too (1,164 / 14 blocks, 14 tables); the 100-byte `0x17` record is decoded (names,
     links, six coordinate pairs) and section 12 is populated there, `flags & 0x3FF` = table id
@@ -222,7 +230,7 @@ TMC (location table). Not done: the 2015 OSM snapshot (Overpass attic did not an
     patch blocks of a copy in place and read them back; building and burning a new volume is not done.
 
 ### E. Housekeeping
-16. Refresh the graphify graph (`graphify update .`); it still points at the old `carin/parser/cf1.py`.
+16. Refresh the graphify graph (`graphify update .`); it still points at the old `carin/parser/cf1.py` (now the package `carin/parser/cf1/`).
 17. ~~`02-dbq-engine-mechanics.md`: handler addresses after `bsr.w` were lost to shell escaping~~ Done
     2026-10-09: recovered by extracting the real `dbd` module (file offset `0x60374`, size
     `0x381e`) from `/CC93_/0560/nav_sw_load` inside `dataset/NAV_SW(v32).iso`
