@@ -236,7 +236,7 @@ statement = "The buffer read at db_bh_read 0xa1cf8 is the superblock, so superbl
 status = "partial"
 docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2", "docs/fw/04-rr-rpmod-edge-record.md#1-setup"]
 source = "issue #6"
-notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0."
+notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0. Ghidra 12.1.3 (MIPS:BE:32:default, base 0, raw bytes, program not auto-analysed) re-read 0xa1cf8 on 2026-11-28: lh t1,0x22(s1); sh t1,0x16(t0); lh t1,0x1a(s1); sh t1,0x14(t0) in the delay slot of the jalr at 0xa1d20. Still open: what s1 is (the caller chain was not traced, no function analysis run)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
