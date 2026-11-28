@@ -67,6 +67,10 @@ struct Ctx<'a> {
     ptrbits: usize,
     widths: [u8; 2],
     bitpos: usize,
+    /// byte offset where the current bit reader started (Python `BitReader.base`)
+    bits_base: Option<usize>,
+    /// (start, end) of every `dec_text` call, for the oracle
+    texts: Vec<(usize, usize)>,
     pb: HashMap<&'static str, usize>,
     dbrel: u16,
     subrel: u16,
@@ -80,7 +84,7 @@ impl<'a> Ctx<'a> {
     fn new(table: &'a HashMap<u16, u16>, src: &'a [u8], total: usize, dbrel: u16, subrel: u16) -> Self {
         Self {
             table, src, dst: vec![0; total], cursor: 0, ptrbits: bits_needed(total), widths: [0, 0],
-            bitpos: 0, pb: HashMap::new(), dbrel, subrel, cache_s7: 1, cache_s2: 1, m_hi: 0, m_lo: 0,
+            bitpos: 0, bits_base: None, texts: Vec::new(), pb: HashMap::new(), dbrel, subrel, cache_s7: 1, cache_s2: 1, m_hi: 0, m_lo: 0,
         }
     }
 
@@ -118,7 +122,10 @@ impl<'a> Ctx<'a> {
         self.copy_raw(e.off as isize, n);
     }
 
-    fn bits_init(&mut self) { self.bitpos = self.cursor * 8; }
+    fn bits_init(&mut self) {
+        self.bitpos = self.cursor * 8;
+        self.bits_base = Some(self.cursor);
+    }
 
     /// MSB-first `BFEXTU`; reads past the end yield zero bits.
     fn g(&mut self, width: usize) -> u32 {
@@ -450,6 +457,7 @@ fn dec_text(ctx: &mut Ctx, floor: Option<usize>) {
     let pb = ctx.ptrbits;
     let start = ctx.g(pb) as usize;
     let end = ctx.g(pb) as usize;
+    ctx.texts.push((start, end));
     if start == 0 && end == 0 { return; }
     let mut words: Vec<Vec<u8>> = Vec::with_capacity(6);
     for _ in 0..6 {
@@ -828,6 +836,26 @@ pub fn supports(btype: u16) -> bool {
 /// Decode a CF=1 block (`raw` = on-disc bytes, header included) — `cf1.decode_block`.
 /// Panics on malformed input or unsupported type; callers catch.
 pub fn decode_block(raw: &[u8], table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> Vec<u8> {
+    run_decoder(raw, table, dbrel, subrel, true).0
+}
+
+/// What the structural oracle needs besides the output: the dec_text ranges and the bit reader
+/// state (`cf1.decode_ctx` in Python).
+pub struct Trace {
+    pub texts: Vec<(usize, usize)>,
+    /// byte offset where the bit reader started (None if the decoder never started one)
+    pub bits_base: Option<usize>,
+    /// bits consumed since then
+    pub bits_pos: usize,
+}
+
+/// Like `decode_block` but returns the raw decoder output (bytes 6/7 untouched, as
+/// `decode_ctx(...).dst` in Python) and the trace.
+pub fn decode_traced(raw: &[u8], table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> (Vec<u8>, Trace) {
+    run_decoder(raw, table, dbrel, subrel, false)
+}
+
+fn run_decoder(raw: &[u8], table: &HashMap<u16, u16>, dbrel: u16, subrel: u16, patch: bool) -> (Vec<u8>, Trace) {
     let btype = u16::from_be_bytes([raw[4], raw[5]]);
     assert!(raw[6] & 1 == 1, "block not CF=1 (CF={})", raw[6]);
     let total = raw[7] as usize * SECTOR;
@@ -838,11 +866,15 @@ pub fn decode_block(raw: &[u8], table: &HashMap<u16, u16>, dbrel: u16, subrel: u
         0x14 | 0x15 | 0x16 | 0x1C | 0x1D | 0x1E => decode_14_16(&mut ctx),
         _ => panic!("BLOCK_TYPE {btype:#04x}: no CF=1 decoder"),
     }
-    // bytes 6/7 hold M_lo/M_hi (0x0E) or the widths (0x00), else zero
-    let (b6, b7) = if ctx.m_hi != 0 { (ctx.m_lo, ctx.m_hi) } else { (ctx.widths[0], ctx.widths[1]) };
-    ctx.dst[6] = b6;
-    ctx.dst[7] = b7;
-    ctx.dst
+    if patch {
+        // bytes 6/7 hold M_lo/M_hi (0x0E) or the widths (0x00), else zero
+        let (b6, b7) = if ctx.m_hi != 0 { (ctx.m_lo, ctx.m_hi) } else { (ctx.widths[0], ctx.widths[1]) };
+        ctx.dst[6] = b6;
+        ctx.dst[7] = b7;
+    }
+    let bits_pos = ctx.bits_base.map_or(0, |b| ctx.bitpos - b * 8);
+    let tr = Trace { texts: std::mem::take(&mut ctx.texts), bits_base: ctx.bits_base, bits_pos };
+    (ctx.dst, tr)
 }
 
 #[cfg(test)]

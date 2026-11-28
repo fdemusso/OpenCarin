@@ -5,7 +5,10 @@ mod disc;
 mod framepoi;
 mod iso;
 mod layout;
+mod oracle00;
+mod pyrandom;
 mod rst_doc;
+mod subrel;
 mod sysblocks;
 mod tmcgeom;
 mod tmcindex;
@@ -48,6 +51,16 @@ enum Cmd {
         #[arg(long)]
         geometry: bool,
     },
+    /// CF=1 sub-revision of one disc, with the type 0x00 structural oracle (evidence/checks/codec_subrel.py)
+    Subrel {
+        iso: String,
+        /// expected side: subrel value 8 or 9
+        #[arg(long)]
+        expect: Option<u16>,
+        /// CF=1 blocks sampled per candidate (CPython random seed 1; 0 = all of them)
+        #[arg(long, default_value_t = 150)]
+        sample: usize,
+    },
 }
 
 fn main() {
@@ -58,6 +71,7 @@ fn main() {
         Cmd::SystemBlocks { iso } => sysblocks::run(&iso),
         Cmd::FramePoi { iso, max_poi_blocks } => framepoi::run(&iso, max_poi_blocks),
         Cmd::TmcIndex { iso, geometry } => tmcindex::run(&iso, geometry),
+        Cmd::Subrel { iso, expect, sample } => subrel::run(&iso, expect, sample),
     })
     .unwrap_or_else(|_| {
         println!("FAIL check crashed (malformed block or out-of-range read, see the panic message above)");
