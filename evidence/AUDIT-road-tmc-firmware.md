@@ -24,7 +24,7 @@ Totals: 43 verified, 52 partial, 14 refuted, 8 unknown, 5 hypothesis (122 claims
   counts), not what a register holds. No Ghidra was used and none is claimed.
 - `tests/` (31 tests: tmc, house numbers, 0e links, export, carinet) pass but run on synthetic data, so they
   were not used as disc evidence.
-- Contributor discs (2007 Master CD, CD-ID 5944, 2952, 21594, 21734) are not local: every claim that rests on
+- Contributor discs (2007 Master CD, CD-ID 5944, 2952, 21594) are not local (DVD 21734 is local, see DISC-COVERAGE.md): every claim that rests on
   them is `partial` or carries `kind = "external"` evidence.
 - A `refuted` claim may carry a `check` that exits 0: the check is the observation that kills the claim
   (the passing contrary fact), not a check that the claim holds. The runner should not read those as "claim verified".
@@ -128,6 +128,6 @@ dbq 0x0b7ee0); sub_XXXXXX names are module-relative as in `docs/fw`.
 ## Blocked / not done
 
 - No Ghidra, so no claim is marked Ghidra-verified and every semantic firmware claim stays `partial`.
-- DVD 21734, CD-IDs 2952, 21594, 5944 and the 2007 Master CD are not local; their numbers in the docs were not reproduced.
+- CD-IDs 2952, 21594, 5944 and the 2007 Master CD are not local; their numbers in the docs were not reproduced.
 - `check_house_number_sides.py` needs an Overpass JSON that is not in the repo.
 - `scripts/test_twin_arcs.py`, `tools/verify/check_tile00_relayout.py`, `s4_flag18_stats.py`, `local/tools/*` are named by the docs but absent from the tree, so the claims that depend on them have no re-runnable proof.

@@ -355,7 +355,7 @@ statement = "On DVD 21734 an unreferenced complete 512x512 0x08 grid (22 blocks 
 status = "partial"
 docs = ["docs/carindb/02-geo.md#7.3"]
 source = "own"
-notes = "Found by the maintainer's script on 21734, which is not available locally; check_spatial_index would reproduce it with --iso dataset/NAV_DB_21734.ISO. Whether the firmware reads that grid is unknown."
+notes = "Found by the maintainer's script on 21734 (dataset/High_2019_WE_SC_SL.bin). Whether the firmware reads that grid is unknown."
 [claim.scope]
 discs = []
 db_rel = [34]

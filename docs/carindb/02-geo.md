@@ -186,7 +186,7 @@ all reached from `0x07`.
 no layer's run: a complete 512² grid (cell side 3,145,728, the same as layer 1 on 21708)
 over the same root, pointing at 1,476 `0x09` blocks and through them at 3,129 `0x06` tiles.
 It passes every rule above, but nothing points at it (`carindb-rs xref 0x32f1e060`: 0 hits
-on the whole disc; `carindb-rs` is no longer in the repo and 21734 is not local, so this is partial, GEO-0019), and its 1,476 `0x09` blocks and 3,129 `0x06` tiles are in no grid that
+on the whole disc; `carindb-rs` is no longer in the repo, so this is partial, GEO-0019), and its 1,476 `0x09` blocks and 3,129 `0x06` tiles are in no grid that
 `0x07` reaches. So on 21734 the lookup reaches 28,433 of 29,909 `0x09` blocks and 144,143 of
 147,272 tiles; the rest are exactly those of this grid. Whether the firmware ever reads it ❓.
 

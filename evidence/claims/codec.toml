@@ -6,7 +6,7 @@ statement = "On DVD 21708 every one of the 86,107 CF=1 type 0x00 tiles decodes (
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/06-objectives-roadmap.md#1"]
 source = "own"
-notes = "21734 (91,651 tiles) is reported in the doc but not available locally. 21734 counterpart: CODEC-0023 (replaces the earlier remark that 21734 was not available locally)."
+notes = "21734 (91,651 tiles) is covered by: CODEC-0023 (replaces the earlier remark that 21734 was not available locally)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -23,7 +23,7 @@ statement = "On DVD 21708 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
 source = "own"
-notes = "9,763 CF=1 blocks of the six types on 21708; the doc's 20,227 / 25,988 counts include DVD 21734, which is not available locally. 21734 counterpart: CODEC-0024 (21734 is available locally)."
+notes = "9,763 CF=1 blocks of the six types on 21708; the doc's 20,227 / 25,988 counts include DVD 21734, which is on DVD 21734. 21734 counterpart: CODEC-0024 (21734 is available locally)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]

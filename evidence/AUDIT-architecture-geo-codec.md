@@ -1,8 +1,8 @@
 # Audit: architecture, geo, codec (seed run)
 
 Seeded from `docs/carindb/01-architecture.md`, `02-geo.md`, `04-cf1-codec.md` and sections 1-3 of
-`06-objectives-roadmap.md`. All checks were run on **DVD CD-ID 21708 only** (`NAV_DB_21708.ISO`); DVD
-21734, the CDs and the contributor discs are not available in this checkout, so every claim that
+`06-objectives-roadmap.md`. The seed run used **DVD CD-ID 21708 only** (`NAV_DB_21708.ISO`); DVD 21734
+(`High_2019_WE_SC_SL.bin`) is local and was covered later (see `DISC-COVERAGE.md`). The CDs and the contributor discs are not available in this checkout, so every claim that
 the docs state for them carries `external` evidence (never `verified`) or is `partial`.
 
 Counts: `architecture.toml` 52 claims, `geo.toml` 31, `codec.toml` 22 (105 in total).
