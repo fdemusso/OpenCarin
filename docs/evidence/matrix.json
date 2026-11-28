@@ -16,10 +16,10 @@
     },
     "FW": {
       "hypothesis": 1,
-      "partial": 17,
+      "partial": 18,
       "refuted": 4,
       "unknown": 1,
-      "verified": 28
+      "verified": 29
     },
     "GEO": {
       "hypothesis": 3,
@@ -1203,6 +1203,20 @@
       "has_proof": true,
       "id": "FW-0051",
       "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0052",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0053",
+      "status": "partial"
     },
     {
       "area": "GEO",
