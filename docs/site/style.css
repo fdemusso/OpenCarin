@@ -1,4 +1,4 @@
-/* OpenCarin visual documentation: shared stylesheet. No external requests. */
+﻿/* OpenCarin visual documentation: shared stylesheet. No external requests. */
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
@@ -71,11 +71,11 @@ caption { text-align: left; font-weight: 600; padding: 4px 0; caption-side: top;
 
 /* status tags: shape + pattern + text, never colour alone */
 .st { display: inline-block; padding: 0 7px; border: 1.5px solid; border-radius: 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; line-height: 1.5; color: var(--ink); }
-.st-v { background: var(--v-bg); border-color: var(--v-br); border-style: solid; }
-.st-p { background: repeating-linear-gradient(45deg, var(--p-bg) 0 5px, var(--p-hatch) 5px 7px); border-color: var(--p-br); border-style: solid; }
-.st-u { background: radial-gradient(var(--u-dot) 1px, var(--u-bg) 1.5px); background-size: 7px 7px; border-color: var(--u-br); border-style: dashed; }
-.st-n { background: var(--n-bg); border-color: var(--n-br); border-style: double; border-width: 4px; text-decoration: line-through; }
-.st-a { background: var(--panel); border-color: var(--ink2); border-style: dotted; font-weight: 500; }
+.st.st-v { background: var(--v-bg); border-color: var(--v-br); border-style: solid; }
+.st.st-p { background: repeating-linear-gradient(45deg, var(--p-bg) 0 5px, var(--p-hatch) 5px 7px); border-color: var(--p-br); border-style: solid; }
+.st.st-u { background: radial-gradient(var(--u-dot) 1px, var(--u-bg) 1.5px); background-size: 7px 7px; border-color: var(--u-br); border-style: dashed; }
+.st.st-n { background: var(--n-bg); border-color: var(--n-br); border-style: double; border-width: 4px; text-decoration: line-through; }
+.st.st-a { background: var(--panel); border-color: var(--ink2); border-style: dotted; font-weight: 500; }
 .weak { display: inline-block; padding: 0 7px; border: 2px dotted var(--c-br); border-radius: 10px; background: var(--c-bg); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--ink); }
 .weak::before { content: "\26A0\00a0"; }
 .conflict { border: 2px solid var(--c-br); border-left-width: 8px; background: var(--c-bg); padding: 8px 12px; margin: 1rem 0; border-radius: 4px; max-width: 80ch; }
