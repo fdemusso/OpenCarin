@@ -877,7 +877,9 @@ block, ROAD-0008, CONFLICTS C11); those don't change when the tile moves. Regist
 
 Checked on every `0x0C` block of CD-ID 2952 (618) and CD-ID 21594 (646); tested on a CNI1 with
 CD-ID 2952 (2026-09-29, `local/tools/build_attempt25*.py`, `build_attempt26.py`). This answers
-issue #21.
+issue #21. The two CDs are not local and the generator scripts are not in the repo, so none of
+the counts below can be re-run here; the CNI1 results are partial (registry ARCH-0050, ARCH-0051).
+The S0/S1 city record itself is ARCH-0031 (verified on DVD 21708).
 
 ```
 Section 3: one 12-byte range per POI category of a city (city record S1 +0x08 / +0x0A)
@@ -958,7 +960,9 @@ Rules a writer must keep:
 sets, plus an attribute word per event. It is a CARIN block space of its own: the 512-byte unit
 (`carinet16s512` in the ABSTRACT), `BLOCK_ID = (sector << 8) | length in sectors`, and the 8-byte block
 header of `carindb`. Decoded in full on a 2007 CD (DB-REL 34, 750,592 bytes = 1,466 sectors); 0 failures in
-`tools/verify/check_carinet.py`, reader `carin/parser/carinet.py`.
+`tools/verify/check_carinet.py`, reader `carin/parser/carinet.py`. The structure below is
+verified on the DVD 21708 `/CARINET` file (registry ARCH-0034, TMC-0026); the comparison with the
+published ALERT-C list and the American-English reading of set 17 are partial (ARCH-0035, TMC-0027).
 
 ```
 sector 0-1       root, BLOCK_TYPE 0x66
@@ -1047,6 +1051,12 @@ is byte-for-byte identical to that of CD-ID 21594.
 
 ### 4.6 `0x0C` — Administrative Parcel (CF=2 zlib)
 
+> **Refuted reading (registry ARCH-0032).** `0x0C` S1 is not an administrative hierarchy of
+> OS-9 tree nodes. On DVD 21708 (ARCH-0031, verified) and on every `0x0C` block of two CDs
+> (§4.4.1, §4.4.2) S0 holds 8-byte city entries, S1 24-byte **city records** (`+0x00` `0x0F` road-trie
+> root, `+0x08/+0x0A` POI range, `+0x0C` `0x00` tile), S3 and S5 12-byte POI ranges (CONFLICTS C4).
+> The bullets below are the old hypothesis, kept for history; do not build on them.
+
 The `0x0C` block contains administrative region geometry and localized toponyms, decompressed generically via zlib. It is actively requested and processed by the query engine (`dbc.asm:001c38` requests block type `0x0C` explicitly).
 
 *   **S0 (8 bytes/record)**: Serves as a translation layer mapping the `C` field logical IDs (from `0x0E` S0 records) to metadata or node references.
@@ -1060,8 +1070,12 @@ These three types are one-level sorted indexes over the two TMC block chains: `0
 `0x17` (TMC location tables, keyed by location code) and `0x1B` → `0x1A` over `0x19`
 (German TMC locations, keyed by position). Every field below not marked ❓ holds on every
 block of DVD 21708 **and** DVD 21734 (`tools/verify/check_tmc_index.py [--geometry]`,
-0 failures on both). No firmware reader has been found (see "Firmware" below); the
-evidence is the disc data, the linked `0x00` geometry and a published TMC table list.
+0 failures on both). Only DVD 21708 is available for a re-run: there it passes and the layout is
+verified (registry TMC-0001..TMC-0009, TMC-0011, TMC-0012, ARCH-0036, ARCH-0037, ARCH-0040..ARCH-0042);
+the 21734 result is a contributor's. No firmware reader has been found (see "Firmware" below;
+ARCH-0044 unknown, negative result only); the
+evidence is the disc data, the linked `0x00` geometry and a published TMC table list (the list is
+not in the repo, so its comparison is partial: ARCH-0043, TMC-0020).
 
 **`0x17` and `0x18` are not DVD-only.** The 2007 Master CD (DB-REL 34, 512-byte unit) carries
 1,164 `0x17` blocks and 14 `0x18` blocks (all CF=2, 189,973 location records) but no `0x19`,
@@ -1248,7 +1262,7 @@ give −0.5 / +0.5, so the key is rounded to nearest. The fit does not separate
 6,371,000 m from radii within ~50 m of it. Sorting `x` as unsigned puts the east half
 (0..1052) before the west half (−5317..−1).
 
-**Firmware.** No reader found. Checked and not block readers: the RR (`bsw2`) `hdltmc`
+**Firmware.** No reader found (ARCH-0044 unknown, TMC-0029 unknown; FW-0021 partial, hand reading only). Checked and not block readers: the RR (`bsw2`) `hdltmc`
 switch at `+0x2f620` compares its argument with 1, 2, 5–7, 0x10–0x15, 0x17–0x1B and 0x2A
 on double-precision arguments and stores `0x7FF00000` (IEEE infinity); the 0x17..0x1B
 immediates in `dbc` are the third argument of a call with `0x198, 0xE` (the error path);
@@ -1262,7 +1276,7 @@ blocks are CF=0 or CF=2).
 
 ## 5. Text Encoding (Name Table)
 
-**Verified**: no character compression, no custom charset (for uncompressed text;
+**Partial (registry ARCH-0052: only some string types were read)**: no character compression, no custom charset (for uncompressed text;
 CF=1 blocks use a dedicated prefix encoder — see [`04-cf1-codec.md`](04-cf1-codec.md) §9.11.5).
 
 * Encoding: **ISO-8859-1 / Latin-1**.
@@ -1293,7 +1307,9 @@ def encode_carin_str(s: str) -> bytes:
 | Type | Textual content |
 |---|---|
 | `0x0C`, `0x0E` | toponyms / municipalities (≈3,600 distinct strings per sample) |
-| `0x10`, `0x17`, `0x19` | odonyms (street names) |
+| `0x10` | POI names and details (§4.4.2) |
+| `0x17` | TMC location names: road number, road name, location name (§4.7; ARCH-0037, TMC-0012) |
+| `0x19` | none: 40-byte key and link records, no strings (ARCH-0041) |
 | `0x15` | municipalities / hamlets |
 | `0x16` | islands, lakes, watercourses, city labels |
 | `0x14`, `0x1C`, `0x1D`, `0x1E` | seas, oceans, regions, major cities (multilingual) |
