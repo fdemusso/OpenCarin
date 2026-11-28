@@ -963,43 +963,18 @@ instruction loading `+0x02`/`+0x0B`/`+0x0C` (the fields the unpacker also copies
 Two small clusters of functions read a record's `+0x0A` byte without masking it, but neither record
 matches the documented 32-byte S4 layout, so neither is a confirmed speed reader:
 
-- **`sub_0656ac` family** (`sub_0656ac`, `sub_065368`, `sub_0658e0`, `sub_06599c`, and siblings at
+- **`sub_0656ac` family** (`sub_0656ac` = `0x17639c`, `sub_065368`, `sub_0658e0`, `sub_06599c`, and siblings at
   `0x65924`-`0x066840`, all in one contiguous block of `rpmod`). Each resolves a record through a
-  shared helper `sub_065144(n=1, out)` — which, read in full, always fetches the **first** entry
-  (index 0) of an array found at `BASE + T[0x05]` (`T[0x05]` = descriptor `+0x28` = 8, confirmed against
-  `01-architecture.md`'s own reading of that table), where `BASE` is a block decoded via
-  `sub_07b41c`+`sub_0750c4`+`sub_074ee0` from an ID built out of the caller's own parameter — then reads
-  that record's `+0x04` as two bitfields (a 4-bit field at `+0x05` low nibble and a 6-bit field
-  spanning `+0x04`/`+0x05`) and its `+0x0A` as a plain byte, and compares all three against
-  caller-supplied filter values (`sub_0656ac`, `0x65780`). The documented S4 record has `+0x04`/`+0x05`
-  as a 16-bit point count (§2), not two sub-byte bitfields, so this is a **different, smaller record
-  type** reached through the same generic per-node accessor, not S4. Role not established; the
-  exact-match-on-three-filters shape (vs. iterating to find ANY edge with given class/form/junction
-  attributes) is more consistent with a guidance/junction-branch lookup than with cost computation —
-  **not verified**, flagged as a hypothesis only.
+  shared helper `sub_065144(n=1, out)` (`0x175e34`) — **verified (`FW-0060`, 2026-11-28):** `0x175e34` reads `*(gp - 0x6064) + 4` (set by `db_bh` at `0x0a1ea0` to the superblock `BLOCK_ID`), indexes superblock `S0` by `T[0x1E]` (`descriptor + 0x5A = 8` bytes) to fetch the `BLOCK_ID` of block type **`0x07`** (`0x00000304` on DVD 21708), and `0x17639c` loops over **`0x07` `SECTION_1`** (`block + T[0x05] + 4`, i.e. `+0x0C`) with stride `T[0x4B]` (`descriptor + 0xB4 = 0x14` = 20 bytes), reading `+0x04` as `CC = val & 0xF` / `LTN = (val & 0x3FF) >> 4`, `+0x0A` (`0x176470`) as the third grouping/change-detection key (`FW-0047`), and `+0x08` (`DB-REL < 21`) or `+0x0C` (`DB-REL >= 21`, `COUNTRY_ID`). Not S4.
 - **`sub_0558b0` family** (`sub_055434`, `sub_05548c`, `sub_0554d4`, `sub_05551c`, `sub_055564`,
-  `sub_0555ac`, in the range `0x055434`-`0x0555e8`). Each is a one-line predicate: call
-  `sub_0558b0(gp[-0x6408])` (a **global** pointer, not a parameter) and compare the returned
+  `sub_0555ac`, in the range `0x055434`-`0x0555e8`, i.e. `0x166124`-`0x1662c8`). Each is a one-line predicate: call
+  `sub_0558b0(gp[-0x6408])` (`0x1665a0`) and compare the returned
   `+0x0A` byte to one fixed constant each (`0x5F`, `0x3F`, `0x2F`, `0x1F`, `0x4F`, `0x1F`
-  reappearing as a plain comparison target, not a mask, at `0x055590`). The values share a `& 0xF ==
-  0xF` low nibble with a varying high nibble (1, 2, 3, 4, 5) — a message/category-ID pattern, guarded
-  by a global one-shot flag (`gp[-0x6410]`) set by a call to `sub_05623c` right before. This looks like
-  a voice-guidance or display-message dispatch over a single global "current item" struct, not a
-  per-edge attribute — **not S4, not verified further**.
+  reappearing as a plain comparison target, not a mask, at `0x055590`; `FW-0046`). **Verified (`FW-0059`, 2026-11-28):** `gp[-0x6408]` is initialized by `0x16633c` → `0x1672f4` → `0x168f00` with module name `"dynamic_db"` (`0x165fb0`), matched against the 6-entry OS-9 shared-memory table at `gp[-0x63a8]` (starting at `0x19e4b8` with `"shm_dynamic_db"`), so `0x1665e0` reads an in-memory dynamic TMC message structure (`shm_dynamic_db`), not an S4 disc record.
 
 ### 19.4 What this means for the roadmap
 
-Item 6 cannot yet be closed. What changed: the search space for "who reads speed" has been narrowed
-from "unknown" to "not in `rpmod`'s masking code, and not in the two already-known `sub_01fd80`
-callers" (§19.1-§19.2) — a verified negative result, not a guess, that should stop future sessions from
-re-reading those same call sites. The two candidate record families in §19.3 are real leads for *some*
-per-node/per-context lookup mechanism worth understanding, but neither has been shown to be the S4 edge
-record or to feed a cost formula. S10 turn restrictions were not reached by this session's search at
-all (no code path examined references a record sized like S10, `T[0x14]` = 8 bytes, outside the
-already-documented `T[0x05]` = 8 bytes in §19.3, which is a coincidence of size, not evidence of
-identity — the two are read via different table-index constants `0x28` vs `0x46`/`T[0x1C]`). Next
-concrete step: find the *third* caller of `sub_01fd80`/`sub_04e02c` (or confirm there is none, and that
-the planner reads S4 fields directly), since §19.2 shows the two known callers are not it.
+*(Updated 2026-11-28, §21 + `FW-0054`–`FW-0060`):* Every immediate `lbu rX, 0xa(base)` site in `rpmod` from the original `FW-0018` sweep is now accounted for: `0x1665e0` (`FW-0046`/`FW-0059`) reads `shm_dynamic_db` in RAM, `0x176470` (`FW-0047`/`FW-0060`) reads `0x07` `SECTION_1` (20-byte TMC provider table), `0x15ada0`/`0x15f064`/`0x130cf4`/`0x130d84`/`0x15f0f4` test bit 7 (or non-speed flags) in map-matching/traversal, `0x12cea0` is a field copy, and `0x15d874` is a GP-global zero check. Meanwhile §21 (`FW-0054`–`FW-0058`) located the A\* route-cost and travel-time model and showed it uses only `(built_up, form_of_way, road_class)`, never `S4 +0x0A` bits 0–4. Only a sweep for variable/register-indexed offsets (`lbu` with computed base outside immediate `0xa`) remains before `FW-0018` could move from `partial` to `verified`.
 
 ## 20. The third-caller cluster: `sub_04e56c` is a traversal/tile-crossing primitive, and it gates turns (2026-10-09, follow-up to §19)
 
@@ -1173,4 +1148,15 @@ Reading `rpmod`'s initialized data (`idata` at `0x110cf0 + 0x8bfb0`, `dest = 0x4
   * `built_up = 0`: `form 0` `[3100, 3100, 3100, 3100, 1700, 1500, 1500]`; `form 1..13, 15` `[2000, 2000, 2000, 1800, 1700, 1500, 1500]`; `form 14` `[420, 200, 140, 140, 140, 140, 140]`.
   * `built_up = 1`: `form 0` `[2500, 2500, 2500, 2500, 800, 600, 600]`; `form 4..7` `[2000, 1100, 900, 800, 800, 600, 600]`; `form 1..3, 8..13, 15` `[2000, 1000, 800, 800, 800, 600, 600]`; `form 14` `[420, 200, 140, 140, 140, 140, 140]`.
 
-**Consequence for `S4 +0x0A` bits 0–4 (`FW-0018`):** Neither the A\* cost weights nor the `gp[-0x67c0]` travel-time divisor ever read the per-segment speed category (`S4 +0x0A & 0x1F`); RoadRunner derives both route cost and travel time purely from `(built_up, form_of_way, road_class)`. External GOT helpers `*(gp - 0x7f40)` and `*(gp - 0x7f58)` live outside `rpmod` and were not disassembled here (their arithmetic roles are inferred from caller inputs/outputs).
+**Consequence for `S4 +0x0A` bits 0–4 (`FW-0018`):** Neither the A\* cost weights nor the `gp[-0x67c0]` travel-time divisor ever read the per-segment speed category (`S4 +0x0A & 0x1F`); RoadRunner derives both route cost and travel time purely from `(built_up, form_of_way, road_class)`.
+
+### 21.4 A\* heuristic multiplier (`gp+0x6688`), level radii, and external GOT helpers (`FW-0061`)
+
+Ghidra pass 4 (`2026-11-28`, `rr_bsw2_work`) traced `0x161cf0`, `0x161e3c`, and `0x162014` for the A\* heuristic `h` (`0x157e14`) and level-switching distance thresholds:
+
+* **`0x161cf0(max_level, dist_div_100)`** (called from `0x117038`): loops `lvl = 0..max_level`, calling `0x161e3c` to populate two 4-entry `uint32` heuristic multiplier tables `gp + 0x45b8[0..3]` and `gp + 0x45c8[0..3]`, and sets level-radius thresholds `gp + 0x45a8[0..3]` from `gp[-0x73e8] = [2500, 15000, 75000, 150000]` (with `lvl == max_level` scaled by `f64` `gp[-0x6890] = [1.0, 0.7, 0.5, 0.33]` when smaller).
+* **`0x161e3c(lvl, max_level, out_b8, out_c8)`:** selects between two formulas by `gp + 0x66c4` (`route_mode`):
+  * When `gp + 0x66c4` is `1` or `6`: `floor((gp[0x45d8 + 8 * gp[0x6638]] / gp[-0x73a8][lvl] + gp[-0x7388][gp[0x6638]]) * 256.0)`, where `gp[-0x73a8] = [12.0, 24.0, 24.0, 24.0]` (`f64`) and `gp[-0x7388] = [0.0, 0.9, 0.0, 0.2]` (`f64`), copying `out_b8` into `out_c8` for `lvl == max_level` or using the `else` `gp[-0x7368]` branch otherwise.
+  * Otherwise: `floor(gp[-0x7368][gp[0x6638]][max_level][lvl] * gp[-0x73d8][gp[0x6638]] * 256.0)` into `out_b8` (with `[lvl][lvl]` for `out_c8`), where `gp[-0x73d8] = [0.694, 1.170, 0.527, 0.989]` (`f32`).
+* **`0x162014(lvl, flag1, flag2)`:** picks `gp + 0x45c8[lvl]` (or `gp + 0x45b8[lvl]` when `flag2 == 0` and `(lvl != 0 || flag1 != 1 || gp[0x6638] != 1)`) into **`gp + 0x6688`** (read directly by `0x157e14` to scale `dist_goal / 100` for `h`), and scales `gp + 0x45a8[lvl]` and `gp[-0x7414] = 1000` via `*(gp - 0x7f40)(..., 0x100)` into `gp + 0x6698` / `gp + 0x669c` (clamped against `gp[-0x7410]` / `gp[-0x740c]` for switching route-mode cases `2, 5..13, 15`).
+* **External GOT slots `*(gp - 0x7f40)` and `*(gp - 0x7f58)`:** a binary word sweep confirms zero writes (`sw`) to `-0x7f40` (`0x80c0`) or `-0x7f58` (`0x80a8`) anywhere inside `rpmod`; they are external OS-9 library GOT imports populated outside `rpmod` (their `(a * b) / c` scaling and division roles are inferred from caller inputs/outputs).

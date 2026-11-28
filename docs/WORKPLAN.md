@@ -52,7 +52,7 @@ Done: FW-0011 instruction sequence, FW-0013, FW-0014 (polarity of `sub_04e9ac`, 
 |---|---|
 | FW-0011 | who calls `db_bh_read` `0xa1cf8` and what `s1` is |
 | FW-0016 | `sub_0630cc` jump table at `0x173e5c` |
-| FW-0018 | the seven `lbu ..., 0xa(base)` loads in `rpmod` (`0x12cea0`, `0x15ada0`, `0x15d874`, `0x15f064`, `0x15f0f4`, `0x1665e0`, `0x176470`): is any of them the speed |
+| FW-0018 | Done for all 9 immediate `lbu ..., 0xa(base)` sites (`FW-0046`/`FW-0047` + `FW-0059` `shm_dynamic_db` + `FW-0060` `0x07` `SECTION_1`); remains `partial` only pending a variable-register-offset sweep |
 | FW-0020 | `sub_04e56c` (`0x15f25c`), `sub_04757c` (`0x15826c`), `sub_047990` (`0x158680`) |
 | FW-0025 | `sub_01fd80` at `0x130b98`..`0x130c60` |
 | FW-0026 | the packer at `0x12e604` and `rs_dump` |
@@ -61,7 +61,7 @@ Done: FW-0011 instruction sequence, FW-0013, FW-0014 (polarity of `sub_04e9ac`, 
 | FW-0021 | the `hdltmc` switch at `+0x2f620` |
 | new | readers of `0x07` S2 (issue #25) and the S12 to `0x19` link (issue #22) |
 
-The A\* route-cost function (`0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814`) is now traced in `docs/fw/04-rr-rpmod-edge-record.md` §21 (`FW-0054`–`FW-0058`, `FW-0019` refuted); external GOT helpers `gp[-0x7f40]` / `gp[-0x7f58]` and `0x162014` (`gp+0x6688`) remain open.
+The A\* route-cost and heuristic pipeline (`0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814`, `0x161cf0`, `0x161e3c`, `0x162014`) is now traced in `docs/fw/04-rr-rpmod-edge-record.md` §21 (`FW-0054`–`FW-0058`, `FW-0061`, `FW-0019` refuted); GOT slots `gp[-0x7f40]` / `gp[-0x7f58]` are external OS-9 library imports outside `rpmod`, and all `lbu 0xa(base)` sites (`0x1665e0` → `shm_dynamic_db`, `0x176470` → `0x07` `SECTION_1`) are resolved (`FW-0059`, `FW-0060`).
 
 ## Known hazards (found while building the registry)
 

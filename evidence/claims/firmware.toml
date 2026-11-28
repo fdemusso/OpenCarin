@@ -378,7 +378,7 @@ statement = "No RR rpmod code reads the S4 speed category (+0x0A bits 0-4): the 
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09", "docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
 source = "own"
-notes = "FW-0017 gives the first half of the doc's argument (only two & 0x1F). The word sweep of rpmod also finds 9 non-stack 'lbu rX, 0xa(base)' loads (0x12cea0, 0x130cf4, 0x130d84, 0x15ada0, 0x15d874, 0x15f064, 0x15f0f4, 0x1665e0, 0x176470); two are the built-up tests of sub_01fd80, the other seven are not accounted for in this audit (doc 19.3 'two accessor families that read +0x0A but are not S4, inconclusive on role'). A register-role analysis in Ghidra is needed to turn the negative into a proof. Ghidra 12.1.3 pass on 2026-11-28 (raw MIPS bytes, no function analysis, so register roles are read from the code around each site, not proven): 0x15ada0 and 0x15f064 test only bit 7 of the byte (andi 0x80, srl 4; the DB-REL < 0x15 branch reads a halfword at +2 of base + layout-table[0x30] instead) and feed edge +0x1b, so they do not read the speed bits 0-4; 0x12cea0 is a field-by-field copy of one struct into another (lbu +0xa then lw +0xc..+0x1c), not a use of the value; 0x15d874 reads a byte of a GP-global structure and compares it with zero; 0x1665e0 is a generic accessor returning byte +0xa of array element [idx] (callers not traced); 0x176470 loads byte +0xa of a record in a per-block u16 offset list inside an unpacking loop (record type not identified). So 5 of the 7 unexplained sites are accounted for and 2 (0x1665e0, 0x176470) stay open; the claim remains partial. Ghidra pass 2 (same day, work copy): both open sites are now read. 0x1665e0 is the accessor at 0x1665a0 whose only six callers compare the byte for equality with 0x5f, 0x3f, 0x2f, 0x0f, 0x1f, 0x4f (FW-0046); 0x176470 loads a key that is only compared with the previous record's value and copied (FW-0047). So all nine +0x0A loads are accounted for and none masks 0x1F or compares by magnitude. Ghidra pass 3 (same day): FW-0054..FW-0058 show the A* search cost and travel-time model in rpmod (0x156fb0 / 0x15768c / 0x16133c) never use S4 +0x0A bits 0-4 and instead look up speed and cost weights solely by (built_up, form_of_way, road_class). The claim stays partial because the record type behind 0x1665e0 / 0x176470 is not identified and a speed read through a register-held offset was not swept."
+notes = "FW-0017 gives the first half of the doc's argument (only two & 0x1F). The word sweep of rpmod also finds 9 non-stack 'lbu rX, 0xa(base)' loads (0x12cea0, 0x130cf4, 0x130d84, 0x15ada0, 0x15d874, 0x15f064, 0x15f0f4, 0x1665e0, 0x176470); two are the built-up tests of sub_01fd80, the other seven are not accounted for in this audit (doc 19.3 'two accessor families that read +0x0A but are not S4, inconclusive on role'). A register-role analysis in Ghidra is needed to turn the negative into a proof. Ghidra 12.1.3 pass on 2026-11-28 (raw MIPS bytes, no function analysis, so register roles are read from the code around each site, not proven): 0x15ada0 and 0x15f064 test only bit 7 of the byte (andi 0x80, srl 4; the DB-REL < 0x15 branch reads a halfword at +2 of base + layout-table[0x30] instead) and feed edge +0x1b, so they do not read the speed bits 0-4; 0x12cea0 is a field-by-field copy of one struct into another (lbu +0xa then lw +0xc..+0x1c), not a use of the value; 0x15d874 reads a byte of a GP-global structure and compares it with zero; 0x1665e0 is a generic accessor returning byte +0xa of array element [idx] (callers not traced); 0x176470 loads byte +0xa of a record in a per-block u16 offset list inside an unpacking loop (record type not identified). So 5 of the 7 unexplained sites are accounted for and 2 (0x1665e0, 0x176470) stay open; the claim remains partial. Ghidra pass 2 (same day, work copy): both open sites are now read. 0x1665e0 is the accessor at 0x1665a0 whose only six callers compare the byte for equality with 0x5f, 0x3f, 0x2f, 0x0f, 0x1f, 0x4f (FW-0046); 0x176470 loads a key that is only compared with the previous record's value and copied (FW-0047). So all nine +0x0A loads are accounted for and none masks 0x1F or compares by magnitude. Ghidra pass 3 (same day): FW-0054..FW-0058 show the A* search cost and travel-time model in rpmod (0x156fb0 / 0x15768c / 0x16133c) never use S4 +0x0A bits 0-4 and instead look up speed and cost weights solely by (built_up, form_of_way, road_class). Ghidra pass 4 (same day): FW-0059 identifies 0x1665e0 as an accessor over the OS-9 shared-memory module shm_dynamic_db (gp[-0x6408]), and FW-0060 identifies 0x176470 as reading SECTION_1 (+0x0C) of block type 0x07 (20-byte records, stride T[0x4B] = descriptor +0xB4). All 9 immediate 0xa(base) sites are therefore completely identified and none is an S4 speed read; the claim stays partial only because S4 +0x0A accessed through a variable register-held offset has not been exhaustively swept."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -804,7 +804,7 @@ statement = "The byte loaded at rpmod 0x1665e0 belongs to the accessor starting 
 status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
 source = "own"
-notes = "Instruction-level; the callers were found by an immediate search for the call idiom (lui 5, addiu -0x2740) over the whole rpmod and checked by disassembly. The byte is therefore used for equality tests against values of the form 0xN0 | 0xF, never masked with 0x1F or compared by magnitude, so this site is not a read of the S4 speed category (+0x0A bits 0-4) as far as the code shows; that the record is not an S4 record is not proven (the enclosing function 0x1654b4 also calls a distance callback and divides by 100, which reads like a search with a radius, not the router; interpretation). Wrappers' results feed the larger function at 0x1654b4 (calls at 0x1655f8, 0x1656dc, 0x1656f0), not traced further."
+notes = "Instruction-level; the callers were found by an immediate search for the call idiom (lui 5, addiu -0x2740) over the whole rpmod and checked by disassembly. The byte is therefore used for equality tests against values of the form 0xN0 | 0xF, never masked with 0x1F or compared by magnitude, so this site is not a read of the S4 speed category (+0x0A bits 0-4) as far as the code shows; FW-0059 completes the identification by showing a0 = *(gp - 0x6408) holds the OS-9 shared-memory handle for 'shm_dynamic_db', not S4."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -826,7 +826,7 @@ statement = "The byte loaded at rpmod 0x176470 (function starting at 0x17639c, n
 status = "verified"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
 source = "own"
-notes = "Instruction-level: $s6 is written once (0x176470), read once for the compare (0x1764f4) and once for the store (0x176510), the rest of the function only saves and restores it (0x1763ac, 0x1765ac). So the byte is a change-detection key between consecutive records (the function emits a new 0x4c-byte item through the calls at 0x176518 and 0x176560 when the 4-bit field, the 6-bit field or this byte differs from the previous record), not an arithmetic input. It is not masked with 0x1F. The record type (which block's list starts at *(gp-0x6064)+0x28 + 4 in the block returned by the call at 0x176424) is NOT identified; DB-REL tests at 0x1763e4 (< 0x14, returns 0x1f3) and 0x176494 (< 0x15, selects the +0x08 field) show the record has a layout that changed in DB-REL 21. Interpretation only: a grouping pass over a name or index list."
+notes = "Instruction-level: $s6 is written once (0x176470), read once for the compare (0x1764f4) and once for the store (0x176510), the rest of the function only saves and restores it (0x1763ac, 0x1765ac). So the byte is a change-detection key between consecutive records (the function emits a new 0x4c-byte item through the calls at 0x176518 and 0x176560 when the 4-bit field, the 6-bit field or this byte differs from the previous record), not an arithmetic input. It is not masked with 0x1F. FW-0060 identifies the source block as CARINdb block type 0x07 SECTION_1 (+0x0C, 20-byte records with stride T[0x4B] = 0x14), not S4; DB-REL tests at 0x1763e4 (< 0x14, returns 0x1f3) and 0x176494 (< 0x15, selects the +0x08 field instead of +0x0C COUNTRY_ID) confirm the DB-REL 21 layout split."
 [claim.scope]
 discs = []
 db_rel = [34]
@@ -1067,4 +1067,70 @@ what = "calls 0x462c0, 0x2cc20 (g+cost), 0x3f134 (h), addu s2,t0,v0 (f=g+h), cal
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '13e998: addiu $at, $at, -0x1d30' '13ea34: addiu $at, $at, -0x33e0' '13ea68: addiu $at, $at, -0xecc' '13ea84: addu $s2, $t0, $v0' '13ea9c: addiu $at, $at, -0x4ef0' '145964: lw $t0, ($s1)' '145968: addu $t0, $v0, $t0' '14596c: sw $t0, ($s7)' '157e3c: lw $a0, 0x6688($t0)' '157e48: lw $t0, -0x7f40($t0)'"
+needs = []
+
+[[claim]]
+id = "FW-0059"
+statement = "RR rpmod 0x1665e0 (accessor 0x1665a0) does not read an S4 disc record: a0 is loaded from global slot gp[-0x6408] (0x16639c), which is initialized by 0x16633c -> 0x1672f4 -> 0x168f00 with module name 'dynamic_db' (0x165fb0), matched against the 6-entry OS-9 shared-memory table at gp[-0x63a8] (starting at 0x19e4b8 with 'shm_dynamic_db') and stored at *(handle + 0x0C)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
+source = "own"
+notes = "Instruction-level on the real binary (Ghidra pass 4 on rr_bsw2_work, 2026-11-28). Together with FW-0046, closes the 0x1665e0 candidate in FW-0018 as a shared-memory dynamic traffic module lookup rather than a CARINdb S4 disc record."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x165fb0, 0x166354..0x16639c, 0x1665b8..0x1665e0, 0x168fa0..0x16908c, 0x19e4b8"
+what = "dynamic_db string + gp[-0x6408] init + shm_dynamic_db table at gp[-0x63a8] + accessor lbu 0xa($t0)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x165fb0: u32 0x64796e61 0x6d69635f 0x64620000' '0x166354: addiu $a0, $t0, -0x6408' '0x166374: addiu $a1, $t0, -0x2d30' '0x16639c: lw $a0, -0x6408($t0)' '0x1665b8: lw $s1, 4($a0)' '0x1665e0: lbu $s0, 0xa($t0)' '0x168fa0: addiu $t0, $t0, -0x63a8' '0x16908c: sw $s3, 0xc($s0)' '0x19e4b8: u32 0x73686d5f 0x64796e61'"
+needs = []
+
+[[claim]]
+id = "FW-0060"
+statement = "RR rpmod 0x176470 (in 0x17639c) reads byte +0x0A of CARINdb block 0x07 SECTION_1 (20-byte records, stride T[0x4B] = *(gp - 0x6064) + 0xB4), not an S4 road record: 0x17639c calls 0x175e34(1, sp+0x5c), which reads *(gp - 0x6064) + 4 (written in db_bh at 0x0a1ea0 with the superblock BLOCK_ID), indexes superblock S0 by T[0x1E] (*(gp - 0x6064) + 0x5A = 8 bytes) to extract the block 0x07 BLOCK_ID (0x00000304 on DVD 21708), and loops over *(block + T[0x05] + 4) (SECTION_DESCRIPTOR[1] at +0x0C) reading +0x04 (CC | LTN << 4), +0x0A (0x176470), and +0x08 / +0x0C (COUNTRY_ID)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#19-hunting-the-route-cost-function-from-sub_01fd80-a-negative-result-2026-10-09"]
+source = "own"
+notes = "Instruction-level on the real binary (Ghidra pass 4 on rr_bsw2_work, 2026-11-28) cross-checked against NAV_DB_21708.ISO sector 0 (superblock S0 = 0x00000304 at +0x60) and sector 3 (type 0x07 SECTION_1 at +0x0C: 13 x 20-byte records with +0x0A = 0x01). Closes the 0x176470 candidate in FW-0018 as block 0x07 SECTION_1."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x0a1e88..0x0a1ea0, 0x175ecc..0x175f00, 0x1763f4..0x176578"
+what = "db_bh stores superblock BLOCK_ID at descriptor+4; 0x175e34 reads T[0x1E] S0[0]; 0x17639c reads SECTION_1 (+T[0x05]+4) stride T[0x4B]"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x0a1e88: lw $t3, -0x7f34($t3)' '0x0a1ea0: sw $t0, 4($t3)' '0x175ecc: lw $t1, -0x6064($t1)' '0x175ed0: lhu $t1, 0x5a($t1)' '0x175f00: lw $t0, ($s0)' '0x1763f4: bal 0x175e34' '0x176448: lw $t0, -0x6064($t0)' '0x176450: lhu $t0, 0x28($t0)' '0x176458: addiu $s2, $t0, 4' '0x17646c: lhu $s5, 4($s3)' '0x176470: lbu $s6, 0xa($s3)' '0x176544: lhu $t0, 0xc($s3)' '0x176578: lhu $t0, 0xb4($t0)'"
+needs = []
+
+[[claim]]
+id = "FW-0061"
+statement = "RR rpmod 0x161cf0, 0x161e3c, and 0x162014 build and select the A* heuristic multiplier gp+0x6688 and level-radius thresholds: 0x161cf0 populates level radii gp+0x45a8[0..3] (clamped by idata gp[-0x73e8] = [2500, 15000, 75000, 150000] and f64 gp[-0x6890] = [1.0, 0.7, 0.5, 0.33]) and calls 0x161e3c to fill gp+0x45b8[0..3] and gp+0x45c8[0..3] from gp+0x66c4 (route mode), gp+0x6638, gp+0x45d8[4], gp[-0x73a8] (4x f64 [12, 24, 24, 24]), gp[-0x7388] (4x f64 [0, 0.9, 0, 0.2]), gp[-0x7368] (4x4x4 f32), and gp[-0x73d8] (4x f32); 0x162014 selects gp+0x45c8[lvl] or gp+0x45b8[lvl] into gp+0x6688 (used by 0x157e14 for h) and computes clamped thresholds gp+0x6698 / gp+0x669c via external GOT helper *(gp - 0x7f40)(..., 0x100)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#21-the-a-route-cost-function-sub_0462c0-cost-tables-and-search-expansion-2026-11-28"]
+source = "own"
+notes = "Instruction-level on the real binary (Ghidra pass 4 on rr_bsw2_work, 2026-11-28). Completes the A* heuristic pipeline feeding 0x157e14 (FW-0058). External GOT imports *(gp - 0x7f40) and *(gp - 0x7f58) have zero writes inside rpmod and live in external OS-9 libraries outside the rpmod module."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x161cf0..0x162140"
+what = "gp+0x45a8 / gp+0x45b8 / gp+0x45c8 construction in 0x161cf0 / 0x161e3c and gp+0x6688 / gp+0x6698 / gp+0x669c selection in 0x162014"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x161d34: addiu $t0, $t0, 0x45b8' '0x161d4c: addiu $t0, $t0, 0x45c8' '0x161d50: bal 0x161e3c' '0x161d68: addiu $t0, $t0, -0x6890' '0x161da4: addiu $t0, $t0, -0x73e8' '0x161dd0: addiu $t0, $t0, 0x45a8' '0x161e44: lw $t0, 0x66c4($t0)' '0x161e70: addiu $t0, $t0, 0x45d8' '0x161e84: addiu $t0, $t0, -0x73a8' '0x161ea4: addiu $t0, $t0, -0x7388' '0x161f08: addiu $t0, $t0, -0x7368' '0x161f2c: addiu $t0, $t0, -0x73d8' '0x162074: addiu $t0, $t0, 0x45c8' '0x162090: addiu $t0, $t0, 0x45b8' '0x1620a4: sw $t1, 0x6688($t0)' '0x1620c0: addiu $t0, $t0, 0x45a8' '0x1620d8: lw $t0, -0x7f40($t0)' '0x1620f4: sw $v0, 0x6698($t0)' '0x16213c: sw $v0, 0x669c($t0)'"
 needs = []

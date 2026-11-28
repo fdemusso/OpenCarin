@@ -397,7 +397,7 @@ statement = "The meaning of the 0x07 SECTION_1 +0x0A bytes, of the 0x1A constant
 status = "unknown"
 docs = ["docs/carindb/06-objectives-roadmap.md#2-block-types-and-their-meaning"]
 source = "own"
-notes = "Same values on both DVDs; no firmware reader found."
+notes = "Same values on both DVDs; RR rpmod 0x17639c / 0x176470 (FW-0060) reads 0x07 SECTION_1 +0x0A together with (CC, LTN) at +0x04 and uses it as a grouping/change-detection key before copying a record; its semantic meaning (0x00 vs 0x01) and the 0x1A/0x1B constants remain open."
 
 [[claim]]
 id = "TMC-0022"

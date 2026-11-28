@@ -19,7 +19,7 @@
       "partial": 18,
       "refuted": 5,
       "unknown": 0,
-      "verified": 34
+      "verified": 37
     },
     "GEO": {
       "hypothesis": 3,
@@ -1251,6 +1251,27 @@
       "discs": [],
       "has_proof": true,
       "id": "FW-0058",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0059",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0060",
+      "status": "verified"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0061",
       "status": "verified"
     },
     {
