@@ -236,7 +236,7 @@ statement = "The buffer read at db_bh_read 0xa1cf8 is the superblock, so superbl
 status = "partial"
 docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2", "docs/fw/04-rr-rpmod-edge-record.md#1-setup"]
 source = "issue #6"
-notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0. Ghidra 12.1.3 (MIPS:BE:32:default, base 0, raw bytes, program not auto-analysed) re-read 0xa1cf8 on 2026-11-28: lh t1,0x22(s1); sh t1,0x16(t0); lh t1,0x1a(s1); sh t1,0x14(t0) in the delay slot of the jalr at 0xa1d20. Still open: what s1 is (the caller chain was not traced, no function analysis run)."
+notes = "FW-0009 / FW-0010 prove the instructions; the identity of $s1 and of the caller chain needs a decompiler. Data side: DB-REL at +0x1A is shown by the codec area; +0x22 = 8 on CD-ID 5944 (issue #6, contributor) and 0x0060 on CD-ID 20407 (screenshot). Ghidra queue: db_bh_read 0xa1cf8, find the caller that passes the block read from sector 0. Ghidra 12.1.3 (MIPS:BE:32:default, base 0, raw bytes, program not auto-analysed) re-read 0xa1cf8 on 2026-11-28: lh t1,0x22(s1); sh t1,0x16(t0); lh t1,0x1a(s1); sh t1,0x14(t0) in the delay slot of the jalr at 0xa1d20. Still open: what s1 is (the caller chain was not traced, no function analysis run). Item 1 of the Ghidra queue done on 2026-11-28 in a work copy (rr_bsw2_work, function created at 0xa1104 and decompiled): $s1 is the buffer the function allocates and fills with the first ((u16 at +2 of the first 8 bytes) & 0x7f) * 2048 bytes read from offset 0 of the DB device, so the data flow does support 'superblock' (FW-0039, verified; the identity as 'the superblock' is still interpretation, the disc side is FW-0038); the only caller chain is the db_bh_read command dispatcher, command 8 (FW-0040). Still open here: that +0x22 is a 'sub-revision selecting 14/16 bit' rests on FW-0010's comparison with 9, whose input was not traced."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -637,3 +637,49 @@ kind = "check"
 cmd = "uv run --with pytest python evidence/checks/sb_subrel.py dataset/NAV_DB_21708.ISO 34 0x60"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 600
+
+# ---- Ghidra pass 2026-11-28 (program rr_bsw2_work, a copy of the RR bsw2 module; see evidence/FINDINGS-ghidra.md) ----
+
+[[claim]]
+id = "FW-0039"
+statement = "The function at db_bh_read file 0xa1104 (module offset 0x17cc, the one containing 0xa1cf8) first reads 8 bytes from offset 0 into a stack buffer, takes (u16 at +2 & 0x7f) << 11 as the size, reads that many bytes from offset 0 into a freshly allocated buffer ($s1), then copies $s1 +0x22 to global +0x16 and $s1 +0x1A to global +0x14 (global = *(gp-0x7f34)), and afterwards re-reads global +0x14 through the accessor at 0xa4ab0: below 0x1F it copies $s1 +0x0C / +0x10 / +0x12 to global +0x0C / +0x10 / +0x12, otherwise $s1 +0x44 / +0x48 / +0x4A."
+status = "verified"
+docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
+source = "own"
+notes = "Instruction-level on the real binary. The call targets are resolved as imm + 0x7FF0 + module base 0x9f938 (the read call at 0xa1c5c / 0xa1ca4 goes to 0xa0640, the allocation at 0xa1c88 to 0xab920); the roles 'read' and 'alloc' of those callees are interpretation (the decompile shows the same two calls with the 0x800 first-sector read earlier in the function). The data side is FW-0038 / the codec area: +0x1A = DB-REL, +0x22 as in FW-0038. New fact not in the docs: DB-REL >= 0x1F (31) takes three fields from superblock +0x44 / +0x48 / +0x4A instead of +0x0C / +0x10 / +0x12; what they are is open."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0xa1c44..0xa1d94, 0xa4ab0..0xa4ac0"
+what = "li 8; lhu 0x332(sp); andi 0x7f; sll 11; move s1,v0 (alloc result); lh 0x22(s1) -> g+0x16; lh 0x1a(s1) -> g+0x14; slti v0,0x1f; two field triples"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 'a1c44: addiu $t0, $zero, 8' 'a1c60: addiu $a1, $sp, 0x330' 'a1c70: lhu $t0, 0x332($sp)' 'a1c78: andi $t0, $t0, 0x7f' 'a1c80: sll $a0, $t0, 0xb' 'a1c98: move $s1, $v0' 'a1ca8: move $a1, $s1' 'a1cf8: lh $t1, 0x22($s1)' 'a1d00: sh $t1, 0x16($t0)' 'a1d0c: lh $t1, 0x1a($s1)' 'a1d24: sh $t1, 0x14($t0)' 'a1d28: slti $t0, $v0, 0x1f' 'a1d2c: bnez $t0, 0xa1d64' 'a1d38: lw $t1, 0x44($s1)' 'a1d4c: lh $t1, 0x48($s1)' 'a1d50: lh $t2, 0x4a($s1)' 'a1d6c: lw $t1, 0xc($s1)' 'a1d80: lh $t1, 0x10($s1)' 'a1d84: lh $t2, 0x12($s1)' 'a1db4: move $a0, $s1' 'a4ab8: lw $t0, -0x7f34($t0)' 'a4ac0: lhu $v0, 0x14($t0)'"
+needs = []
+
+[[claim]]
+id = "FW-0040"
+statement = "The function at db_bh_read file 0xa1104 has exactly one direct caller, the wrapper at 0xa008c (call at 0xa00ac), and that wrapper is reached only from the module's command dispatcher at 0x9fe54 (call at 0xa000c, shared tail), command value 8: the dispatcher loads a command from 0x10($sp), subtracts 1, bound-checks with sltiu 0x10 and jumps through the 16-word table at 0x9ff6c, whose entry 7 (0x88) lands at 0x9ffe0 and loads the wrapper's offset."
+status = "verified"
+docs = ["docs/carindb/06-objectives-roadmap.md#b-roadrunner-firmware-bsw2"]
+source = "own"
+notes = "Instruction-level. Callers of 0xa1104 / 0xa008c were found by scanning the whole module for the call idiom 'lui at; addiu at,L; addu at,at,fp; jalr at' (including the variant where addiu sits in the delay slot of a branch to a shared 'addu; jalr' tail) and by searching all module words and addiu immediates for other uses of the two offsets: none. Who sends command 8 (another module through the OS-9 message path) is not traced; it is not in this module. The 'command' reading of 0x10($sp) is interpretation from the compare / table shape."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x9ff3c..0x9ff5c, 0x9ff6c, 0x9ffe0..0x9ffec, 0xa000c, 0xa009c..0xa00ac"
+what = "cmd-1; sltiu 0x10; table word 0x88 -> 0x9ffe0; addiu at,-0x789c (+0x7ff0 = 0x754 -> 0xa008c); wrapper addiu at,-0x6824 (+0x7ff0 = 0x17cc -> 0xa1104)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '9ff3c: lw $t0, 0x10($sp)' '9ff40: addiu $t0, $t0, -1' '9ff44: sltiu $ra, $t0, 0x10' '9ff50: bal 0x9ff58' '9ff58: addu $t0, $ra, $t0' '9ff5c: lw $t0, 0x14($t0)' '9ff6c: u32 0x54 0x64 0xe0 0xe0 0xe0 0xe0 0xe0 0x88 0x98 0xe0 0x74 0xe0 0xe0 0xe0 0xe0 0xc4' '9ffe0: lw $a0, 0x14($sp)' '9ffe8: b 0xa0008' '9ffec: addiu $at, $at, -0x789c' 'a0008: addu $at, $at, $fp' 'a000c: jalr $at' 'a008c: sw $ra, ($sp)' 'a009c: addiu $at, $at, -0x6824' 'a00ac: jalr $at'"
+needs = []
