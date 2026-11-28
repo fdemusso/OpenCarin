@@ -137,9 +137,8 @@ Every block is readable except one group:
    not how much it costs. Whether the numeric cost lives in a different RR module remains open. Not yet
    cross-checked against real S10/`+0x15` disc data (firmware-code reading only so far; note that the
    one-way field itself, S4 `+0x0B & 0x30` copied to edge `+0x15` (FW-0002, verified), is compared with OSM in
-   `03-road-network.md` §6.7: 91 / 76 / 82 % agreement, ROAD-0011 partial). The numeric cost is still unfound
-   (FW-0019 unknown); the RR `sub_04e9ac` returns 1 for `+0x15 == 3` and 0 otherwise (FW-0013, verified;
-   the polarity stated in `fw/04` §20.3 was the opposite, FW-0014 refuted). Still open.
+   `03-road-network.md` §6.7: 91 / 76 / 82 % agreement, ROAD-0011 partial). **2026-11-28 (Ghidra pass 3, `fw/04` §21, `FW-0054`–`FW-0058` verified, `FW-0019` refuted):** the **numeric cost function** IS now found — `rpmod` `0x156fb0` (`sub_0462c0`) + `0x15768c` + `0x157788` + `0x157bcc`, called inside the A\* neighbor expander `0x13e814` (followed by `0x145900` `g(parent) + cost`, `0x157e14` heuristic `h`, `f = new_g + h`, and `0x143df0` open list). Neither the cost weights nor the travel-time table (`gp[-0x67c0]`) read `S4 +0x0A` bits 0–4: `0x16133c` builds 4 mode tables (`W = [0.0, 0.9, 0.0, 0.2]`, `D0 = 16.0`) purely from `(built_up, form_of_way, road_class)` (`gp[-0x7268]`). The RR `sub_04e9ac` returns 1 for `+0x15 == 3` and 0 otherwise (FW-0013, verified;
+   the polarity stated in `fw/04` §20.3 was the opposite, FW-0014 refuted). Still open: the external GOT helpers `gp[-0x7f40]` / `gp[-0x7f58]` and the heuristic table `gp+0x45b8`/`0x45c8`.
 7. **Graph traversal**: callers of `sub_01fd80` / `sub_04e02c`, tile crossing via S6 twins,
    level switching via S8. **2026-10-09 (`fw/04` §20.1-§20.2):** found a concrete candidate for the
    tile-crossing mechanism — `sub_04e56c`, `sub_04e02c`'s sole in-module caller — which follows S4's

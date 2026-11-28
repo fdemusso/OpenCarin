@@ -19,7 +19,6 @@ A claim has proof when a `check` evidence passed in `evidence/status.json`.
 | CODEC-0022 | unknown | The CF=1 decoder is complete for DB-REL < 34 discs. |
 | FW-0011 | partial | The buffer read at db_bh_read 0xa1cf8 is the superblock, so superblock +0x22 is the sub-revision that selects the 14 / 16 bit variants, and +0x1A is the DB-REL. |
 | FW-0018 | partial | No RR rpmod code reads the S4 speed category (+0x0A bits 0-4): the planner's cost does not use it, or it uses it through an indirect path. |
-| FW-0019 | unknown | The numeric route cost function of the RoadRunner route planner has not been found; the traversal cluster only decides whether a transition is legal. |
 | FW-0020 | partial | RR rpmod sub_04e56c follows the S4 +0x06 / +0x08 next-segment links across tile boundaries (via sub_04ffb0 and the DB descriptor table) and is called from sub_02b548, sub_03f608, sub_04757c, sub_0476f4 and sub_047df4; sub_04757c / sub_0476f4 gate each step by junction-type compatibility, the +0x15 one-way decode (FW-0012) and membership in the S10 list via sub_047990. |
 | FW-0021 | partial | The RR hdltmc switch at +0x2f620 (compares with 1, 2, 5-7, 0x10-0x15, 0x17-0x1B, 0x2A on double-precision arguments) is not a reader of the 0x17-0x1B blocks. |
 | FW-0023 | partial | The RoadRunner (MIPS, OS-9000) is the unit that reads the DB-REL 34 DVD-9 discs; the CC-93 (m68k) is CD-only and cannot read them. |

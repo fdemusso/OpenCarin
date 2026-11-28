@@ -69,10 +69,9 @@ We have achieved major breakthroughs across the entire format specification. Eve
 
 With the reading and decoding of the binary format solved, our focus is shifted towards routing semantics, export tools, and the OpenStreetMap compiler pipeline:
 
-### 1. RoadRunner Firmware Route Planner & Cost Functions 🔴 Critical
-* Reverse-engineer the routing engine in RoadRunner MIPS firmware (`bsw2` / `sub_01fd80`, `sub_04e02c`).
-* Decode speed code lookup tables (`+0x0A & 0x1F`), turn restriction weights (Section 10), and routing cost traversal heuristics.
-* Trace inter-tile crossing logic (Section 6 twins) and hierarchical layer transitions (Section 8) in the firmware. On the data side the levels are known: which street roads and nodes reach `0x03`/`0x02`/`0x01` and how coarse segments are built ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7); still open are the ~4% of runs the disc leaves out and how coarse shapes are simplified.
+### 1. RoadRunner Firmware Route Planner & Cost Functions 🟡 In Progress
+* ✅ **A\* Route Cost Function & Speed/Mode Tables Decoded** (`rpmod` `0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814` → [`04-rr-rpmod-edge-record.md`](docs/fw/04-rr-rpmod-edge-record.md) §21): The planner derives edge cost and travel time solely from `(built_up, form_of_way, road_class)` using 4 mode blends (`W = [0.0, 0.9, 0.0, 0.2]`), junction delays (`0x157788`), and route-option penalties (`0x157bcc`), without reading `S4 +0x0A & 0x1F`.
+* Trace inter-tile crossing logic (Section 6 twins via `sub_04e56c`), hierarchical layer transitions (Section 8), and remaining Ghidra verification items (`FW-0021`, `FW-0026`, `FW-0030`–`FW-0032`). On the data side the levels are known: which street roads and nodes reach `0x03`/`0x02`/`0x01` and how coarse segments are built ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7); still open are the ~4% of runs the disc leaves out and how coarse shapes are simplified.
 
 ### 2. Routable Export Pipeline (GeoPackage / OSRM / Valhalla) 🟠 High
 * ✅ Street level (`0x00`) segments, nodes, geometry, one-ways, turn bans, names and speeds export to GeoPackage, CSV and OSM XML (`tools/export/export_routable.py`, [`examples/05_routable_export`](examples/05_routable_export)); `osrm-extract` reads the result and honours the bans. Checked on a CD against OSM and OSRM ([`03-road-network.md`](docs/carindb/03-road-network.md) §6.7).

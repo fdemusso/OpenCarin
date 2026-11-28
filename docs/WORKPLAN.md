@@ -22,7 +22,7 @@ disagree, the registry wins.
 | D3 | `tools/` layout and rename table | done | [`RENAMES.md`](RENAMES.md); old paths removed from docs |
 | D4 | Visual documentation | done: 9 pages, registry summary and evidence page generated, light/dark contrast and 375 px width checked | sections 1 to 3 of `status.html` stay a legacy restatement of the roadmap, flagged on the page |
 | D5 | Docs corrected against the registry | done; scripts named by the docs but absent from the tree stay cited with a "not in the repo, cannot be re-run" marker on purpose (provenance kept, nothing relies on them) | every item of the three `evidence/AUDIT-*.md` fixed or consciously kept; 16 conflicts in `docs/site/CONFLICTS.md` resolved |
-| D6 | Firmware claims re-checked in Ghidra | queue worked through; route cost still unknown (FW-0019) | queue below empty or each item marked `partial` with the reason |
+| D6 | Firmware claims re-checked in Ghidra | queue worked through; A\* route cost found (`FW-0054`–`FW-0058`, `FW-0019` refuted) | queue below empty or each item marked `partial` with the reason |
 | D7 | Issue triage | #24, #18, #19, #17 closed; the rest waits for the maintainer | see below; needs the maintainer's go-ahead before posting or closing anything |
 | D8 | Legal and history cleanup (`firmware_extracted/`) | deferred on purpose | decided together with the maintainer, last |
 
@@ -61,7 +61,7 @@ Done: FW-0011 instruction sequence, FW-0013, FW-0014 (polarity of `sub_04e9ac`, 
 | FW-0021 | the `hdltmc` switch at `+0x2f620` |
 | new | readers of `0x07` S2 (issue #25) and the S12 to `0x19` link (issue #22) |
 
-The route-cost function is still unfound (roadmap B.6); the registry marks what is and is not known about it.
+The A\* route-cost function (`0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814`) is now traced in `docs/fw/04-rr-rpmod-edge-record.md` §21 (`FW-0054`–`FW-0058`, `FW-0019` refuted); external GOT helpers `gp[-0x7f40]` / `gp[-0x7f58]` and `0x162014` (`gp+0x6688`) remain open.
 
 ## Known hazards (found while building the registry)
 

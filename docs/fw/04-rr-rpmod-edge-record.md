@@ -1,6 +1,6 @@
 # RR `rpmod`: how the DVD route planner reads a road segment
 
-> **Status: 🟡 PARTIAL (2026-09-28).** First pass over the RoadRunner route planner, the
+> **Status: 🟡 PARTIAL (2026-09-28; §21 A\* route cost added 2026-11-28).** First pass over the RoadRunner route planner, the
 > firmware of the unit that reads DB-REL 34 DVDs ([`03-firmware-provenance.md`](03-firmware-provenance.md)).
 > Listing: [`rr_rpmod_edge_unpack.asm`](rr_rpmod_edge_unpack.asm). Field meanings on the
 > data side: [`../carindb/03-road-network.md`](../carindb/03-road-network.md) §6.7.
@@ -1115,9 +1115,62 @@ binary-read candidate: `sub_04e56c`, reached from the turn-feasibility pair `sub
 Item 6's turn-restriction half ("how turn restrictions (S10) apply") is answered the same way: exact
 membership against the per-edge S10 list (`sub_047990`), gated with a now-decoded one-way field
 (`sub_04e914`/`sub_04e9ac`, `+0x15` values 0-3) and a junction-type compatibility check. Item 6's
-cost-function half is still open: nothing in this cluster accumulates a number. The second cluster
+cost-function half is **now solved in §21** (`FW-0054`–`FW-0058`, `FW-0019` refuted): the A\* neighbor
+expander (`0x13e814`) calls `sub_0462c0` (`0x156fb0`), which uses `(built_up, form_of_way, road_class)`
+cost and speed tables (`0x16133c` / `gp[-0x67c0]`), turn delays (`0x157788`), and route-option
+penalties (`0x157bcc`). The second cluster
 (`sub_0043a8`/`sub_03f608`) is a second, separate map-matching consumer of the same unpacker and is not
 the search. **None of this has been cross-checked against real S10/`+0x15` disc data yet** (e.g.
 picking a known one-way street or a known forbidden turn on NAV_DB_21708 and confirming the decoded
 values match) — these are firmware-code readings only, per this doc's existing style for §2/§8-§13, and
 should be treated as 🟡 pending that check, not ✅, until someone runs it against a block.
+
+---
+
+## 21. The A\* route-cost function (`sub_0462c0`), cost tables, and search expansion (2026-11-28)
+
+Ghidra analysis of the real `rpmod` module in `V_2_RR_0101_BMWC01S_app_sw_bsw2` (work copy `rr_bsw2_work`, verified at instruction level by `FW-0054`–`FW-0058`, refuting `FW-0019`) locates the RoadRunner route-search cost pipeline inside `rpmod`:
+
+### 21.1 A\* neighbor expansion (`0x13e814`) → `g`, `h`, `f` (`FW-0058`)
+
+`0x13e814` (`0x13e814..0x13ebe7`) expands neighbors of an open-list edge node:
+
+1. Iterates outgoing adjacent segments via `0x157e78` (first) and `sub_04757c` (`0x15826c`, next).
+2. Calls `0x1464c4` (turn/transition check; rejects `local_15c == 1`).
+3. Calls **`0x156fb0` (`sub_0462c0`)** at `0x13e998` with `(current_edge, neighbor_edge, local_15c == 2, &edge_cost_out[4])`.
+4. Calls **`0x145900`** at `0x13ea34`: adds `g(parent) + edge_cost_out[0]` (`0x145968: addu $t0, $v0, $t0`) into `new_g`, accumulates distance (`edge_cost_out[1]`) and travel time (`edge_cost_out[2]`), and prunes/updates the parent link.
+5. Calls **`0x157e14`** at `0x13ea68`: computes straight-line/corridor distance to the goal via `0x14c1a4` (`/ 100`) and scales it by `gp + 0x6688` via `*(gp - 0x7f40)(*(gp + 0x6688), dist, 0x100)` (`h`).
+6. Forms `f = new_g + h` (`0x13ea84: addu $s2, $t0, $v0`) and inserts/relaxes the state in the A\* hash table and priority structure via **`0x143df0`** (`0x13ea9c`).
+
+### 21.2 Edge-transition cost `0x156fb0` (`sub_0462c0`) (`FW-0054`–`FW-0056`)
+
+`0x156fb0(edge_A, edge_B, flag, out)` operates on **layout 2** edges unpacked by `sub_04e02c` (`0x15ed1c`), which stores the flat 256-entry lookup index at `edge + 0x24` (`0x15f214..0x15f230`, `FW-0054`):
+
+$$\text{edge\_B}+0\text{x}24 = (\text{built\_up}) \times 128 + (\text{form\_of\_way}) \times 8 + (\text{road\_class})$$
+
+(`+0x1B * 0x80 + +0x16 * 8 + +0x18`). `0x156fb0` combines four terms into `out[0..2]`:
+
+* **Base traversal cost (`iVar3`, via `0x15768c`):** calls `*(gp - 0x7f40)(*(gp + 0x668c)[edge_B + 0x24], edge_B + 0x10, 0x100)`, i.e. `(weight * length_m) / 256` (plus an optional TMC/incident adjustment when `gp+0x6635` or `gp+0x6636` is non-zero and `0x47ef8` matches).
+* **Turn / junction / ferry delay (`local_2c`, via `0x157788`):** returns early if `0x157788` returns non-zero; otherwise accumulates delays (in seconds) into `local_2c` from `edge + 0x14` (junction type: `gp-0x6a90/-0x6a8c/-0x6a88 = 9` for types `5/6/7`, `gp-0x6a98 = 1`) and `form == 0x0E / 0x0F` (ferry/rail: `local_14 * 60` or `gp-0x6a80 = 900`), then scales `local_2c` into cost units via `iVar4 = *(gp - 0x7f40)(*(gp + 0x6680), local_2c, 100)`.
+* **Option and transition penalties (`local_30`, via `0x157bcc` and `0x156fb0`):** checks `gp+0x6638` (mode `2`/`3` and motorway ramp transitions), `gp+0x6630` (`edge + 0x20`, `+gp-0x6a6c = 768` / `+gp-0x6a68 = 150000`), `gp+0x6631` (`form 0x0E/0x0F`, `+gp-0x6a5c = 192` / `+gp-0x6a58 = 150000`), `gp+0x6632` (`edge + 0x21`, `+gp-0x6a54 = 192` / `+gp-0x6a50 = 150000`), U-turn (`+gp-0x6a7c = 1600`), `edge_B +0x1D == 0 && edge_B +0x1E == 0 && edge_A +0x1E in {1,3,4,6}` (`+gp-0x6a78 = 200`), and `flag != 0` (`+gp-0x6a60 = 10000`).
+* **Optional category term (`iVar8`):** when `sub_03229c` / `edge_B + 0x1E` (`S4 +0x1D` bits 4–6) triggers, adds `*(gp - 0x7f40)(*(gp + 0x6684), (length_m * 100) / gp[-0x6a4c], 100)` (`gp[-0x6a4c] = 10`), plus `+10000` (or reset to `0`) when `gp+0x6633` matches.
+* **Outputs:** `out[0] = iVar8 + iVar4 + iVar3 + local_30`, `out[1] = edge_B + 0x10` (length in metres), and `out[2] = local_2c + *(gp - 0x7f58)(length_m * 100, gp[-0x67c0][built_up][form][class])` (travel time in seconds).
+
+### 21.3 Mode-dependent weight formula and speed tables from `idata` (`FW-0057`)
+
+`0x16133c` builds **4 routing-mode variants** (`mode = 0..3`, `0x400` bytes each) in `gp + 0x4630 + mode*0x400` (weights) and `gp + 0x5630 + mode*0x400` (speeds × 100), and `0x161790` activates the slice selected by `gp + 0x6638` into `gp + 0x668c` and `gp + 0x6690`:
+
+$$\text{weight}[\text{mode}][\text{bu}][\text{form}][\text{cls}] = \left\lfloor \left( \frac{D_0 \cdot (1 - W[\text{mode}])}{\text{speed\_mps}[\text{bu}][\text{form}][\text{cls}]} + W[\text{mode}] \right) \cdot 256.0 \right\rfloor$$
+
+Reading `rpmod`'s initialized data (`idata` at `0x110cf0 + 0x8bfb0`, `dest = 0x438`, `size = 0x2050`, `GP_BIAS = 0x7ff0`) gives the exact constants:
+
+* `D0 = gp[-0x7408] = 16.0`, `gp + 0x6684 = 1600`, `gp + 0x6680 = floor(16.0 * (1.0 - W[mode]) * 100.0)`.
+* `W[0..3] = gp[-0x7388] = [0.0, 0.9, 0.0, 0.2]` (distance-vs-time blend: `0.0` = fastest / pure time, `0.9` = 90% distance / shortest, `0.2` = mixed).
+* **Cost-table speeds `gp[-0x7268]` (`2 × 16 × 7` `double`s in m/s):**
+  * `built_up = 0`: `form 0` `[36.0, 36.0, 36.0, 36.0, 7.5, 4.5, 3.0]`; `form 3` `[28.0, 24.0, 16.5, 12.0, 7.5, 4.5, 3.0]`; other normal forms (`1,2,4..12,15`) `[24.0, 20.0, 16.5, 12.0, 7.5, 4.5, 3.0]`; `form 13` `[24.0, 20.0, 16.5, 7.2, 4.5, 2.7, 1.8]`; `form 14` `[8.0, 6.7, 5.5, 4.0, 2.5, 1.5, 1.0]`.
+  * `built_up = 1`: `form 0` `[24.0, 24.0, 24.0, 24.0, 5.0, 3.0, 2.0]`; `form 3` `[18.9, 16.0, 11.0, 8.0, 5.0, 3.0, 2.0]`; other normal forms `[16.0, 13.3, 11.0, 8.0, 5.0, 3.0, 2.0]`; `form 13` `[16.0, 13.3, 11.0, 4.2, 3.0, 1.8, 1.2]`; `form 14` `[5.3, 4.5, 3.7, 2.7, 1.7, 1.0, 0.7]`.
+* **ETA / travel-time table `gp[-0x67c0]` (`2 × 16 × 7` `uint32`s in cm/s, used for `out[2]` and `0x118698`):**
+  * `built_up = 0`: `form 0` `[3100, 3100, 3100, 3100, 1700, 1500, 1500]`; `form 1..13, 15` `[2000, 2000, 2000, 1800, 1700, 1500, 1500]`; `form 14` `[420, 200, 140, 140, 140, 140, 140]`.
+  * `built_up = 1`: `form 0` `[2500, 2500, 2500, 2500, 800, 600, 600]`; `form 4..7` `[2000, 1100, 900, 800, 800, 600, 600]`; `form 1..3, 8..13, 15` `[2000, 1000, 800, 800, 800, 600, 600]`; `form 14` `[420, 200, 140, 140, 140, 140, 140]`.
+
+**Consequence for `S4 +0x0A` bits 0–4 (`FW-0018`):** Neither the A\* cost weights nor the `gp[-0x67c0]` travel-time divisor ever read the per-segment speed category (`S4 +0x0A & 0x1F`); RoadRunner derives both route cost and travel time purely from `(built_up, form_of_way, road_class)`. External GOT helpers `*(gp - 0x7f40)` and `*(gp - 0x7f58)` live outside `rpmod` and were not disassembled here (their arithmetic roles are inferred from caller inputs/outputs).
