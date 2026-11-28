@@ -74,7 +74,7 @@ Once initialized, the daemon enters a loop (001022) waiting for signals (via $15
 
 ### Command Dispatch Table (dbd.asm)
 
-Verified 2026-10-09 against the real `dbd` module — extracted from
+Re-read 2026-10-09 against the real `dbd` module (registry FW-0034 partial: the maintainer's Ghidra decompile of a CC-93 module, not re-run here; FW-0035 refuted: the byte-indexed reading of the `.asm` text) — extracted from
 `/CC93_/0560/nav_sw_load` inside `dataset/NAV_SW(v32).iso` with
 `tools/firmware/os9_modules.py` (module `dbd`, file offset `0x60374`, size
 `0x381e`; its bytes match `dbq/dbd.asm`'s text byte-for-byte at every address
@@ -120,7 +120,7 @@ artifact of the missing ×2 scale factor. The semantic labels — Search Query /
 Retrieve-Open / Access-by-ID — are unchanged, since they were assigned by
 position in the sequence, not by the literal command value.)*
 
-*(Note: The previous assumption that $202d was the search query is false. $202d instructs the daemon to safely shut down. The search query is $203d)*.
+*(Note: The previous assumption that $202d was the search query is false. $202d instructs the daemon to safely shut down. ~~The search query is $203d~~ — superseded: that value comes from the unscaled (×1) pass that the paragraph above replaces; the table above gives the search as `$2035` (CONFLICTS C15).)*
 
 ### Absence of Raw Block Parsing in dbd.asm
 

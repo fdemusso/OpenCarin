@@ -1,6 +1,6 @@
 # Firmware Provenance — which unit reads which disc
 
-> **Status: ✅ VERIFIED (2026-09-28).** Read this before citing firmware as evidence.
+> **Status (registry): the platform strings are verified (FW-0022); "RR reads the DVDs, CC-93 cannot" is partial (FW-0023, inference from the DVD stack modules); "routing never reads `0x00`–`0x03`" is refuted (FW-0024).** Read this before citing firmware as evidence.
 > Every firmware in this repo comes from one BMW update CD, `dataset/NAV_SW(v32).iso`
 > (`/abstract`: `BMW Release_08.01`). That CD carries the software for **several hardware
 > generations**, and they do not all read the same discs.
@@ -42,7 +42,7 @@ DVD-9 discs with the `/DB/DB_0` + `/DB/DB_1` split layout.
 | `dbpa`, `db_bh_read`, `db_con` | — / partial | `0x028a78`, `0x09f938`, `0x076700` |
 | `hdlbsi`, `update_carloc`, `gd_man`, `gd_bjl`, `mm`, `hdltmc`, `tpd` | partial | present |
 
-Enumerate with `python tools/firmware/os9_modules.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2`.
+Enumerate with `python tools/firmware/os9_modules.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2` (the extracted modules are in `firmware_extracted/`; older notes and the default path of `tools/firmware/mips_dis.py` say `build/fw/`).
 
 RR `db_pub`'s CF=1 BLOCK_TYPE dispatch (which decoder handles which type) is printed by
 `python tools/firmware/rr_cf1_dispatch.py`; the scale-layer decoder read from it is in
@@ -59,6 +59,7 @@ DVDs, so Mk3 and RR share it.
   **CC-93** evidence: a BMW firmware of an older generation, same CARiN family. Treat it as
   a hint for DB-REL 34, not as proof. Data checks (cross-disc, OSM) decide.
 - Firmware conclusions that were overturned by data came from CC-93 only: "`0x0E` is the
-  routing graph", "`can_traverse` always returns 1", "`rpmod` never reads `0x00` records".
+  routing graph", "`can_traverse` always returns 1", "`rpmod` never reads `0x00` records"
+  (the last is registry FW-0024, refuted; ROAD-0052 refuted).
 - The route planner of the unit that reads our DVDs is RR `rpmod`. First results:
   [`04-rr-rpmod-edge-record.md`](04-rr-rpmod-edge-record.md).
