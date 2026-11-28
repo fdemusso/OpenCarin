@@ -1,10 +1,14 @@
 # Part 3 — Road Network Tables (Parcels)
 
-> **Status: ✅ VERIFIED (STEP 2 & 3 complete, 2026-09-19).** Block/section structure
-> AND field semantics for `0x0E` are fully verified from firmware traces (S0 `A`/`C` and
-> the S2 fields were reinterpreted from disc data on 2026-09-27: §6.3.1). Spatial
-> lookup via `find_parcel(vol, X, Y)` oracle 10/10 PASS. `0x0D`/`0x0F`/`0x11` = name
-> tries for letter-by-letter search (not spatial, §6.3.2). Type `0x00` field semantics are now KNOWN (map drawing). Types `0x01`–`0x03` are assumed identical.
+> **Status: the registry decides** ([`evidence/claims/road.toml`](../../evidence/claims/road.toml),
+> `tmc.toml`; IDs in parentheses). The 2026-09-19 "VERIFIED" banner that stood here is superseded:
+> the `0x0E` structure (S0 `A`, S2 links and house-number ranges) is verified on DVD 21708
+> (ROAD-0037..ROAD-0039; the S2 fields were reinterpreted from disc data on 2026-09-27: §6.3.1), but
+> the `find_parcel(vol, X, Y)` "oracle 10/10 PASS" checked a text index, not a spatial lookup:
+> `0x0D`/`0x0F`/`0x11` are name tries for letter-by-letter search (not spatial, §6.3.2, ROAD-0050 partial).
+> `0x00`–`0x03` field semantics are in §6.7, most of them only partial (ROAD-0009..ROAD-0036); the older
+> sections 6.1, 6.2, 6.5 and 6.6 below are early readings, with the corrections marked where they stand.
+> Only DVD 21708 is available for re-runs; CD and DVD 21734 numbers are contributors'.
 >
 > Related: CF=1 decoding for these types →
 > [`04-cf1-codec.md`](04-cf1-codec.md); open goals → [`06-objectives-roadmap.md`](06-objectives-roadmap.md).
@@ -33,11 +37,17 @@ Sampled 40 blocks per type; `~n` = average approximate size (variable/padded sec
 | `0x09` | 3 | 4 | 488 | | | | | | | | | |
 | `0x0A` | 10 | 8 | 56 | | 12 | | | | | | | |
 | `0x0C` | 10 | 8 | 24 | | ~12 | | ~47 | | | var | var | |
-| `0x0E` | 10 | 8 | 6 | var | | | | | | var | var | |
+| `0x0E` | 10 | 8 | 6 | 24 | | | | | | var | var | |
 | `0x10` | 10 | 8 | ~8 | | | ~25 | | | | var | var | |
 | `0x19` | 1 | ~49 | | | | | | | | | | |
 | `0x1B` | 1 | 500 | | | | | | | | | | |
 
+> **Early empirical sizes, partly superseded (CONFLICTS C5, C6).** This table is a 40-block sample and
+> several rows were corrected later: `0x00` has 15 descriptor entries (S0..S2 share one 10-byte record,
+> ARCH-0045), the `0x0E` S2 record is 24 bytes (ARCH-0047), `0x09` S0 is `u16` item pointers and S1 a `u32`
+> tile list (GEO-0009), `0x0A` has 4 descriptors (ARCH-0025), `0x19` records are 40 bytes (ARCH-0041)
+> and `0x1B` is one 22-byte record (ARCH-0040). Where this table and `01-architecture.md` §3.2.1 / §4 differ, the latter wins.
+>
 > `0x11`, `0x14`, `0x15`, `0x16`, `0x1C`, `0x1D`, `0x1E` are not in the table:
 > most of their blocks use `COMPRESSION_FLAG = 1` (decode → [`04-cf1-codec.md`](04-cf1-codec.md)).
 
@@ -47,7 +57,9 @@ They occupy **2.9 GB of 3.3 GB** of the DB. Identical schema across `0x00`–`0x
 with separate blocks per region (§1.2) suggests **different levels of detail of the
 same structure** (`0x00` = finest, 91,756 blocks; `0x01` = coarser, 2,710 blocks).
 Recurring 10/8/16/6/4-byte sections are compatible with node/edge/geometry lists,
-but **field semantics are NOT verified** and must not be assumed.
+but **field semantics are NOT verified** and must not be assumed. *(Superseded for `0x00`–`0x03`
+by §6.7: the road graph of these types is decoded there; the coarse levels `0x01`–`0x03` use 26-byte
+S4 records and the level links are checked on DVD 21708 only partially: ROAD-0031..ROAD-0033 partial. CONFLICTS C9.)*
 
 ### 6.3 Type `0x0E` (74,247 blocks) — main parcel
 
@@ -85,7 +97,13 @@ Verified on sample:
   This supersedes the "access category" reading of bits 0–1 and the "functional class"
   reading of `B` below; the firmware notes that follow found no routing use of `FLAGS`,
   which is consistent with it being name metadata.
-* `FLAGS` ∈ `{0x00,0x01,0x02,0x10,0x11,0x12}` (3 active bits: lo=bits[1:0] via `getbits(2)`, hi=bit4 via `getbits(1)<<4`).
+> **Superseded readings in the next three bullets** (registry ROAD-0041 partial: `FLAGS` bits 0–1 =
+> kind of name, bit 4 = word-reordered form, `B` = language; ROAD-0042 refuted: bit 4 is **not** a
+> one-way flag). The "access category" reading of bits 0–1, the "functional class" reading of `B`
+> and the discussion of bit 4 as one-way direction are kept for history only. The actual one-way
+> field is S4 `+0x0B & 0x30` (ROAD-0011, §6.7).
+>
+> * `FLAGS` ∈ `{0x00,0x01,0x02,0x10,0x11,0x12}` (3 active bits: lo=bits[1:0] via `getbits(2)`, hi=bit4 via `getbits(1)<<4`).
   Global distribution across 563 CF=1 blocks (218 k records): 0x00=67.1 %, 0x10=26.4 %, 0x01=4.5 %, 0x11=1.3 %, 0x02=0.6 %, 0x12=0.1 %.
   **Hypothesis "bit4 = one-way": FALSIFIED by full firmware static analysis (2026-09-20).**
   - bit4 = 0 → bidirectional; bit4 = 1 → one-way: **NOT CONFIRMED**. Spatial correlation with
@@ -109,7 +127,7 @@ Verified on sample:
   from OS-9 restriction/turn tables queried via `jsr -$7258(a6)` / `jsr -$724c(a6)`, not from the
   arc FLAGS field. FLAGS bit4 may be a map-rendering category (road importance/direction for pbp)
   rather than a routing control bit. OSM visual overlay may clarify its cartographic meaning.
-  **Twin-arc test (2026-09-20, `scripts/test_twin_arcs.py`, 50 blocks / 1915 arcs):**
+  **Twin-arc test (2026-09-20, `scripts/test_twin_arcs.py` — no longer in the repo, so not re-runnable; 50 blocks / 1915 arcs):**
   Cross-block global twin rate: 0x00 = 21.5 %, 0x10 = 22.1 %, delta = −0.7 %.
   **Result: SMENTITO (paired-arc model).** Arcs stored once per segment regardless of FLAGS value.
   The "direction = topology" model is false. FLAGS bit4 constraint is NOT expressed through paired
@@ -117,7 +135,7 @@ Verified on sample:
   map-rendering / road-category flag, not a routing direction bit).
 * `B` ∈ `{1,2,3,4,5,6}` in CF=1 blocks (3-bit field, `getbits(3)`, inherited across records).
   Distribution: B=1 43 %, B=4 19 %, B=5 15 %, B=3 14 %, B=2 6 %, B=6 3 %.
-  Functional class (road category); CF=0 blocks may also carry the sentinel value `0xFF` ("absent").
+  ~~Functional class (road category)~~ superseded: `B` is the language of the name (ROAD-0041); CF=0 blocks may also carry the sentinel value `0xFF` ("absent").
 * `C` is usually `0x0000`; when non-zero it points to a **locality** string in the same
   text area, used to tell apart streets with the same name (e.g. `haddington road` →
   `dublin 4`). In `0x0C` blocks it is an internal pointer to the name blob.
@@ -128,14 +146,19 @@ PARCEL_S0_FMT = ">HBBHH"        # 8 bytes: A, FLAGS, B, C(name/aux ptr or 0), D(
 
 ### 6.3.1 Type `0x0E` CF=1 decoder & semantics
 
-**Routing architecture** (from firmware): the routing engine (`rpmod`) and query
+> **Refuted (ROAD-0052, FW-0024).** The paragraph below is the CC-93 hand reading. The RR
+> `rpmod` `sub_01fd80` does read `0x00` S4 records (FW-0001..FW-0007), and the road graph of §6.7 is in `0x00`–`0x03`.
+> "Routing is NOT precalculated" and "never reads `0x00`–`0x03`" must not be used; the
+> last paragraph of this subsection already says the same.
+
+**Routing architecture** (from firmware, CC-93 reading): the routing engine (`rpmod`) and query
 engine (`dbq`) request ONLY `BLOCK_TYPE` `0x0E` (parcels), `0x10` (street names),
 and `0x12` (root). They **never** read `0x00`–`0x03` (those are `pbp` map-drawing)
 nor `0x04` (house-number index). Thus **routing is NOT precalculated**: the firmware
 reconstructs the network hierarchy, valid paths, and turn costs at runtime from the
 base `0x0E` topology.
 
-**Layout of the CF=1 `0x0E` block** (S0/S1 structure ✅ VERIFIED 2026-09-18, oracle 67/67 blocks; S2 ✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace `pbp+0x41c0`):
+**Layout of the CF=1 `0x0E` block** (S0/S1 structure: oracle 67/67 blocks, 2026-09-18, of which the registry re-ran 10 sampled blocks — ARCH-0047 partial, CODEC-0017 partial; S2: pbp m68k write trace `pbp+0x41c0`, CC-93 text only; the S2 field meanings are verified on DVD 21708 from disc data, ROAD-0038, ROAD-0039):
 - **Prologue**: `T[0x2b]` (48 bytes).
 - **Bitstream pre-header** (raw bytes, copied before `bits_init`):
   - 2 bytes: Count *N* (number of 12-byte anchor structs)
@@ -155,13 +178,13 @@ base `0x0E` topology.
     S2 records has a non-`0x7FFF` range): 2,510 / 2,510, and 0 for all 4,363 others (CD-ID 21594).
   - `+4–5`: zero (not decoded); 0 in all 6,873 records sampled on CD-ID 21594.
 - **Section 2** (street → map link, `T[0x42]` = 24 bytes; earlier read as geometry):
-  unpacked from the bitstream using the anchor table. Algorithm (✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace — `pbp+0x41c0`):
+  unpacked from the bitstream using the anchor table. Algorithm (2026-09-19, from the pbp m68k write trace `pbp+0x41c0`; hand-read, so partial — CODEC-0004; the 15-bit width from sub-revision 9 is verified, CODEC-0011):
   - `idx_N = getbits(bits_needed(count_N))` → selects 12-byte anchor
   - `has_deltas = getbits(1)`
   - if `has_deltas`: for each of 4 fields: `is_16=getbits(1)`; `val=getbits(16 if is_16 else M_hi)`
   - else: 4 × sentinel `0x7FFF` — no geometry
   - `val1 = getbits(13 if subrel < 9 else 15) << 1`; `val2 = getbits(M_lo)`
-  - **Output byte layout** (✅ VERIFIED 2026-09-19, oracle: pbp m68k write trace):
+  - **Output byte layout** (2026-09-19, pbp m68k write trace; the field meanings below it are ROAD-0038, verified):
 
     | offset | size | content |
     |--------|------|---------|
@@ -251,9 +274,9 @@ for each S2 record i:
 Oracle: for each non-sentinel record with anchor in block's anchor bbox,
 `|pt.coord − anchor| ≤ max_magnitude_k` (32767 for is_16, `1<<(M_hi−1)` otherwise).
 
-> Implementation: `carin/parser/cf1.py` — `decode_type0E` + `_dec_0e_s0/s1/s2` (decoder);
-> `encode_type0E` + `BitWriter` (serializer, ✅ STEP 4, oracle 10/10 PASS 2026-09-19);
-> `decode_s2_coords` (coord reconstruction, ✅ STEP 5, oracle 10/10 PASS 2026-09-19).
+> Implementation: `carin/parser/cf1/decoder_0e.py` — `decode_type0E` + `_dec_0e_s0/s1/s2` (decoder);
+> `encode_type0E` + `BitWriter` (serializer, oracle 10/10 PASS 2026-09-19, sampled: CODEC-0017 partial);
+> `decode_s2_coords` (coord reconstruction, oracle 10/10 PASS 2026-09-19, but **refuted as geometry**: ROAD-0040, see above).
 > Firmware listing: `docs/fw/pbp_0x0E_decoder.asm`. Decoder entry `pbp+0x4320`
 > (= `db_pub+0x1e98`); common section loop `pbp+0x40b0`; S2 handler `pbp+0x41c0`; `$694e` = memmove.
 
