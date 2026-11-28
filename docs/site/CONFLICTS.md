@@ -33,3 +33,26 @@ in the source docs was edited. Section references are `file#section`.
 * Which of the six `0x17` coordinate pairs is which, the bits of `+0x02` / `+0x05`, and the `flags >> 10` bits of S12: listed as open, not drawn beyond the open marker.
 * The meaning of `+0x1C` (500/300/1000/500) in `0x0A` records: stated open; only listed.
 * Whether CD 2952 and 21594 carry superblock `+0x22` values: the docs never state them, so the sub-revision table shows "not stated".
+
+## Resolved in the source docs (2026-11-28, see `docs/DOCS-CORRECTIONS.md`)
+
+The source docs were edited against the evidence registry; the site pages are not regenerated yet. Per conflict:
+
+| # | Outcome in the source docs |
+|---|---|
+| C1 | Descriptor `{0x68, 31}` kept (30 types + the `0xA4` terminator); the "BLOCK_TYPE_LIST is 30 u16" statement is ARCH-0011 (verified). Still no registry claim for the descriptor itself |
+| C2 | `01-architecture` §3.1 now shows `{0x0068, 31}`; the BLOCK_ID reading is marked disputed. **Open** (no claim) |
+| C3 | Marked disputed in `01-architecture` §3.1: 25 entries (ARCH-0012) against 30 types. **Open**: which 5 types have no entry |
+| C4 | B wins: `0x0C` S1 is a 24-byte city record (ARCH-0031 verified; ARCH-0032 refuted). §3.2.1 rows and §4.6 corrected |
+| C5 | B wins per field (ARCH-0045, ARCH-0041, ARCH-0040, GEO-0009); `03-road-network` §6.1 carries a superseded note |
+| C6 | B wins: S0..S2 share the 10-byte `T[0x40]` (ARCH-0045); the 24-byte bounding-box reading is marked superseded in §6.6 |
+| C7 | **Open**: no registry claim for the `0x00` S3 semantics; both docs now say so |
+| C8 | B wins (ROAD-0003 refuted, ROAD-0002 verified); §6.6 marks the BSP text refuted |
+| C9 | B, but only partial (ROAD-0031..ROAD-0033); §6.2 carries a superseded note |
+| C10 | Neutral "marks": toll points only on the Irish CD (ROAD-0027 refuted as a general reading) |
+| C11 | Per disc: `+88` on DB-REL 34 (ROAD-0008 verified), `+84` on DB-REL 22; both places now say so |
+| C12 | `+0x22` (0x60 on the DVDs) and `calibrate()` (9) are two different numbers (FW-0038); the "subrel" columns say which one is meant |
+| C13 | The "no remaining ports" sentence is struck; RR-vs-Mk3 for `0x0E` and `0x29` stays open (CODEC-0022 unknown) |
+| C14 | **Not touched**: the contradiction sits in `docs/fw/04` §2 (another agent). The carindb docs say RR reads pass `0x1B` (CODEC-0019 partial) |
+| C15 | Table (`$2035`) wins; the trailing `$203d` note is struck (FW-0035 refuted, FW-0034 partial) |
+| C16 | `02-geo` §7.3: the 98,304 grid is refuted (GEO-0012); `find_bbox` marked superseded in §7.4 and §7.5 |
