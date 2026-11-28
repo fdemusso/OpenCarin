@@ -65,7 +65,7 @@ The route-cost function is still unfound (roadmap B.6); the registry marks what 
 
 ## Known hazards (found while building the registry)
 
-- `examples/01_extract_country_network/export_gpkg.py` and `export_geojson.py` call `decode_s2_coords`, whose premise (S2 holds coordinate deltas) is refuted; their geometry is wrong. The function now warns. Fix the examples to use `decode_s2_links` or retire them.
+- `examples/01_extract_country_network` exported wrong geometry (it relied on `decode_s2_coords`, a refuted premise). Moved to `legacy/superseded/`; `decode_s2_coords` now warns.
 - The CF=1 decoders are qualified on DB-REL 34 DVDs only; DB-REL 22 and 26 are untested for the scale layers.
 - Writer claims (`carin/export`, `examples/04`) are proven on disc images and one CNI1 unit, not on a DVD-reading unit.
 - `fw/04` carries 45 sections, 3 of which cite a re-runnable script. Treat it as notes until each section has registry claims.

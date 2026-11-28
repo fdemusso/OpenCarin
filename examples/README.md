@@ -4,12 +4,8 @@ This directory contains practical examples and scripts that demonstrate how to u
 
 ## Available Examples
 
-### `01_extract_country_network`
-Demonstrates how to extract the full road network (graph) for a single country. Since the CARINdb does not partition the topological graph by country ID, this example uses a **spatial extraction method**:
-1. Uses a standard WGS84 GeoJSON of the target country.
-2. Projects the boundaries into CARIN's internal coordinate system.
-3. Filters the spatial index of all 74,247 `0x0E` road parcels to find exact geometric intersections.
-4. Outputs the specific list of `0x0E` virtual sectors containing the country's roads.
+### `01_extract_country_network` (retired)
+Moved to `legacy/superseded/example_01_extract_country_network/`: it assumed `0x0E` is the road graph and that S2 holds coordinates, both disproved. Use `05_routable_export` instead.
 
 ### `03_address_lookup`
 Looks up a street address (country, city, street, number) through the disc's own search structures (`0x0A` → `0x0D` → `0x0C` → `0x0F` → `0x0E` → `0x00` / `0x04`) and prints its position, with an OpenStreetMap link to check it.
