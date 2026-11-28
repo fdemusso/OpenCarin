@@ -113,6 +113,7 @@ pub fn run(path: &str, sample_zlib: usize, no_counts: bool) -> i32 {
     r.ok("H", cfc.keys().all(|c| *c <= 2), format!("COMPRESSION_FLAG values {:?}", cfc.keys().collect::<Vec<_>>()));
     r.ok("H", blocks.values().all(|b| b.0 >= 1), "every block has length >= 1");
     println!("INFO max length {maxlen} max usize {maxus}");
+    r.ok("H", maxlen == 96 && maxus == 96, format!("largest block {maxlen} sectors, largest UNCOMPRESSED_SIZE {maxus} sectors"));
     r.ok("H", !types.contains_key(&0x05), "no block of type 0x05");
     let cf1_types: Vec<u16> = cf1_n.keys().copied().collect();
     r.ok(

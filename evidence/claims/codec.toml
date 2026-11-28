@@ -6,7 +6,7 @@ statement = "On DVD 21708 every one of the 86,107 CF=1 type 0x00 tiles decodes (
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/06-objectives-roadmap.md#1"]
 source = "own"
-notes = "21734 (91,651 tiles) is reported in the doc but not available locally."
+notes = "21734 (91,651 tiles) is reported in the doc but not available locally. 21734 counterpart: CODEC-0023 (replaces the earlier remark that 21734 was not available locally)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -23,7 +23,7 @@ statement = "On DVD 21708 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
 source = "own"
-notes = "9,763 CF=1 blocks of the six types on 21708; the doc's 20,227 / 25,988 counts include DVD 21734, which is not available locally."
+notes = "9,763 CF=1 blocks of the six types on 21708; the doc's 20,227 / 25,988 counts include DVD 21734, which is not available locally. 21734 counterpart: CODEC-0024 (21734 is available locally)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -41,18 +41,24 @@ timeout_s = 900
 
 [[claim]]
 id = "CODEC-0003"
-statement = "CF=1 occurs on DVD 21708 only for types 0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E, so those decoders cover every packed block of the disc."
+statement = "CF=1 occurs on DVDs 21708 and 21734 only for types 0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E, so those decoders cover every packed block of the disc."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#the-one-line-answer", "docs/carindb/06-objectives-roadmap.md#1"]
 source = "own"
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 900
 
 [[claim]]
@@ -79,13 +85,13 @@ timeout_s = 1800
 
 [[claim]]
 id = "CODEC-0005"
-statement = "The pass order of the RR 0x00 decoder (pass 0x14 on S0/S1/S2/S4 + inline S5-S7, S11; dec_text without a flag; pass 0x15 on S0 and S4 including the sentinel record's +0x16 pointer, S13 inline; pass 0x17 inline S14, S2, S1, S0 and two flagged dec_text; pass 0x1B on S4 without sentinel) is the stream order of the packed tiles of DVD 21708."
+statement = "The pass order of the RR 0x00 decoder (pass 0x14 on S0/S1/S2/S4 + inline S5-S7, S11; dec_text without a flag; pass 0x15 on S0 and S4 including the sentinel record's +0x16 pointer, S13 inline; pass 0x17 inline S14, S2, S1, S0 and two flagged dec_text; pass 0x1B on S4 without sentinel) is the stream order of the packed tiles of DVDs 21708 and 21734."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12"]
 source = "own"
-notes = "Data-level: 86,107 / 86,107 tiles pass; before the sentinel and pass 0x1B fix 0 of 86,107 did (history, not re-runnable). The mapping to RR sub_005e6c addresses is firmware evidence, not recorded here."
+notes = "Data-level: 86,107 / 86,107 tiles pass on 21708 and 91,651 / 91,651 on 21734; before the sentinel and pass 0x1B fix 0 of 86,107 did (history, not re-runnable). The mapping to RR sub_005e6c addresses is firmware evidence, not recorded here."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
@@ -98,6 +104,12 @@ kind = "check"
 cmd = "uv run --with pytest --with numpy python -m pytest -q tests/test_cf1_type00_passes.py"
 needs = []
 timeout_s = 300
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
 
 [[claim]]
 id = "CODEC-0006"
@@ -146,19 +158,25 @@ timeout_s = 1800
 
 [[claim]]
 id = "CODEC-0009"
-statement = "In the CF=1 scale-layer blocks of DVD 21708 the S2 +0x0E u16 is read as getbits(1) ? getbits(16) : previous value for each of the count + 1 S2 records after the last text flag, and this consumes every remaining set bit of all packed blocks with a non-empty S2."
+statement = "In the CF=1 scale-layer blocks of DVDs 21708 and 21734 the S2 +0x0E u16 is read as getbits(1) ? getbits(16) : previous value for each of the count + 1 S2 records after the last text flag, and this consumes every remaining set bit of all packed blocks with a non-empty S2."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
 source = "own"
 notes = "Data-derived; no RR build reads this pass. The oracle checks zero padding after the last bit read."
 [claim.scope]
-discs = ["21708"]
+discs = ["21708", "21734"]
 db_rel = [34]
 units = ["roadrunner"]
 [[claim.evidence]]
 kind = "check"
 cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
 timeout_s = 1800
 
 [[claim]]
@@ -178,7 +196,7 @@ statement = "On DVD 21708 (superblock +0x22 = 0x0060, subrel >= 9) the section 6
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.7"]
 source = "own"
-notes = "Only the >= 9 side is checked here (sample of 150 tiles). The < 9 side (14 / 13 bits) is on CDs: see the per-disc claim below."
+notes = "Only the >= 9 side is checked here (sample of 150 tiles). The < 9 side (14 / 13 bits) is on CDs: see the per-disc claim below. 21734 counterpart: CODEC-0025."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -388,3 +406,69 @@ notes = "Roadmap item: CDs were checked with 0x00 shape/name scores only, 0x14-0
 discs = []
 db_rel = [22, 26]
 units = []
+
+[[claim]]
+id = "CODEC-0023"
+statement = "On DVD 21734 every one of the 91,651 CF=1 type 0x00 tiles decodes (with the per-disc subrel 9) to a block that passes the structural oracle oracle_type00.py, an oracle that is independent of the decoder and passes all 809 CF=0 and 6,895 CF=2 type 0x00 tiles of the same disc."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/06-objectives-roadmap.md#1"]
+source = "own"
+notes = "Counterpart of CODEC-0001."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-type00 --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "CODEC-0024"
+statement = "On DVD 21734 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E (250 / 2,265 / 11,049 / 544 / 103 / 14) decodes to a block that passes oracle_scale_layers.py, which also passes all 8,774 CF=0 and CF=2 blocks of the same types on that disc."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.11"]
+source = "own"
+notes = "Counterpart of CODEC-0002. 14,225 CF=1 blocks of the six types on 21734 (9,763 on 21708)."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "CODEC-0025"
+statement = "On DVD 21734 (superblock +0x22 = 0x0060, subrel >= 9) the section 6 field of packed 0x00 tiles is 16 bits wide and the 0x0E S2 val1 field 15 bits wide: decoding sampled tiles with the 14-bit width fails the oracle on 150 of 150 tiles, the 16-bit width passes all 150, the data-driven calibration picks subrel 9, and the type 0x0E CF=1 oracle passes the 9 sampled blocks."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md#9.11.7"]
+source = "own"
+notes = "Counterpart of CODEC-0011 (149 of 150 on 21708). The 150-tile samples differ between the discs. oracle_type0e.py skips its fixed 21708 sector on other discs."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- subrel dataset/High_2019_WE_SC_SL.bin --expect 9"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
