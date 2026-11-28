@@ -1036,6 +1036,8 @@ read, forward-link/tile-crossing primitive sitting exactly where that mechanism 
 
 ### 20.3 `sub_04757c` / `sub_0476f4`: the turn-feasibility gate (read in full, mirror-image pair)
 
+> **Correction (Ghidra re-read, FW-0041..FW-0045):** `sub_04757c` and `sub_0476f4` are *not* a mirror-image pair. `sub_04757c` has no S10 lookup and applies a class threshold against `gp-0x7440`; only `sub_0476f4` calls `sub_047990`, reaching the one-way helpers through `sub_047830`. "Feasibility gate" is an interpretation. Also, dbq has eleven `+0x0A` byte loads (FW-0051), so "no other module" in §20.5 is wrong.
+
 Both functions have the same shape: loop calling `sub_04e56c` to advance from edge `rec` (`$s0`/`$s1`)
 toward a target, then gate the advance with:
 
