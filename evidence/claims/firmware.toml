@@ -485,7 +485,7 @@ statement = "S4 +0x1D bits 4-6 are read as a 3-bit number by dbq sub_00fc28 (des
 status = "partial"
 docs = ["docs/fw/04-rr-rpmod-edge-record.md#8-chain-byte-0x0d-the-second-edge-layout-and-0x1d-bits-4-6-2026-10-01", "docs/fw/04-rr-rpmod-edge-record.md#6-dbq-builds-a-52-byte-segment-descriptor-2026-10-01"]
 source = "own"
-notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from scripts/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023)."
+notes = "Hand-read listings of three modules. Ghidra queue: dbq sub_00fc28, rpmod sub_04e02c, gd_bjl sub_00a810 (all module-relative; add each module base from tools/firmware/os9_modules.py). Meaning of the values stays unknown (ROAD-0023)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -569,7 +569,7 @@ statement = "CC-93 dbd's command jump table (commands $2033..$2038) maps to hand
 status = "partial"
 docs = ["docs/carindb/06-objectives-roadmap.md#e-housekeeping", "docs/fw/02-dbq-engine-mechanics.md"]
 source = "own"
-notes = "Recovered by decompiling the real dbd module (file offset 0x60374, size 0x381e of /CC93_/0560/nav_sw_load) in Ghidra by the maintainer; not re-verified here (no Ghidra). CC-93 only, so partial at best. Module extraction: scripts/firmware/os9_modules.py on the extracted file."
+notes = "Recovered by decompiling the real dbd module (file offset 0x60374, size 0x381e of /CC93_/0560/nav_sw_load) in Ghidra by the maintainer; not re-verified here (no Ghidra). CC-93 only, so partial at best. Module extraction: tools/firmware/os9_modules.py on the extracted file."
 [claim.scope]
 discs = []
 db_rel = []
@@ -605,7 +605,7 @@ statement = "CC-93 rpmod stores the 0x04 record size with 'move.w #$8, -$7e7a(a6
 status = "partial"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "Hand-read CC-93 listing (rpmod.asm lines 31577, 22792-22952). The CC-93 module is extractable from NAV_SW(v32).iso with scripts/firmware/os9_modules.py and the claim could be rechecked on the real bytes; not done. The disc-side record is 10 bytes (ROAD-0046), so this is a hint only."
+notes = "Hand-read CC-93 listing (rpmod.asm lines 31577, 22792-22952). The CC-93 module is extractable from NAV_SW(v32).iso with tools/firmware/os9_modules.py and the claim could be rechecked on the real bytes; not done. The disc-side record is 10 bytes (ROAD-0046), so this is a hint only."
 [claim.scope]
 discs = []
 db_rel = []

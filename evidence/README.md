@@ -11,7 +11,7 @@ Each `[[claim]]` table:
 
 | key | type | meaning |
 |---|---|---|
-| `id` | string | stable ID: `<AREA>-<NNNN>`, never reused (e.g. `GEO-0007`) |
+| `id` | string | stable ID: `<AREA>-<NNNN>`, never reused (e.g. `GEO-0007`); the area is the file name in capitals or its short form (`architecture` → `ARCH`, `firmware` → `FW`) |
 | `statement` | string | one falsifiable sentence, in English |
 | `status` | enum | `verified`, `partial`, `unknown`, `hypothesis`, `refuted` (see below) |
 | `scope.discs` | list of strings | CD-IDs the claim was checked on (see `docs/carindb/09-known-discs.md`) |
@@ -41,7 +41,7 @@ Each `[[claim]]` table:
 | `address` | address(es) in Ghidra's listing |
 | `what` | what the instruction sequence shows |
 
-`kind = "external"`: a contributor observation (issue/PR link) nobody here re-ran. Cannot carry `verified`.
+`kind = "external"`: a contributor observation nobody here re-ran. Cannot carry `verified`. Keys: `ref` (free text: issue/PR, contributor, disc, doc section) and optional `url`.
 
 ### Status rules
 

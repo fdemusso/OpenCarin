@@ -3,8 +3,8 @@
 # 06-objectives-roadmap.md. Local data: NAV_DB_21708.ISO only. Contributor discs (2007 Master CD,
 # CD-ID 5944) are external evidence and never make a claim verified.
 # Shorthand for the commands (written out in full below):
-#   IDX = scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO [--geometry]
-#   LOC = scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100  (sampled)
+#   IDX = tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO [--geometry]
+#   LOC = tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100  (sampled)
 
 [[claim]]
 id = "TMC-0001"
@@ -19,7 +19,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -36,7 +36,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -53,7 +53,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -70,7 +70,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -87,7 +87,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -104,7 +104,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -121,7 +121,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -138,7 +138,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -155,7 +155,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -172,7 +172,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
+cmd = "uv run --with pytest python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -206,7 +206,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -223,7 +223,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -240,7 +240,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -257,7 +257,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -274,7 +274,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -378,7 +378,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python scripts/routing/check_carinet.py dataset/NAV_DB_21708.ISO"
+cmd = "uv run --with pytest python tools/verify/check_carinet.py dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 

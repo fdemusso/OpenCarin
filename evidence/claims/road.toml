@@ -218,7 +218,7 @@ statement = "S4 +0x18 & 3 is the segment's slip role (1 on-slip, 2 off-slip, 3 l
 status = "partial"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Slip role: every segment with a slip form has the same role in +0x18 & 3 (pass18_baseline.py, not in repo). Tunnel flag: 8 of 8 matched segments are OSM underpasses, recall 5 of 44 only. Firmware side FW-0005 (tunnel, DB-REL >= 27) and FW-0015 (slip role)."
+notes = "Slip role: every segment with a slip form has the same role in +0x18 & 3 (s4_flag18_stats.py, not in repo). Tunnel flag: 8 of 8 matched segments are OSM underpasses, recall 5 of 44 only. Firmware side FW-0005 (tunnel, DB-REL >= 27) and FW-0015 (slip role)."
 
 [[claim]]
 id = "ROAD-0019"
@@ -544,7 +544,7 @@ statement = "In a 0x04 record (f0 f1 f2 f3 f4), f0 / f1 are the numbers at the s
 status = "partial"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "Against OSM addresses in Bari / Modugno on 21708: orientation 97.6% (205 of 210 sides), side 91% / 95%, ~9% of segments disagree. scripts/routing/check_house_number_sides.py needs an Overpass JSON that is not in the repo, so it was not re-run. Other countries and scheme 1 untested. Proof recipe (not a registry check, needs the Overpass file): scripts/routing/check_house_number_sides.py --osm osm_modugno.json --bbox 16.74 41.06 16.83 41.12."
+notes = "Against OSM addresses in Bari / Modugno on 21708: orientation 97.6% (205 of 210 sides), side 91% / 95%, ~9% of segments disagree. tools/verify/check_house_number_sides.py needs an Overpass JSON that is not in the repo, so it was not re-run. Other countries and scheme 1 untested. Proof recipe (not a registry check, needs the Overpass file): tools/verify/check_house_number_sides.py --osm osm_modugno.json --bbox 16.74 41.06 16.83 41.12."
 
 [[claim]]
 id = "ROAD-0050"
@@ -576,7 +576,7 @@ statement = "A 0x00 tile edited in place with the same record counts (node posit
 status = "partial"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "scripts/codec_cf1/check_tile00_relayout.py is named in the doc but is not under scripts/ in this tree (it may be on another branch), so it was not run. Not run on a unit; belongs to the writer / codec area."
+notes = "tools/verify/check_tile00_relayout.py is named in the doc but is not under scripts/ in this tree (it may be on another branch), so it was not run. Not run on a unit; belongs to the writer / codec area."
 
 [[claim]]
 id = "ROAD-0054"

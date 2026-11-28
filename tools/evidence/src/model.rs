@@ -41,6 +41,7 @@ pub struct Evidence {
     pub what: Option<String>,
     // external
     pub url: Option<String>,
+    pub r#ref: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -155,6 +156,15 @@ pub fn load_all(dir: &Path) -> (Vec<LoadedClaim>, Vec<String>) {
     (claims, errors)
 }
 
+/// Short ID prefix a file area may use besides its own name (`firmware.toml` -> `FW-0001`).
+fn id_prefix(area: &str) -> &str {
+    match area {
+        "ARCHITECTURE" => "ARCH",
+        "FIRMWARE" => "FW",
+        other => other,
+    }
+}
+
 /// Schema/rule checks for one claim; returns messages without the claim prefix.
 pub fn validate_claim(lc: &LoadedClaim) -> Vec<String> {
     let c = &lc.claim;
@@ -163,7 +173,7 @@ pub fn validate_claim(lc: &LoadedClaim) -> Vec<String> {
         e.push("missing id".into());
     } else if !id_format_ok(&c.id) {
         e.push(format!("id `{}` is not <AREA>-<NNNN> (uppercase area, 4 digits)", c.id));
-    } else if area_of(&c.id) != lc.area {
+    } else if area_of(&c.id) != lc.area && area_of(&c.id) != id_prefix(&lc.area) {
         e.push(format!("id area `{}` does not match file area `{}`", area_of(&c.id), lc.area));
     }
     if c.statement.trim().is_empty() {

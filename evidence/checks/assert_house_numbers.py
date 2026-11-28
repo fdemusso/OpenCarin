@@ -1,4 +1,4 @@
-"""Evidence wrapper: scripts/routing/check_04_house_numbers.py only prints, it always exits 0.
+"""Evidence wrapper: tools/verify/check_house_numbers.py only prints, it always exits 0.
 This runs it and turns its printed numbers into assertions (03-road-network.md 6.4):
 
   - every 0x04 block's +0x0C is the BLOCK_ID of a 0x00 tile and no tile has two 0x04 blocks
@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 iso = sys.argv[1]
-out = subprocess.run([sys.executable, "scripts/routing/check_04_house_numbers.py", "--iso", iso],
+out = subprocess.run([sys.executable, "tools/verify/check_house_numbers.py", "--iso", iso],
                      capture_output=True, text=True).stdout
 print(out)
 problems = []

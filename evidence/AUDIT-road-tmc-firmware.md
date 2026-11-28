@@ -17,7 +17,7 @@ Totals: 43 verified, 52 partial, 14 refuted, 8 unknown, 5 hypothesis (122 claims
   blocks), every 20th 0x17 block (`tmc_record_size.py`), every 100th 0x00 tile for section 12
   (`check_tmc_locations.py --s12 --stride 100`), 200 tiles for the 0x04 record counts (the doc script's own sample).
 - New helper scripts, all under `evidence/checks/`: `road_s4_graph.py`, `road_0e_links.py`,
-  `assert_house_numbers.py` (wraps `scripts/routing/check_04_house_numbers.py`, which only prints and always exits 0),
+  `assert_house_numbers.py` (wraps `tools/verify/check_house_numbers.py`, which only prints and always exits 0),
   `tmc_record_size.py`, `sb_subrel.py`, `fw_ins.py`, `fw_count.py`, `fw_strings.py`.
 - Firmware instruction checks use capstone on `firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2`
   (sha256 `98afaf12...86fd2`). They prove which instruction sits at a file offset (word-by-word sweep for
@@ -39,7 +39,7 @@ One line each: the check that would turn it into `verified`.
 ### road
 
 - ROAD-0009 speed category (+0x0A bits 0-4): needs an OSM `maxspeed` match on a disc plus extract; nothing in the repo does it for 21708 (CHANGES.md of examples/06 is the nearest).
-- ROAD-0010 form of way: add a 21708 check that slip forms (1/2/3/8/9/0xA) have the same role in `+0x18 & 3` (the `pass18_baseline.py` named in the doc is not in the repo).
+- ROAD-0010 form of way: add a 21708 check that slip forms (1/2/3/8/9/0xA) have the same role in `+0x18 & 3` (the `s4_flag18_stats.py` named in the doc is not in the repo).
 - ROAD-0011 direction bits: needs OSM `oneway` matching (Dublin extract, CD 21594) or a graph-only check (every form-1/2/3 slip is one-way).
 - ROAD-0012 toll bit: needs OSM `toll=yes` matching, not local.
 - ROAD-0013 bearings: compare `+0x0E/+0x0F` with the polyline bearings of the first / last shape segment, as `road_s4_graph.py` does for lengths (about 20 lines).
@@ -62,7 +62,7 @@ One line each: the check that would turn it into `verified`.
 - ROAD-0044 "no topology in 0x0E": negative claim, cannot be proven by a check.
 - ROAD-0049 left / right sides: needs the Overpass JSON that `check_house_number_sides.py` reads.
 - ROAD-0050 tries: no walking script is in `scripts/` (PR #13); write `check_tries.py` that follows 0x0A -> 0x0D -> 0x0C -> 0x0F -> 0x0E on 21708.
-- ROAD-0053 tile relayout round-trip: `scripts/codec_cf1/check_tile00_relayout.py` is referenced but not present in this tree.
+- ROAD-0053 tile relayout round-trip: `tools/verify/check_tile00_relayout.py` is referenced but not present in this tree.
 - ROAD-0054 (unit test), ROAD-0055 (2007 CD + OSRM): not reproducible here.
 
 ### tmc
@@ -80,7 +80,7 @@ One line each: the check that would turn it into `verified`.
 - FW-0016 DB-REL < 27 slip jump table: read 16 words at the table after 0x173e5c with `fw_ins.py 'ADDR: u32 ...'`.
 - FW-0018, FW-0019 speed / cost: negative or unknown, see the queue below.
 - FW-0020 .. FW-0032: hand-read listings (see queue).
-- FW-0034, FW-0036, FW-0037 CC-93: extract the module with `scripts/firmware/os9_modules.py` and re-read the bytes, or Ghidra.
+- FW-0034, FW-0036, FW-0037 CC-93: extract the module with `tools/firmware/os9_modules.py` and re-read the bytes, or Ghidra.
 
 ## Ghidra re-verification queue
 
@@ -117,7 +117,7 @@ dbq 0x0b7ee0); sub_XXXXXX names are module-relative as in `docs/fw`.
 7. `docs/carindb/03` 6.7 says S4 `+0x06` / `+0x08` zero means none; on 21708, 169 of 106,235 sampled pointers target the tile's sentinel record instead (ROAD-0002). Unmentioned in the docs.
 8. `docs/fw/04` section 2 last paragraph says packed tiles have no `+0x18` pass and "this RR build ... sees slip role 0 on packed ones"; 03 6.7 and `04-cf1-codec.md` 9.11.12 say RR 0101 reads the pass as pass 0x1B. Header status "PARTIAL (2026-09-28)" is also older than sections 19 and 20.
 9. `docs/carindb/09-known-discs.md` lists subrel 9 for both DVDs, while `06` item 9 and the superblock hex of CD-ID 20407 say `+0x22` is the sub-revision and equals 0x0060 "like the DVDs". On 21708 `+0x22` is 0x60 (96) and `calibrate()` returns 9 (FW-0038). The firmware only tests `< 9`, so 96 and 9 behave alike, but "subrel = +0x22" and "subrel 9" cannot both be the same quantity.
-10. `docs/carindb/06` item 9 and `docs/fw/03` quote `build/fw/` and `build/rr_rpmod.asm` as the working paths; the extracted modules in this repo are under `firmware_extracted/` (and `scripts/firmware/mips_dis.py` defaults to `build/fw/Mk3_0127_...`). The listing the fw/04 tables cite is therefore not reproducible from the repo as is.
+10. `docs/carindb/06` item 9 and `docs/fw/03` quote `build/fw/` and `build/rr_rpmod.asm` as the working paths; the extracted modules in this repo are under `firmware_extracted/` (and `tools/firmware/mips_dis.py` defaults to `build/fw/Mk3_0127_...`). The listing the fw/04 tables cite is therefore not reproducible from the repo as is.
 11. `docs/carindb/06` item 6 says the one-way field was "not yet cross-checked against real S10 / `+0x15` disc data". The field is S4 `+0x0B & 0x30` (FW-0002), whose agreement with OSM is quoted in 03 6.7 (91 / 76 / 82 %); the two paragraphs do not refer to each other.
 12. `docs/carindb/03` 6.7 states "`+0x0C` ... FW: `rpmod:007d88` multiplies it by 100"; this is the CC-93 listing. RR sub_01fd80 copies the u16 unchanged to edge `+0x10` (FW-0003); only the CC-93 reading may be meant, but the table row is labelled FW for both.
 13. `docs/carindb/01` 4.7 and `06` quote "0 failures on both" DVDs for `check_tmc_index.py`; only 21708 is available locally and it passes. The `0x17` row of the roadmap says "100 B records" without the 56-byte DB-REL 26 case documented in 01.
@@ -130,4 +130,4 @@ dbq 0x0b7ee0); sub_XXXXXX names are module-relative as in `docs/fw`.
 - No Ghidra, so no claim is marked Ghidra-verified and every semantic firmware claim stays `partial`.
 - DVD 21734, CD-IDs 2952, 21594, 5944 and the 2007 Master CD are not local; their numbers in the docs were not reproduced.
 - `check_house_number_sides.py` needs an Overpass JSON that is not in the repo.
-- `scripts/test_twin_arcs.py`, `scripts/codec_cf1/check_tile00_relayout.py`, `pass18_baseline.py`, `local/tools/*` are named by the docs but absent from the tree, so the claims that depend on them have no re-runnable proof.
+- `scripts/test_twin_arcs.py`, `tools/verify/check_tile00_relayout.py`, `s4_flag18_stats.py`, `local/tools/*` are named by the docs but absent from the tree, so the claims that depend on them have no re-runnable proof.
