@@ -50,6 +50,8 @@ Created         : 2015-08-04 16:09:55
 >
 > `BLOCK_ID >> 8` counts 2048-byte sectors and `UNCOMPRESSED_SIZE` counts 2048-byte sectors too. With that unit, the block chain covers 100% of the file with no gaps on both CDs; with 512 it breaks after the first block.
 >
+> (The CD statements in this box come from contributors and synthetic tests, none of the CDs is local: registry ARCH-0016, partial.)
+>
 > **Not every CD counts in 2048-byte sectors.** A third CD, a Master CD from about 2007 with DB-REL 34 (single `/carindb` of 392,500,224 bytes, ABSTRACT `Event Texts: carinet16s512.20041130`), counts `BLOCK_ID >> 8` in **512-byte** sectors: the chain covers the file with 766,602 sectors and 76,863 blocks (24,989 of type `0x00`), while with 2048 it finds only three chance hits. As on the DVDs, the ABSTRACT names the unit, but reading it is not needed: `CarinVolume.probe_sector_size` counts the block headers in the first 4 MiB under each unit and takes 512 only when it finds clearly more (at least 8 and more than twice as many as with 2048); otherwise it keeps 2048. Pass `sector_size=` to override. A bare `carindb` file extracted from a disc opens with `carin.parser.iso.open_image` / `RawImage`.
 
 > **CD-i Bridge, and burning a modified CD** (CD-ID 2952, the disc the Renault CNI1 takes;
@@ -99,13 +101,13 @@ byte_offset_in_file = local_sector * 512
 | *(hole)* | `0x3FFF97` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
 | `DB_1` | `0x400000` .. `0x6306BA` (4,194,304..6,489,786) | first block: `BLOCK_ID = 0x4000002B` |
 
-Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
+(registry ARCH-0001, verified on DVD 21708.) Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
 pointers (e.g. `0x6273EC01` in block 3) resolve correctly only under this rule.
 
 ### 1.2 Physical Layout by Block Type
 
-The block chain covers **100%** of both files (315,095 blocks, no gaps),
-ordered in contiguous regions by type:
+The block chain covers **100%** of both files (315,095 blocks, no gaps; ARCH-0002), the counts
+below are ARCH-0003 (DVD 21708), ordered in contiguous regions by type:
 
 | Type | Blocks | Total Sectors | Virtual Sector Range |
 |---|---:|---:|---|

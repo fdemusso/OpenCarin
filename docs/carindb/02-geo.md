@@ -1,8 +1,12 @@
 # Part 2 — Coordinate System & Georeferenced Records
 
-> **Status: ✅ RESOLVED / VERIFIED.** The coordinate system is fully solved
-> (0 free parameters, 2.0 km rms across 38 anchors, independently cross-checked).
-> POI (`0x06`, `0x10`) and feature (`0x16`) record layouts are byte-verified.
+> **Status: the registry decides** ([`evidence/claims/geo.toml`](../../evidence/claims/geo.toml); IDs
+> `GEO-NNNN` in parentheses). The coordinate frame is verified on DVD 21708 (GEO-0001, GEO-0002,
+> GEO-0004; the exact constant is only known to the 2 km anchor accuracy, GEO-0003 partial).
+> The `0x06` record and its link to `0x10` are verified on DVD 21708 (GEO-0022, GEO-0023); the
+> `0x10` string pointers, the `0x16` unnamed fields, the CD record forms and the category
+> meanings of §8.4 are partial or hypothesis (GEO-0024..GEO-0026, GEO-0028, GEO-0029). All checks
+> ran on DVD 21708 only; statements about 21734 and the CDs are contributor results.
 >
 > Related: block layout →
 > [`01-architecture.md`](01-architecture.md).
@@ -17,7 +21,8 @@ Y = (lat +  0.0) * 2_000_000_000 / 360        lat = Y / K
 K = 2e9 / 360 = 5_555_555.5555…  units / degree
 ```
 
-A full turn of 360° equals exactly **2,000,000,000 units**: fits into a signed
+(Registry GEO-0001, verified: 19 cities found as named points in 21708's plain `0x16` blocks agree with the frame; GEO-0002, verified: with the longitude origin at 0 they are more than 1,600 km off.)
+A full turn of 360° equals exactly **2,000,000,000 units** (GEO-0003, partial: the constant is only established to the anchor accuracy): fits into a signed
 `int32` (max 2,147,483,647) with margin. 1 unit = **0.18 µ°** ≈ 2 cm at the
 equator. Origin is at the **equator at 30° West**; X increases eastward, Y
 northward; the relationship is **linear in latitude** (no Mercator projection).
@@ -42,6 +47,9 @@ Praha 0.47 km · Amsterdam 0.47 km · Zaragoza 0.47 km · Helsinki 0.66 km.
 
 ### 7.2 Independent verifications (none used in the fit)
 
+Partial (GEO-0005): these extremes are read from the data by hand and no script re-derives them; the
+19-city check of §7.1 (GEO-0001) is what the registry re-runs. The ✅ marks mean "plausible against geography".
+
 | Block / tile | decoding | reality |
 |---|---|---|
 | Westernmost POI tile | lon −29.13…−28.57 · lat 38.44…39.00 | Faial/Pico, Azores ✅ |
@@ -56,10 +64,13 @@ quadtree** (CF=0, zero records, zero strings): structure, not coverage.
 
 ### 7.3 Quadtree grid
 
-> **Status (2026-09-29, issue #20): ✅ layout of `0x07` records, `0x08` and `0x09`, and the
-> lookup, on every block of DVDs 21708 and 21734** (`tools/verify/check_spatial_index.py`,
-> 0 failures on both). Layer parameters (RR firmware reader found, 2026-09-29): param 0 ✅
-> on road layers, param 1 🟡, params 2–3 ❓ (not read by the RR code found).
+> **Status (2026-09-29, issue #20): layout of `0x07` records, `0x08` and `0x09`, and the
+> lookup, verified on every block of DVD 21708** (`tools/verify/check_spatial_index.py`;
+> registry GEO-0006..GEO-0011, GEO-0013, GEO-0014). The same result on DVD 21734 is the
+> contributor's (GEO-0019 partial, not re-run). Layer parameters (RR firmware reader, hand-read,
+> no Ghidra evidence entry): param 0 partial (GEO-0015: verified on layers `0x01`..`0x03`, not on
+> `0x00` nor on the area layers), param 1 hypothesis (GEO-0016), params 2–3 unknown (GEO-0017),
+> the `+0x164` trailer unknown (GEO-0018).
 
 Tile edges follow the quadtree of the `0x07` root square, not a fixed grid. On both DVDs
 every tile side is the root side divided by `2^k` (k = 4…16, i.e. 100,663,296 down to
@@ -97,10 +108,10 @@ the disc carries the index from a grid cell to its tiles. Library: `carin.parser
 | `+0x14 + 28·i`, i = 0…11 | 12 records of 28 bytes, inside the service data (before S0 at `+0x174`) | ✅ |
 | record `+0x00` | `u32 BLOCK_ID` of the layer's first `0x08` block; one record (i = 8) points at the `0x1B` TMC position index instead | ✅ |
 | record `+0x04` | root square `4 × i32` (`x0, y0, x1, y1`); the same square for all 11 `0x08` records, all-zero for the `0x1B` one | ✅ |
-| record `+0x14` | `u16` param 0: highest road class (`S4 +0x10 & 0x0F`) stored in the layer, for the road layers `0x00`–`0x03`; compared with a road class by the RR (`rpmod` `0x7490c`, `0x29da0`; `dbq` `0x8e98`) | ✅ roads · 🟡 other layers |
-| record `+0x16` | `u16` param 1: lower scale bound; RR `dbq` uses the area layer whose `50 · param1 ≤` requested scale (`0x5478`, `0x5508`) | 🟡 (unit ❓, not read for road layers) |
+| record `+0x14` | `u16` param 0: highest road class (`S4 +0x10 & 0x0F`) stored in the layer, for the road layers `0x00`–`0x03`; compared with a road class by the RR (`rpmod` `0x7490c`, `0x29da0`; `dbq` `0x8e98`) | partial (GEO-0015) · 🟡 other layers |
+| record `+0x16` | `u16` param 1: lower scale bound; RR `dbq` uses the area layer whose `50 · param1 ≤` requested scale (`0x5478`, `0x5508`) | hypothesis (GEO-0016; unit ❓, not read for road layers) |
 | record `+0x18`, `+0x1A` | `u16` params 2, 3: not read by the RR code found (its reader copies only 24 bytes of the record) | ❓ |
-| `+0x164` | 16-byte trailer after the 12 records: `99555696 00000000 a6a62a9a 07d60000` (21708), `99555596 …` (21734). RR reads bit fields of `+0x164` and `+0x16C`, the `u32` at `+0x168`, and at `+0x170` a `u16` in-block offset (`0x7D6`) of a string it copies (≤ 0x4C B; here `"\x01qxs"`) | layout of reads ✅ · meaning ❓ |
+| `+0x164` | 16-byte trailer after the 12 records: `99555696 00000000 a6a62a9a 07d60000` (21708), `99555596 …` (21734). RR reads bit fields of `+0x164` and `+0x16C`, the `u32` at `+0x168`, and at `+0x170` a `u16` in-block offset (`0x7D6`) of a string it copies (≤ 0x4C B; here `"\x01qxs"`) | layout of reads from the hand-read listing · meaning ❓ (GEO-0018, unknown) |
 
 The root square is `3 · 2^29` wide on both DVDs, lon −75.00..214.91, lat −203.91..86.00;
 it is the quadtree's frame, not the data's extent.
@@ -175,13 +186,16 @@ all reached from `0x07`.
 no layer's run: a complete 512² grid (cell side 3,145,728, the same as layer 1 on 21708)
 over the same root, pointing at 1,476 `0x09` blocks and through them at 3,129 `0x06` tiles.
 It passes every rule above, but nothing points at it (`carindb-rs xref 0x32f1e060`: 0 hits
-on the whole disc), and its 1,476 `0x09` blocks and 3,129 `0x06` tiles are in no grid that
+on the whole disc; `carindb-rs` is no longer in the repo and 21734 is not local, so this is partial, GEO-0019), and its 1,476 `0x09` blocks and 3,129 `0x06` tiles are in no grid that
 `0x07` reaches. So on 21734 the lookup reaches 28,433 of 29,909 `0x09` blocks and 144,143 of
 147,272 tiles; the rest are exactly those of this grid. Whether the firmware ever reads it ❓.
 
 **Layer parameters: the RoadRunner reader** (2026-09-29, RR `V_2_RR_0101_BMWC01S`
 `bsw2`; addresses are module offsets; Ghidra programs `RR_0101_bsw2_dbq.bin`,
-`RR_0101_bsw2_rpmod.bin`, `RR_0101_bsw2_db_bh_read.bin`).
+`RR_0101_bsw2_rpmod.bin`, `RR_0101_bsw2_db_bh_read.bin`). The "✅ observed in code" marks below
+are the 2026-09-29 reading; the registry holds no Ghidra evidence entry for them yet, so only
+GEO-0014 (the parameter values on the disc) is verified and the meanings stay partial,
+hypothesis or unknown as listed in the status box above (GEO-0015..GEO-0017, FW-0032 partial).
 
 *How the firmware finds `0x07`* ✅. The superblock S0 (`+0x08` = offset `0x60`, `+0x0A` = count)
 is a list of 8-byte records (`T[0x1E]` = 8); the first `u32` of record `n − 1` is a
@@ -207,7 +221,7 @@ the grid (cell side at `0x08 +0x0C`, `N = (x1 − x0) / cell side`).
 - `dbq` `0x8e98` rejects a layer when `(s16) param0 <` the largest requested class (class
   bytes must be < 7, `0x8f58`); `0xFFFF` of `0x1E` reads as −1 there.
 
-Meaning on the road layers ✅: the **highest road class stored in the layer**. On every
+Meaning on the road layers (partial, GEO-0015; the `0x00` half was checked with the Rust decoder that is no longer in the repo): the **highest road class stored in the layer**. On every
 segment of every `0x00`–`0x03` tile of both DVDs (S4 record 32 B for `0x00`, 26 B = `T[0x09]`
 for `0x01`–`0x03`), class ≤ param 0 and the maximum is reached: `0x00` 0…6, `0x03` 0…2,
 `0x02` 0…1, `0x01` 0 only. On the other layers the firmware does the same comparison, but
@@ -250,7 +264,7 @@ on the DVDs most grids span several consecutive `0x08` blocks. Its names `zoom_f
 are not evidence for the parameter meaning. The handoff `08-qgis-vdo-handoff.md` §3 summarises
 these files; each point used here was checked against the files themselves.
 
-**CD discs** (tested by a contributor, 2026-09-28; not re-checked here). On DB-REL 22 the
+**CD discs** (tested by a contributor, 2026-09-28; not re-checked here; registry GEO-0020 partial). The disc labels in this section follow `09-known-discs.md`: CD-ID 21708 and 21734 are DVDs, 2952 and 21594 are CDs. On DB-REL 22 the
 directory records are 24 bytes (`2 × u16` parameters). On CD-ID 21594
 (CD-ID 21708 has the same eleven layers, with finer grids, and they reference every block of those types too):
 
@@ -300,7 +314,8 @@ most of the 11% of the disc that `0x09` takes up there).
 The bbox (`4 × int32` = `X_min, Y_min, X_max, Y_max`) immediately follows the
 section descriptor, at a fixed offset per block type (table). On DVDs 21708 and 21734 the
 offsets hold for every tile block of every type below: each bbox read there equals the union
-of the `0x09` items that point at the tile (§7.3, `tools/verify/check_spatial_index.py`).
+of the `0x09` items that point at the tile (§7.3, `tools/verify/check_spatial_index.py`;
+registry GEO-0013, verified on 21708; the 98,304 rule is refuted, GEO-0012).
 `carin.parser.iso.find_bbox` (a scan for a box with sides multiple of 98,304) is superseded:
 2,837 tiles on 21708 and 3,887 on 21734 break its side rule.
 
@@ -315,7 +330,8 @@ of the `0x09` items that point at the tile (§7.3, `tools/verify/check_spatial_i
 > **Note for CF=1 work:** the bbox at `0x44` sits inside the plaintext prologue, so
 > it is readable on `CF=1` blocks *without decompressing* — the basis of the
 > cross-edition method in [`05-failed-attempts.md`](05-failed-attempts.md) §9.10.
-> Checked on every CF=1 tile of both DVDs (`check_spatial_index.py --cf1-rust`): the bbox
+> Checked on every CF=1 tile of both DVDs (`check_spatial_index.py --cf1-rust`, which needs the Rust decoder
+> `carindb-rs` that is no longer in the repo, so not re-run in the registry): the bbox
 > decoded by `carindb-rs` equals the prologue bytes for all `0x00` (86,107 / 91,651) and
 > `0x14`–`0x16`, `0x1C`–`0x1E` blocks (9,763 / 14,225) on 21708 / 21734; both decoders
 > copy the prologue (`T[0x0B]` = 0x74, `T[0x3D]` = 0x34 bytes) verbatim.
@@ -373,7 +389,9 @@ def to_carin(lon, lat):
  0x14   8   0          DB-REL 34 only: the 20-byte form (DB-REL 22) ends at 0x14
 ```
 
-Checked on every record: the brand matches the `0x10` detail's brand (64,433 / 64,433 on CD-ID
+Registry: the record layout, the 64-unit local scale and the link to `0x10` (position and POI_ID equal) are
+verified on all 2,048,403 records of DVD 21708 (GEO-0022, GEO-0023); the 20-byte DB-REL 22 form and the CD
+counts below are partial (GEO-0024, no CD local). Checked on every record: the brand matches the `0x10` detail's brand (64,433 / 64,433 on CD-ID
 2952, 466,310 / 466,310 on CD-ID 21594), and so does the POI ID. Every block is sorted by
 `LOCAL_X` (730 / 730, 1,652 / 1,652).
 
@@ -393,7 +411,7 @@ Verified across 2,395 blocks: for each tile size, `max(LOCAL_X) = (X_max−X_min
 
 POI resolution: 64 units = 1.15e−5° ≈ **1.2 m**. Name blob (Latin-1, `\0`-terminated)
 follows the records: the brands used in the block (`BRAND`), **173 distinct names across the
-whole DB**, all chains (banks, fuels, hotels). **2,048,403 POIs** extracted.
+whole DB** (no script reproduces this count), all chains (banks, fuels, hotels). **2,048,403 POIs** extracted (all of them re-checked on DVD 21708, GEO-0022).
 
 **Record size is `T[0x32]`, not a constant.** On CD-ID 2952 (DB-REL 22) the record is
 **20 bytes**: the same fields up to `POI_ID`, without the trailing 8 zero bytes of the
@@ -425,6 +443,9 @@ POI category menus come up empty. A block rewritten with our own records (sorted
 brands in its name blob) draws and lists them.
 
 #### 8.1.1 Type `0x10` — POI parcel (name, address, phone, absolute position)
+
+Registry GEO-0025, **partial**: `DETAIL_PTR`, X, Y and POI_ID are exercised on all 2,048,403 records of DVD 21708; the other
+string pointers and the counts in this section come from contributors' runs on the CDs and were not re-run on a DVD.
 
 All `0x10` blocks on both CD discs are CF=0. The section descriptor at `0x08` has the
 shape `[(o0, n0), (o1, n1), (0,0), (0,0), (o4, n4), (0,0)]`; `o0` is 40 on DB-REL 22
@@ -502,6 +523,8 @@ more coarsely geocoded: distinct POIs at one address can share a coordinate.
 
 ### 8.2 Type `0x16` — Feature Record, **20 bytes**
 
+(Partial, GEO-0026: `NAME_PTR`, X and Y are verified on plain `0x16` blocks of DVD 21708; the unnamed fields and the other five types are covered by the structural oracle only.)
+
 Layer of named features (islands, lakes, rivers, fjords, city labels). This is the
 **source of the geographic anchors** used to solve §7.
 
@@ -532,7 +555,7 @@ The same 20-byte layout with absolute coordinates applies to types `0x14`, `0x1C
 
 ### 8.3 Type `0x00` — Road Segments (section 4)
 
-Street-level geometry. Field offsets are the ones `decode_type00` writes
+Street-level geometry (partial, GEO-0030: the pointers and tile-local ranges are asserted by `oracle_type00`; the 64-unit scale of road geometry rests on the contributor's CD-ID 21594 match, GEO-0031 partial). Field offsets are the ones `decode_type00` writes
 (`carin/parser/cf1/decoder_00.py`, `dec_b`); record size and the tail offset
 come from the `RECORD_SIZE_TABLE`.
 
@@ -591,6 +614,8 @@ and the offsets never decrease (`tools/verify/oracle_scale_layers.py`, check `s0
 in packed and plain blocks of each type (`tools/verify/compare_scale_layers.py`). Full
 record layout: `01-architecture.md`, scale layers.
 
+**Hypothesis (GEO-0028):** the code meanings below come from overlay observations on the CDs and the QGIS_VDO names; no check (for example against OSM water and forest polygons) backs them. The S0 structure above is verified (GEO-0027).
+
 | code | meaning | evidence |
 |---|---|---|
 | `0x00` | land | background fill under islands and coast |
@@ -610,7 +635,7 @@ record layout: `01-architecture.md`, scale layers.
 `0x0A` (golf), `0x0F` (sports) follow the QGIS_VDO naming and were not
 independently verified here.
 
-**Scale layers are alternatives, not layers to composite.** `0x14`, `0x15`,
+**Scale layers are alternatives, not layers to composite** (hypothesis, GEO-0029: a rendering experiment on CD-ID 21594, design guidance rather than a byte-level fact). `0x14`, `0x15`,
 `0x16`, `0x1C`, `0x1D`, `0x1E` are the same ground generalised for different
 zooms. Render one layer for a view (the finest that covers it), as the unit
 does. Compositing lets a coarse layer's generalised polygon show wherever the
