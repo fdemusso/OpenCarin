@@ -1,6 +1,6 @@
 # Part 7 — Toolchain Reference
 
-> **Status: 🔧 REFERENCE.** The parser library and scripts that produced/verify
+> **Status: 🔧 REFERENCE.** Only scripts under `tools/verify/` that exit non-zero on failure can support a registry claim; `tools/probe/` and `tools/export/` find leads (`docs/RENAMES.md`). The parser library and scripts that produced/verify
 > everything in these docs. Paths are relative to the repo root.
 >
 
@@ -30,7 +30,7 @@
 |---|---|
 | `extract_anchors.py` | extracts `(name, X, Y)` from `0x16` blocks |
 | `calibrate_coords.py` | calibration and residual verification |
-| `check_spatial_index.py` | every rule of the `0x07`–`0x09` layout, tile bbox = union of its items, and `tiles_at` at every tile's centre; `--iso`, `--cf1-rust` (CF=1 bbox via `carindb-rs`); exit 0 only with 0 failures |
+| `check_spatial_index.py` | every rule of the `0x07`–`0x09` layout, tile bbox = union of its items, and `tiles_at` at every tile's centre; `--iso`, `--cf1-rust` (CF=1 bbox via `carindb-rs`, which is no longer in the repo, so that option cannot run); exit 0 only with 0 failures |
 
 ### CF=1 codec — firmware recovery
 | Script | Function |
@@ -52,10 +52,10 @@
 ### CF=1 codec — decode & validate
 | Script | Function |
 |---|---|
-| `cf1_layout_probe.py` | inspects real CF=0 blocks to infer layout |
-| `cf1_try.py` | decodes a single block, prints descriptor |
-| `cf1_validate.py` | structural + text oracles on selected blocks |
-| `cf1_sweep.py` | batch decodes, reports success rate (1,200/1,200 on type `0x00`) |
+| `layout_probe.py` (was `cf1_layout_probe.py`) | inspects real CF=0 blocks to infer layout |
+| `decode_one_block.py` (was `cf1_try.py`) | decodes a single block, prints descriptor |
+| `validate_decoder.py` (was `cf1_validate.py`) | structural + text oracles on selected blocks |
+| `decode_sweep.py` (was `cf1_sweep.py`) | batch decodes, reports success rate (1,200/1,200 on type `0x00`) |
 
 ### Routable export
 | Script | Function |
@@ -79,8 +79,8 @@
 ### Codec analysis (historical — negative results, see [`05-failed-attempts.md`](05-failed-attempts.md))
 | Script | Function |
 |---|---|
-| `analyze_codec.py` | analysis of CF=1 codec on real ISO blocks |
-| `find_pairs.py` | scans DB for plaintext/ciphertext pairs (identical bbox, differing CF) — outcome: none |
+| `analyze_codec.py` | analysis of CF=1 codec on real ISO blocks (no longer in the repo: `docs/RENAMES.md` has no new path) |
+| `find_pairs.py` | scans DB for plaintext/ciphertext pairs (identical bbox, differing CF) — outcome: none (no longer in the repo) |
 
 ## Firmware listings (`docs/fw/`)
 
@@ -93,7 +93,7 @@ Disassembled, annotated decoders so transcription can resume without redoing the
 | `mips_primitives.asm` | `getbits`/`bits_init`/`copy_*` primitives |
 | `mips_dec_A.asm`, `mips_dec_B.asm` | section decoders |
 | `mips_dec_text.asm` | text decoder |
-| `pbp_0x0E_decoder.asm` | type `0x0E` parcel decoder — S0/S1/S2 write traces complete (✅ 2026-09-19) |
+| `pbp_0x0E_decoder.asm` | type `0x0E` parcel decoder — S0/S1/S2 write traces complete (2026-09-19; a CC-93 hand-read listing, a reading aid and not registry evidence) |
 | `rr_rpmod_edge_unpack.asm` | **RR** (DVD unit) `rpmod`: S4 segment → edge record, S10/S12 range helper, DB-REL getter — see [`../fw/04-rr-rpmod-edge-record.md`](../fw/04-rr-rpmod-edge-record.md) |
 
 The `mips_*` decoder listings were traced on Mk3; the m68k ones (and `dbq/`, `rpmod/`) are CC-93. Which platform reads which disc: [`../fw/03-firmware-provenance.md`](../fw/03-firmware-provenance.md).
@@ -103,7 +103,7 @@ The `mips_*` decoder listings were traced on Mk3; the m68k ones (and `dbq/`, `rp
 ```bash
 python3 tools/probe/extract_anchors.py --out build/cities.pkl --names paris london roma
 python3 tools/probe/calibrate_coords.py
-python3 scripts/analyze_codec.py --type 0x1E --count 1
+# python3 scripts/analyze_codec.py --type 0x1E --count 1   (script no longer in the repo)
 
 # CF=1 pipeline
 python3 tools/common/superblock_layout.py      dataset/NAV_DB_21708.ISO   # RECORD_SIZE_TABLE
@@ -115,7 +115,7 @@ python3 tools/export/extract_road_geometry.py dataset/NAV_DB_21708.ISO build/roa
 
 # RoadRunner route planner listing
 python3 tools/firmware/extract_firmware.py
-python3 tools/firmware/mips_listing.py build/fw/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm
+python3 tools/firmware/mips_listing.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 rpmod build/rr_rpmod.asm
 ```
 
 ## Build artifacts
