@@ -258,11 +258,15 @@ database *schema*.
 00000012: 0012        count  (18)
 00000014: 0000 0201   BLOCK_ID  -> sector 2, 1 sector   (type 0x13, CD info)
 00000018: 0001        offset (0x01)
-0000001A: 0022        count  (34) -> **Hijacked by `rpmod` as `DB-REL`!**
+0000001A: 0022        count  (34) -> **Hijacked by `rpmod` as `DB-REL`!** (ARCH-0009, partial: the 34 is checked, the reading as DB-REL comes from firmware)
 0000001C: 0000 000C   BLOCK_ID  -> sector 0, length 12
 00000020: 0001        offset (1)
-00000022: 0060        count  (96)
-00000024: 0068 001F   BLOCK_ID  -> sector 104, length 31
+00000022: 0060        count  (96) -> **sub-revision**: read by the RR `db_bh_read` (FW-0009, FW-0010)
+                      and by `CarinVolume.subrel`; 0x0060 on both DVDs (ARCH-0009, partial; FW-0011 partial:
+                      that the buffer is the superblock is not yet shown; FW-0038: carin's calibrate() returns 9 here)
+00000024: 0068 001F   {offset 0x0068, count 31} = the BLOCK_TYPE_LIST descriptor (30 types + the 0xA4 terminator,
+                      04-cf1-codec §9.11.7); the older reading "BLOCK_ID -> sector 104, length 31" is disputed
+                      (CONFLICTS C2), no registry claim covers either reading
 00000028: 00A6        offset (0xA6) -> **Hijacked by `rpmod` as RST Start Offset!**
 0000002A: 005D        count  (0x5D) -> **Hijacked by `rpmod` as RST Entry Count!**
 0000002C: 0200 0001   BLOCK_ID  -> sector 512, length 1
@@ -285,7 +289,7 @@ database *schema*.
 > **FIRMWARE INSIGHT (0x12 ROOT BLOCK)**: 
 > The `SERVICE_DATA` is actually an array of 8-byte structures (`{u32 BLOCK_ID, u16 offset, u16 count}`). This struct layout is defined by a C-struct `GlobalBlockHeader` shared with other directory blocks (like `0x08`).
 > The routing engine (`rpmod.asm:01b122` and clones in `dbq`, `dbpa`, `pbp`) accesses this block **exclusively** to read the `DB-REL` and the Record Size Table (RST). It reads `DB-REL` via a hardcoded offset at `+0x1A`. It reads the RST offset/count at `+0x28` / `+0x2A`. 
-> All other fields in this array (e.g. `+0x1C`, `+0x24`, `+0x2C..+0x5F`) are never read by the query engine. They are not empty, though: `+0x34` and `+0x50` hold two coverage boxes and `+0x4C` points to the `BLOCK_MAP` (see below), so the 8-byte struct reading does not hold for `+0x34..+0x43` and `+0x4C..+0x5F`.
+> The CC-93 listing shows no reader for the other fields in this array (e.g. `+0x1C`, `+0x24`, `+0x2C..+0x5F`), but the RR does read `+0x22` (the sub-revision, FW-0009). Registry: "reads only DB-REL and the RST descriptor" is a **hypothesis** (ARCH-0015, no Ghidra evidence). They are not empty, though: `+0x34` and `+0x50` hold two coverage boxes and `+0x4C` points to the `BLOCK_MAP` (see below), so the 8-byte struct reading does not hold for `+0x34..+0x43` and `+0x4C..+0x5F`.
 > Furthermore, `rpmod` adds the `+0x28` offset (`0x00A6`) directly to the base pointer, completely **bypassing** `SECTION_0` at `+0x60`. `SECTION_0` and the `BLOCK_TYPE_LIST` are not parsed by the routing engine's RST override logic.
 
 --- SECTION_0 @ 0x0060 (1 record, variable length) ---
@@ -316,8 +320,10 @@ SW lat, NE lon, NE lat in CARiN units. Values above are DVD 21708; on DVD 21734 
 on both DVDs and on CD-ID 21425 (BNL_13_14) and CD-ID 19629 (Russia); on lugovskovp's DB-REL 30
 Russian disc they are absent. What the firmware uses them for is not traced.
 
-`BLOCK_MAP` has one 16-byte entry per block type present on the disc (25 on both DVDs, every
-pointer checked against the type of the block it names):
+`BLOCK_MAP` has 16-byte entries, 25 of them on DVD 21708 (descriptor `{0x21C, 25}`, ARCH-0012; PR #37 reports 25 on 21734 too).
+Disputed (CONFLICTS C3): §1.2 lists 30 block types on the disc, so "one entry per type present" cannot be
+literally true; which 5 types have no entry is not recorded in the registry. Every pointer was checked
+against the type of the block it names:
 
 | Offset | Size | Field |
 |---|---|---|
