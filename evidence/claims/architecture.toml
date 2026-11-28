@@ -13,7 +13,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -29,7 +29,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -46,7 +46,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -62,7 +62,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -79,7 +79,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -96,7 +96,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -113,7 +113,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -129,7 +129,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -146,7 +146,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -166,7 +166,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -182,7 +182,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -199,7 +199,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -216,7 +216,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -233,7 +233,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_dvd_layout.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- layout dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -295,7 +295,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -312,7 +312,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -343,7 +343,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -365,12 +365,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/geo_frame_poi.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -386,7 +386,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -402,7 +402,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -419,7 +419,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -436,7 +436,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -453,7 +453,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -470,7 +470,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -495,7 +495,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -512,7 +512,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -546,7 +546,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -563,7 +563,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -580,7 +580,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -642,7 +642,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -712,7 +712,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -728,7 +728,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 
@@ -745,7 +745,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO --geometry"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO --geometry"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -762,7 +762,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-index --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
@@ -893,11 +893,11 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/arch_system_blocks.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- system-blocks dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python evidence/checks/geo_frame_poi.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200

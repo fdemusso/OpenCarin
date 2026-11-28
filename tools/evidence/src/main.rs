@@ -27,7 +27,7 @@ enum Cmd {
         /// Only claims whose ID starts with this prefix
         #[arg(long)]
         only: Option<String>,
-        /// Parallel jobs (default: number of CPUs)
+        /// Parallel jobs (default: 1; the disc scans are memory and I/O heavy)
         #[arg(long)]
         jobs: Option<usize>,
         /// Dataset directory (default: $CARIN_DATASET or ./dataset)

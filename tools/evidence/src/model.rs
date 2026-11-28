@@ -44,7 +44,7 @@ pub struct Evidence {
     pub r#ref: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Claim {
     #[serde(default)]

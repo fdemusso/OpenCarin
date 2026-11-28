@@ -179,31 +179,47 @@ pub fn run_check(ev: &Evidence, root: &Path, dataset: &Path) -> CheckResult {
 
 /// Run all checks of the given claims (already filtered) in parallel.
 pub fn run_claims(claims: &[LoadedClaim], root: &Path, dataset: &Path, jobs: usize) -> Vec<ClaimStatus> {
+    // Many claims share one check command (65 entries use 8 distinct disc scans). Run each distinct
+    // (cmd, needs, timeout) once and give every claim a copy of the result.
     let mut tasks: Vec<(usize, usize)> = Vec::new();
+    let mut uniq: Vec<(usize, usize)> = Vec::new();
+    let mut slot_of: std::collections::HashMap<(String, Vec<String>, Option<u64>), usize> = std::collections::HashMap::new();
+    let mut task_slot: Vec<usize> = Vec::new();
     for (ci, c) in claims.iter().enumerate() {
         for (ei, ev) in c.claim.evidence.iter().enumerate() {
             if ev.kind == "check" {
+                let key = (ev.cmd.clone().unwrap_or_default(), ev.needs.clone(), ev.timeout_s);
+                let slot = *slot_of.entry(key).or_insert_with(|| {
+                    uniq.push((ci, ei));
+                    uniq.len() - 1
+                });
                 tasks.push((ci, ei));
+                task_slot.push(slot);
             }
         }
     }
     let next = AtomicUsize::new(0);
-    let results: Mutex<Vec<(usize, usize, CheckResult)>> = Mutex::new(Vec::new());
+    let done: Mutex<Vec<Option<CheckResult>>> = Mutex::new(vec![None; uniq.len()]);
     std::thread::scope(|s| {
-        for _ in 0..jobs.max(1).min(tasks.len().max(1)) {
+        for _ in 0..jobs.max(1).min(uniq.len().max(1)) {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, Ordering::SeqCst);
-                if i >= tasks.len() {
+                if i >= uniq.len() {
                     break;
                 }
-                let (ci, ei) = tasks[i];
+                let (ci, ei) = uniq[i];
                 let r = run_check(&claims[ci].claim.evidence[ei], root, dataset);
                 eprintln!("[{}] {} {}", r.status, claims[ci].claim.id, r.cmd);
-                results.lock().unwrap().push((ci, ei, r));
+                done.lock().unwrap()[i] = Some(r);
             });
         }
     });
-    let mut all = results.into_inner().unwrap();
+    let done = done.into_inner().unwrap();
+    let mut all: Vec<(usize, usize, CheckResult)> = tasks
+        .iter()
+        .zip(task_slot.iter())
+        .map(|(&(ci, ei), &slot)| (ci, ei, done[slot].clone().expect("every distinct check ran")))
+        .collect();
     all.sort_by_key(|(c, e, _)| (*c, *e));
     claims
         .iter()
@@ -230,7 +246,7 @@ pub fn cmd_run(root: &Path, only: Option<String>, jobs: Option<usize>, dataset: 
         .or_else(|| std::env::var_os("CARIN_DATASET").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("dataset"));
     let dataset = if dataset.is_absolute() { dataset } else { root.join(dataset) };
-    let jobs = jobs.unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4));
+    let jobs = jobs.unwrap_or(1);
     let selected: Vec<LoadedClaim> = claims
         .into_iter()
         .filter(|c| only.as_deref().map(|p| c.claim.id.starts_with(p)).unwrap_or(true))
@@ -316,5 +332,28 @@ mod tests {
         let s = now_rfc3339();
         assert_eq!(s.len(), 20);
         assert!(s.ends_with('Z'));
+    }
+
+    #[test]
+    fn identical_checks_run_once() {
+        let d = tempfile::tempdir().unwrap();
+        let counter = d.path().join("count.txt");
+        let cmd = "echo x>>count.txt".to_string(); // cwd of every check is the repo root (the temp dir here)
+        let mk = |id: &str| LoadedClaim {
+            file: "geo.toml".into(),
+            area: "GEO".into(),
+            claim: crate::model::Claim {
+                id: id.into(),
+                statement: "s".into(),
+                status: "verified".into(),
+                evidence: vec![ev(&cmd, &[], None)],
+                ..Default::default()
+            },
+        };
+        let claims = vec![mk("GEO-0001"), mk("GEO-0002"), mk("GEO-0003")];
+        let st = run_claims(&claims, d.path(), d.path(), 2);
+        assert!(st.iter().all(|c| c.checks.len() == 1 && c.checks[0].status == "passed"));
+        let n = std::fs::read_to_string(&counter).unwrap().lines().count();
+        assert_eq!(n, 1, "three claims share one command, it must run once");
     }
 }
