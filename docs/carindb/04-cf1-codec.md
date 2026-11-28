@@ -15,7 +15,7 @@
 
 ## The one-line answer
 
-`CF=1` (96,011 blocks, 30% of the disc) that resisted six algorithm families and
+`CF=1` (96,433 blocks, 30% of the disc) that resisted six algorithm families and
 650+ parameter variants **is not a compression codec**. It is **structure-driven
 bit-packing tailored to the block structure**: each section has its own decoder
 that reconstructs fixed-size records by reading minimal-width fields from an

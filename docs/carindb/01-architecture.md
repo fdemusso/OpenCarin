@@ -91,8 +91,8 @@ byte_offset_in_file = local_sector * 512
 | File | Virtual Sectors | Notes |
 |---|---|---|
 | `DB_0` | `0x000000` .. `0x3FFED6` (0..4,194,198) | |
-| *(hole)* | `0x3FFED7` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
-| `DB_1` | `0x400000` .. `0x62FFFB` (4,194,304..6,489,787) | first block: `BLOCK_ID = 0x4000002B` |
+| *(hole)* | `0x3FFF97` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
+| `DB_1` | `0x400000` .. `0x6306BA` (4,194,304..6,489,786) | first block: `BLOCK_ID = 0x4000002B` |
 
 Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
 pointers (e.g. `0x6273EC01` in block 3) resolve correctly only under this rule.
@@ -162,9 +162,9 @@ pointer within the block, is **relative to the start of the *decompressed* block
 
 | Value | Codec | Blocks | Verification |
 |---:|---|---:|---|
-| `0` | no compression | 15,984 | payload used as-is |
-| `1` | **structure-aware bit-packing** | 96,011 | resolved → [`04-cf1-codec.md`](04-cf1-codec.md). Not dictionary compression: bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE`. Predominant in types `0x00`,`0x15`,`0x16`,`0x1C`,`0x14`,`0x1D` |
-| `2` | **zlib / RFC 1950** (`78 DA`) | 203,100 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes |
+| `0` | no compression | 24,806 | payload used as-is |
+| `1` | **structure-aware bit-packing** | 96,433 | resolved → [`04-cf1-codec.md`](04-cf1-codec.md). Not dictionary compression: bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE`. Predominant in types `0x00`,`0x15`,`0x16`,`0x1C`,`0x14`,`0x1D` |
+| `2` | **zlib / RFC 1950** (`78 DA`) | 193,856 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes |
 
 For `cf==2` the zlib stream starts **immediately after the 8-byte header**; the
 section descriptor is *inside* the compressed payload.
@@ -174,7 +174,7 @@ section descriptor is *inside* the compressed payload.
 `UNCOMPRESSED_SIZE` is 8-bit ⇒ a block cannot exceed **255 sectors (130,560 bytes)**
 once decompressed. Maximum observed: 96 sectors (49,152 bytes) — the original
 compiler limits blocks to ~48 KiB. `BLOCK_ID.length` is 8-bit ⇒ max 255 sectors on
-disc; max observed 70.
+disc; max observed 96 (DVD 21708, ARCH-0007).
 
 ### 2.3 Python Struct
 
