@@ -1,9 +1,14 @@
 # Part 1 — Verified Architecture
 
-> **Status: ✅ VERIFIED** (byte-for-byte against `dataset/NAV_DB_21708.ISO`).
-> Big-Endian throughout. This is the solid ground layer: filesystem, generic
-> block layout, the superblock/schema, system blocks, and text encoding.
-> Build freely on anything here.
+> **Status: mostly verified on DVD CD-ID 21708 only; the registry decides.**
+> Statements carry a status in [`evidence/claims/`](../../evidence/claims/)
+> (`architecture.toml`, `tmc.toml`, `geo.toml`); a registry ID in parentheses names the claim.
+> What is not `verified` there is marked in the text as partial, open or disputed. The checks ran
+> on DVD 21708 (DB-REL 34, subrel 9) only: statements about DVD 21734, the CDs and the
+> contributor discs are `partial` or `external` evidence, and the open points are listed in
+> [`evidence/AUDIT-architecture-geo-codec.md`](../../evidence/AUDIT-architecture-geo-codec.md).
+> Big-Endian throughout. Filesystem, generic block layout, the superblock/schema, system blocks
+> and text encoding.
 >
 > Related: coordinates & records →
 > [`02-geo.md`](02-geo.md); road-network parcels → [`03-road-network.md`](03-road-network.md).
@@ -142,13 +147,15 @@ ordered in contiguous regions by type:
 
 ## 2. Generic Block Structure
 
-Each block starts on a 512-byte boundary:
+Each block starts on a sector boundary of the disc's addressing unit (512 bytes on the DVDs and the
+2007 Master CD, 2048 bytes on CD-IDs 2952 and 21594, see §1; the layouts below say "512 B sector" for the
+DVD case) (registry ARCH-0004):
 
 ```
 +0x00  BLOCK_ID          u32   (sector << 8) | length_in_sectors
 +0x04  BLOCK_TYPE        u16
 +0x06  COMPRESSION_FLAG  u8
-+0x07  UNCOMPRESSED_SIZE u8    decompressed size in 512 B sectors (header included)
++0x07  UNCOMPRESSED_SIZE u8    decompressed size in sectors of the disc's unit (512 B on the DVDs; header included)
 +0x08  SECTION_DESCRIPTOR[N]   N * { u16 offset, u16 count }
  ...   SERVICE_DATA            (block-type specific, up to the first section offset)
  ...   SECTION_0 .. SECTION_N-1
@@ -162,9 +169,9 @@ pointer within the block, is **relative to the start of the *decompressed* block
 
 | Value | Codec | Blocks | Verification |
 |---:|---|---:|---|
-| `0` | no compression | 24,806 | payload used as-is |
-| `1` | **structure-aware bit-packing** | 96,433 | resolved → [`04-cf1-codec.md`](04-cf1-codec.md). Not dictionary compression: bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE`. Predominant in types `0x00`,`0x15`,`0x16`,`0x1C`,`0x14`,`0x1D` |
-| `2` | **zlib / RFC 1950** (`78 DA`) | 193,856 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes |
+| `0` | no compression | 24,806 | payload used as-is (counts per CF: ARCH-0005) |
+| `1` | **structure-aware bit-packing** | 96,433 | decoders qualified on DVD 21708 → [`04-cf1-codec.md`](04-cf1-codec.md) (registry CODEC-0001..0003). Bit-packed fields parameterized by the superblock's `RECORD_SIZE_TABLE` (partial, CODEC-0004). On 21708 it occurs only in types `0x00`,`0x0E`,`0x14`,`0x15`,`0x16`,`0x1C`,`0x1D`,`0x1E` (CODEC-0003) |
+| `2` | **zlib / RFC 1950** (`78 DA`) | 193,856 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes (ARCH-0006) |
 
 For `cf==2` the zlib stream starts **immediately after the 8-byte header**; the
 section descriptor is *inside* the compressed payload.
@@ -196,7 +203,7 @@ class CarinBlock:
     length: int            # length on disc, in 512 B sectors
     type: int              # BLOCK_TYPE
     comp: int              # 0 = raw, 1 = bit-packed (CF=1), 2 = zlib
-    usize: int             # decompressed size in 512 B sectors
+    usize: int             # decompressed size in sectors (512 B on the DVDs; 2048 B on CD-ID 2952/21594)
     data: bytes            # decompressed block, 8-byte header included
 
     @classmethod
