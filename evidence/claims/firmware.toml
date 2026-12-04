@@ -1134,3 +1134,69 @@ what = "gp+0x45a8 / gp+0x45b8 / gp+0x45c8 construction in 0x161cf0 / 0x161e3c an
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x161d34: addiu $t0, $t0, 0x45b8' '0x161d4c: addiu $t0, $t0, 0x45c8' '0x161d50: bal 0x161e3c' '0x161d68: addiu $t0, $t0, -0x6890' '0x161da4: addiu $t0, $t0, -0x73e8' '0x161dd0: addiu $t0, $t0, 0x45a8' '0x161e44: lw $t0, 0x66c4($t0)' '0x161e70: addiu $t0, $t0, 0x45d8' '0x161e84: addiu $t0, $t0, -0x73a8' '0x161ea4: addiu $t0, $t0, -0x7388' '0x161f08: addiu $t0, $t0, -0x7368' '0x161f2c: addiu $t0, $t0, -0x73d8' '0x162074: addiu $t0, $t0, 0x45c8' '0x162090: addiu $t0, $t0, 0x45b8' '0x1620a4: sw $t1, 0x6688($t0)' '0x1620c0: addiu $t0, $t0, 0x45a8' '0x1620d8: lw $t0, -0x7f40($t0)' '0x1620f4: sw $v0, 0x6698($t0)' '0x16213c: sw $v0, 0x669c($t0)'"
 needs = []
+
+[[claim]]
+id = "FW-0062"
+statement = "RR rpmod reads 0x07 SECTION_0 and SECTION_1 through two more callers of 0x175e34(n=1, out), both reached by a direct bal with a0 = 1: 0x176058 (rpmod+0x65368, bal at 0x17608c) walks SECTION_0 (descriptor entry 0 = block + T[0x05]: u16 offset at +0, u16 count at +2; stride *(gp - 0x6064) + 0x4A = T[0x16]) reading record bytes +0x01 and +0x04 and the u16 +0x02; 0x1761d0 (rpmod+0x654e0, bal at 0x176234) walks SECTION_1 (entry 1 = block + T[0x05] + 4; stride *(gp - 0x6064) + 0xB4 = T[0x4B]) comparing +0x04 (CC = val & 0xF, LTN = bits 4-9) and +0x06 and copying the u32 at +0x00 and a halfword; neither function reads descriptor entry 2 (block + T[0x05] + 8)."
+status = "verified"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#22-readers-of-0x07-section_2-issue-25-none-found-in-rpmod-2026-12-04"]
+source = "own"
+notes = "Instruction-level on the real binary (Ghidra, program rr_bsw2_work = the firmware_extracted file, same sha256; disassembly read with disassemble_bytes, 2026-12-04). The third bal caller, 0x17639c (SECTION_1), is FW-0060. The PIC-stub callers are FW-0063; the absence of any SECTION_2 reader is FW-0064."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x176058..0x1761cc, 0x1761d0..0x176398"
+what = "bal 0x175e34 at 0x17608c and 0x176234 (a0 = 1); entry 0 walk (lhu 0x28(T), lhu 0/2 of the entry, stride lhu 0x4a) in 0x176058; entry 1 walk (addiu 4, lhu 0xb4) in 0x1761d0"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x176088: addiu $a0, $zero, 1' '0x17608c: bal 0x175e34' '0x1760d8: lw $t0, -0x6064($t0)' '0x1760e0: lhu $t0, 0x28($t0)' '0x1760e4: addu $s3, $t1, $t0' '0x1760e8: lhu $t0, ($s3)' '0x176100: lbu $t0, 4($s5)' '0x176128: lbu $t0, 1($s5)' '0x176178: lhu $t0, 0x4a($t0)' '0x176184: lhu $t0, 2($s3)' '0x176230: addiu $a0, $zero, 1' '0x176234: bal 0x175e34' '0x176280: lw $t0, -0x6064($t0)' '0x176288: lhu $t1, 0x28($t0)' '0x176290: addiu $s6, $t1, 4' '0x176294: lhu $t1, ($s6)' '0x1762a0: lhu $t0, 0xb4($t0)' '0x1762b8: lhu $t0, 4($s7)' '0x1762c0: andi $t1, $t0, 0xf' '0x1762d8: lhu $t0, 6($s7)' '0x1762fc: sh $v0, 4($s3)' '0x176300: lw $t0, ($s7)'"
+needs = []
+
+[[claim]]
+id = "FW-0063"
+statement = "RR rpmod calls 0x175e34(1, out) from eight more sites through the position-independent stub lui $at,6 / addiu $at,$at,-0x2eac / addu $at,$at,$fp / jalr $at (0x16b378, 0x176610, 0x1766c8, 0x1767b0, 0x17689c, 0x177180, 0x177290, 0x17752c), and none of the eight functions that contain them reads descriptor entry 2 of the 0x07 block: 0x16b34c (rpmod+0x5a65c) is a SECTION_0 search (entry 0, stride +0x4A, matches byte +0x01); 0x1765d0 (sub_0658e0) tests whether SECTION_1 is non-empty (lhu 6 of entry 1); 0x17668c (sub_06599c), 0x176774, 0x176888 (sub_065b98, a jump-table layer-record reader) and the layer/trailer accessors 0x17716c, 0x177284 and 0x1774f0 (sub_066800) read the service data at block + T[0x05] + T[0x1A] (0x14) with stride T[0x18] = 28: layer records, the u32 at +0x168 and bit fields of the +0x164..+0x16C trailer."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#22-readers-of-0x07-section_2-issue-25-none-found-in-rpmod-2026-12-04"]
+source = "own"
+notes = "The stub target is not an instruction operand: it is s8 + 0x5d154 with s8 = 0x118ce0 (rpmod 0x110cf0 + 0x7ff0), derived by testing candidate s8 values over 24,505 stubs of the file (2,711 land on a function prologue at 0x118ce0, 545 at the next best candidate) and confirmed by the call shape (a0 = 1, a1 = out, same use of the result as the three bal callers). Roles of 0x176774, 0x176888 and the trailer functions were read for descriptor offsets only, not for their meaning (layer parameters and the +0x164 trailer are GEO-0016..GEO-0018 and out of scope here). The same loader exists as copies identical except for address immediates at 0x44fbc and 0xd86fc in two other modules of the file; their callers were not examined."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x16b34c..0x16b458, 0x1765d0..0x176688, 0x17668c..0x1768a8, 0x17716c..0x177284, 0x177284..0x17738c, 0x1774f0..0x17804c"
+what = "eight lui $at,6 / addiu $at,$at,-0x2eac stub calls with a0 = 1; per function: entry 0 walk (0x16b34c), lhu 6 of entry 1 (0x1765d0), or T[0x05] + T[0x1A] + k * T[0x18] addressing (the rest)"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x16b374: addiu $a0, $zero, 1' '0x16b378: lui $at, 6' '0x16b37c: addiu $at, $at, -0x2eac' '0x16b380: addu $at, $at, $fp' '0x16b384: jalr $at' '0x16b3f0: lbu $t0, 1($s3)' '0x16b424: lhu $t0, 0x4a($t0)' '0x176610: lui $at, 6' '0x176614: addiu $at, $at, -0x2eac' '0x17661c: jalr $at' '0x176670: lhu $t0, 6($t0)' '0x1766c8: lui $at, 6' '0x1766cc: addiu $at, $at, -0x2eac' '0x1767b0: lui $at, 6' '0x1767b4: addiu $at, $at, -0x2eac' '0x17684c: addiu $t0, $t2, 4' '0x17689c: lui $at, 6' '0x1768a8: addiu $at, $at, -0x2eac' '0x177180: lui $at, 6' '0x177188: addiu $at, $at, -0x2eac' '0x177234: andi $t0, $t0, 1' '0x177290: lui $at, 6' '0x177298: addiu $at, $at, -0x2eac' '0x1772a0: addiu $a0, $zero, 1' '0x17732c: addiu $t0, $t2, 8' '0x177338: andi $t0, $t0, 0xc00' '0x17752c: lui $at, 6' '0x177530: addiu $at, $at, -0x2eac' '0x177538: addiu $a0, $zero, 1' '0x1775dc: andi $t0, $t0, 1' '0x177da0: addiu $t0, $t2, 8' '0x177dac: andi $t0, $t0, 3' '0x177e1c: addiu $t0, $t2, 8' '0x177e28: andi $t0, $t0, 0xc'"
+needs = []
+
+[[claim]]
+id = "FW-0064"
+statement = "No code in RR rpmod reads SECTION_2 of the 0x07 block (descriptor entry 2 = block + T[0x05] + 8; 43 records of T[0x9D] = 22 bytes at 0x382 on DVD 21708), so no reader found in the firmware says what rpmod does with the record fields +0x0A and +0x0C: every function that holds a pointer to the 0x07 block (the eleven callers of 0x175e34 listed in FW-0060, FW-0062 and FW-0063, the only code of rpmod that indexes superblock S0 with T[0x1E]) uses entry 0, entry 1, the service data or the +0x164 trailer."
+status = "partial"
+docs = ["docs/fw/04-rr-rpmod-edge-record.md#22-readers-of-0x07-section_2-issue-25-none-found-in-rpmod-2026-12-04"]
+source = "own"
+notes = "Negative result, so never verified. Sweeps, all on firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 (3,182,904 bytes) read as big-endian MIPS32 words: (1) every bal/bgezal/bltzal and jal to 0x175e34 (three bal callers, no jal, no absolute pointer word); (2) every addiu $at,$at,-0x2eac preceded by lui $at,6 in rpmod (eight stubs); (3) every lhu with offset 0x5a (T[0x1E]) after a load from gp - 0x6064: one hit, 0x175ed0; the other lhu 0x5a sites in rpmod are stack locals (e.g. 0x180ca4); (4) every lhu with offset 0x28 (T[0x05]) after a load from gp - 0x6064: 157 sites in the file, of which only the eleven functions above hold the 0x07 block pointer, and their descriptor reads are lhu 0/2 (entry 0), addiu 4 + lhu 0/2 or lhu 6 (entry 1) and T[0x05] + T[0x1A] addressing; the only addiu 8 sites in them (0x17732c, 0x177da0, 0x177e1c) address the +0x16C word of the trailer, not entry 2; (5) any lhu with offset 0x158 (T[0x9D] if the firmware's table copy is indexed by section type like T[0x16] at +0x4A and T[0x4B] at +0xB4): none in the whole file (only lw/lbu hits, other struct fields). Not covered: a reader that obtains the 0x07 BLOCK_ID by another route (a cached or hard-coded 0x304), a table copy that places T[0x9D] elsewhere, indirect calls through function-pointer tables built at run time, and the other modules of the file (twins of 0x175e34 at 0x44fbc and 0xd86fc and their callers were not examined). Ghidra was used on the unanalysed raw image (no xrefs available), so every sweep above is a byte-level scan whose hits were confirmed by disassembly."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x175e34..0x175f38 (loader), 0x175ed0 (the only T[0x1E] load via gp - 0x6064)"
+what = "the loader fetches the 0x07 BLOCK_ID from superblock S0 (lhu 0x5a of *(gp - 0x6064)); the absence of any entry-2 or T[0x9D] access in the eleven callers is the result of the sweeps in the notes"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x175ecc: lw $t1, -0x6064($t1)' '0x175ed0: lhu $t1, 0x5a($t1)' '0x175eb0: addiu $t0, $t0, 8'"
+needs = []
