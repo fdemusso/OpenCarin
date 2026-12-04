@@ -3,6 +3,7 @@
 mod cf1;
 mod country_s2;
 mod disc;
+mod editions;
 mod enc00;
 mod framepoi;
 mod house;
@@ -174,6 +175,13 @@ enum Cmd {
         #[arg(long)]
         vs: Option<String>,
     },
+    /// superblock, 0x07 block and block types of two editions: what is common, what differs (no Python reference)
+    Editions {
+        /// older disc (A)
+        a: String,
+        /// newer disc (B)
+        b: String,
+    },
     /// 0x04 house-number blocks and their agreement with 0x0E S2 (evidence/checks/assert_house_numbers.py)
     HouseNumbers {
         iso: String,
@@ -244,6 +252,7 @@ fn main() {
         }
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
+        Cmd::Editions { a, b } => editions::run(&a, &b),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
     .unwrap_or_else(|_| {

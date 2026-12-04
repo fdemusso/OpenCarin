@@ -20,6 +20,7 @@ Python reference and Rust output were compared line by line on DVD 21708.
     discverify tmc-locations dataset/NAV_DB_21708.ISO [--s12 --stride 100]              # tools/verify/check_tmc_locations.py
     discverify tile00-relayout dataset/NAV_DB_21708.ISO [--n 40] [--sector HEX ...]      # tools/verify/check_tile00_relayout.py
     discverify country-s2    dataset/NAV_DB_21708.ISO [--vs OTHER.ISO]                   # 0x07 SECTION_2 vs the 0x0A country records (no Python reference)
+    discverify editions      dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin     # superblock, 0x07 and block types of two editions: common vs different (no Python reference)
 
 `PORTING.md` lists, per check, the claims that use the Python version and the replacement `cmd`.
 
