@@ -596,14 +596,15 @@ Start of the build-info text on DVD 21708:
             u32 BLOCK_ID of the layer's 0x08 grid (i = 8: the 0x1B TMC index)
             4 x i32 root square F1198000 BC7A5000 51198000 1C7A5000 (same in all 11 layers)
             4 x u16 layer parameters (meaning unknown)
-      0x164: 16 bytes UNKNOWN
+      0x164: 16 bytes: three u16 of two-bit yes / no / not-stated fields, a u32 BLOCK_ID slot (+0x168, 0 on the DVDs)
+             and a u16 string offset (+0x170); read by rpmod 0x1774f0, meaning of each field unknown (FW-0066, FW-0067, ARCH-0067)
 +0x174 SECTION_0: 40 records of 6 bytes   -> ">HHH" (category, name offset, 0)
                   the POI categories present on the disc, ascending (see below)
 +0x264 SECTION_1: 13 records of 20 bytes  -> ">IHHHHHHHH"
                   one per TMC location table: BLOCK_ID of its 0x18 index block, table,
                   first location code, …, COUNTRY_ID (§4.7)
 +0x382 SECTION_2: 43 records of 22 bytes (RECORD_SIZE_TABLE type 0x9D): a compact
-                  per-country table, see below (ARCH-0063..0065; the rest of this layout: ARCH-0020)
+                  per-country table, see below (ARCH-0063..0065; the rest of this layout: ARCH-0020; 2015 against 2019 edition: ARCH-0066)
 +0x750 approx: country names, lowercase ISO-8859-1, delimiter 0x00:
       "österreich\0schweiz\0deutschland\0ceska republika\0españa\0danmark\0
        italia\0united kingdom\0norge\0nederland\0france\0belgië\0sverige\0"
