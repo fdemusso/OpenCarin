@@ -1,6 +1,6 @@
 # RR `rpmod`: how the DVD route planner reads a road segment
 
-> **Status: 🟡 PARTIAL (2026-09-28; §21 A\* route cost added 2026-11-28).** First pass over the RoadRunner route planner, the
+> **Status: 🟡 PARTIAL (2026-09-28; §21 A\* route cost added 2026-11-28; §22 `0x07` S2 readers added 2026-12-04).** First pass over the RoadRunner route planner, the
 > firmware of the unit that reads DB-REL 34 DVDs ([`03-firmware-provenance.md`](03-firmware-provenance.md)).
 > Listing: [`rr_rpmod_edge_unpack.asm`](rr_rpmod_edge_unpack.asm). Field meanings on the
 > data side: [`../carindb/03-road-network.md`](../carindb/03-road-network.md) §6.7.
@@ -1160,3 +1160,33 @@ Ghidra pass 4 (`2026-11-28`, `rr_bsw2_work`) traced `0x161cf0`, `0x161e3c`, and 
   * Otherwise: `floor(gp[-0x7368][gp[0x6638]][max_level][lvl] * gp[-0x73d8][gp[0x6638]] * 256.0)` into `out_b8` (with `[lvl][lvl]` for `out_c8`), where `gp[-0x73d8] = [0.694, 1.170, 0.527, 0.989]` (`f32`).
 * **`0x162014(lvl, flag1, flag2)`:** picks `gp + 0x45c8[lvl]` (or `gp + 0x45b8[lvl]` when `flag2 == 0` and `(lvl != 0 || flag1 != 1 || gp[0x6638] != 1)`) into **`gp + 0x6688`** (read directly by `0x157e14` to scale `dist_goal / 100` for `h`), and scales `gp + 0x45a8[lvl]` and `gp[-0x7414] = 1000` via `*(gp - 0x7f40)(..., 0x100)` into `gp + 0x6698` / `gp + 0x669c` (clamped against `gp[-0x7410]` / `gp[-0x740c]` for switching route-mode cases `2, 5..13, 15`).
 * **External GOT slots `*(gp - 0x7f40)` and `*(gp - 0x7f58)`:** a binary word sweep confirms zero writes (`sw`) to `-0x7f40` (`0x80c0`) or `-0x7f58` (`0x80a8`) anywhere inside `rpmod`; they are external OS-9 library GOT imports populated outside `rpmod` (their `(a * b) / c` scaling and division roles are inferred from caller inputs/outputs).
+
+
+## 22. Readers of `0x07` SECTION_2 (issue #25): none found in `rpmod` (2026-12-04)
+
+Question (issue #25, `WORKPLAN.md`): which code reads SECTION_2 of the `0x07` country-info block (descriptor entry 2 = `block + T[0x05] + 8`, `{0x0382, 43}` on DVD 21708) and what does it do with the record fields `+0x0A` and `+0x0C`?
+
+**Result: no reader of SECTION_2 exists in `rpmod`** (`FW-0064`, `partial`: a negative result is never `verified`). What `rpmod` does with `+0x0A` and `+0x0C` of those records is therefore not determined by the firmware; the only reading of the two fields remains the disc-side one in [`../carindb/01-architecture.md`](../carindb/01-architecture.md) §4.2 and §4.4.
+
+**Method.** Ghidra (program `rr_bsw2_work`, the unanalysed raw image of `V_2_RR_0101_BMWC01S_app_sw_bsw2`, sha256 `98afaf12…686fd2`) has no cross-references on it, so every sweep is a byte-level scan of the file whose hits were then disassembled:
+
+1. **Loader.** The only code in `rpmod` that indexes superblock S0 with `T[0x1E]` through `*(gp - 0x6064)` is `0x175e34` (`sub_065144`, `FW-0060`); `lhu 0x5a` after a `gp - 0x6064` load occurs once, at `0x175ed0`. It returns the `0x07` `BLOCK_ID` for `n = 1`.
+2. **Callers of `0x175e34`: eleven**, all with `a0 = 1`. Three direct `bal`: `0x17608c`, `0x176234`, `0x1763f4`. Eight through the position-independent stub `lui $at,6 / addiu $at,$at,-0x2eac / addu $at,$at,$fp / jalr $at`: `0x16b378`, `0x176610`, `0x1766c8`, `0x1767b0`, `0x17689c`, `0x177180`, `0x177290`, `0x17752c`. The stub target is `s8 + 0x5d154` with `s8 = 0x118ce0` (derived, see `FW-0063`); a first sweep that looked only at `bal` / `jal` missed all eight.
+3. **What each caller reads** (descriptor entry 0 = `block + T[0x05]`, entry 1 = `+4`, entry 2 = `+8`):
+
+| Function (file / `rpmod+`) | Reads | Claim |
+|---|---|---|
+| `0x176058` / `0x65368` | SECTION_0 (entry 0), stride `T[0x16]` (6 B) | `FW-0062` |
+| `0x16b34c` / `0x5a65c` | SECTION_0, record byte `+0x01` = key | `FW-0063` |
+| `0x1761d0` / `0x654e0`, `0x17639c` / `0x656ac` | SECTION_1 (entry 1), stride `T[0x4B]` (20 B) | `FW-0062`, `FW-0060` |
+| `0x1765d0` / `0x658e0` | `lhu 6` of entry 1: is SECTION_1 non-empty | `FW-0063` |
+| `0x17668c` / `0x6599c`, `0x176774` / `0x65a84`, `0x176888` / `0x65b98`, `0x17716c`, `0x177284`, `0x1774f0` / `0x66800` | service data at `block + T[0x05] + T[0x1A]` (`0x14`), stride `T[0x18]` = 28: layer records, the `+0x164` trailer | `FW-0063` |
+
+   None of them computes `block + T[0x05] + 8` or loads a halfword at `+8` / `+0xA` of the descriptor. The only `addiu …, 8` in these functions (`0x17732c`, `0x177da0`, `0x177e1c`) address the word at `+0x16C` of the trailer. Layer parameters and the trailer stay with `GEO-0015..GEO-0018`.
+4. **Descriptor sweep.** 157 sites in the file load `T[0x05]` (`lhu 0x28`) after a `gp - 0x6064` load. They belong to every block type; only the eleven functions above hold a `0x07` block pointer. No `lhu` with offset `0x158` (where `T[0x9D]`, the S2 record size of 22 B, would sit if the firmware's table copy is indexed by section type like `T[0x16]` at `+0x4A` and `T[0x4B]` at `+0xB4`) exists anywhere in the file.
+
+**Disc side (not in the registry).** An ad hoc read of DVD 21708 (sector 3 × 512 B of the `0x07` block) gives SECTION_2 = 43 × 22 B, ending at `0x734`, where the empty category names start: `+0x00` = `COUNTRY_ID` (`0x02` … `0xE5`), `+0x02..+0x08` = the constants 500, 300, 1000 and the byte pair `f4 01`, `+0x0A` = 1 only for `0xDF` and `0x67`, `+0x0C` = 1 for 12 of the 43, `+0x0E` = `0xFFFF`, `+0x10..` = 0. That matches the per-country record of §4.4 (`0x0A` country table) (`LEFT_HAND` = 1 only for the United Kingdom and Ireland; `UNKNOWN` = 1 for be, cz, de, …), so `+0x0A` is most likely `LEFT_HAND` and `+0x0C` the unexplained flag, but this is a hypothesis from the data, no firmware reader confirms it, and no check re-runs it yet.
+
+**Not covered** (so the negative stays `partial`): a reader that gets the `0x07` `BLOCK_ID` another way (cached or hard-coded `0x304`); a table copy that stores `T[0x9D]` elsewhere; indirect calls through run-time function tables; the other modules of the file. Copies of the loader, identical except for address immediates, sit at `0x44fbc` and `0xd86fc` (both with the same three `bal` callers, at `0x45214`, `0x453bc`, `0x4557c` and `0xd8954`, `0xd8afc`, `0xd8cbc`); their callers were not read.
+
+**Next question.** Do the two twin loaders' callers (modules around `0x44fbc` and `0xd86fc`) read SECTION_2, and where does the RR take left-hand traffic and the `500 / 300 / 1000 / 500` constants from, if not from `0x07`?
