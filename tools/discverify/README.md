@@ -19,6 +19,7 @@ Python reference and Rust output were compared line by line on DVD 21708.
     discverify oracle-scale-layers [--iso PATH ...] [--cf 0,1,2] [--types 0x14,..]      # tools/verify/oracle_scale_layers.py
     discverify tmc-locations dataset/NAV_DB_21708.ISO [--s12 --stride 100]              # tools/verify/check_tmc_locations.py
     discverify tile00-relayout dataset/NAV_DB_21708.ISO [--n 40] [--sector HEX ...]      # tools/verify/check_tile00_relayout.py
+    discverify country-s2    dataset/NAV_DB_21708.ISO [--vs OTHER.ISO]                   # 0x07 SECTION_2 vs the 0x0A country records (no Python reference)
 
 `PORTING.md` lists, per check, the claims that use the Python version and the replacement `cmd`.
 

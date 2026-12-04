@@ -1,6 +1,7 @@
 //! discverify: fast, low-memory ports of the disc-scanning evidence checks.
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
 mod cf1;
+mod country_s2;
 mod disc;
 mod enc00;
 mod framepoi;
@@ -165,6 +166,14 @@ enum Cmd {
         #[arg(long, default_value_t = 400)]
         stride: usize,
     },
+    /// 0x07 SECTION_2 against the 0x0A country records, optionally against a second disc (no Python reference)
+    #[command(name = "country-s2")]
+    CountryS2 {
+        iso: String,
+        /// second image: same COUNTRY_IDs and field values, different record order
+        #[arg(long)]
+        vs: Option<String>,
+    },
     /// 0x04 house-number blocks and their agreement with 0x0E S2 (evidence/checks/assert_house_numbers.py)
     HouseNumbers {
         iso: String,
@@ -234,6 +243,7 @@ fn main() {
             }
         }
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
+        Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
     .unwrap_or_else(|_| {
