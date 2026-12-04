@@ -1166,7 +1166,7 @@ Ghidra pass 4 (`2026-11-28`, `rr_bsw2_work`) traced `0x161cf0`, `0x161e3c`, and 
 
 Question (issue #25, `WORKPLAN.md`): which code reads SECTION_2 of the `0x07` country-info block (descriptor entry 2 = `block + T[0x05] + 8`, `{0x0382, 43}` on DVD 21708) and what does it do with the record fields `+0x0A` and `+0x0C`?
 
-**Result: no reader of SECTION_2 exists in `rpmod`** (`FW-0064`, `partial`: a negative result is never `verified`). What `rpmod` does with `+0x0A` and `+0x0C` of those records is therefore not determined by the firmware; the only reading of the two fields remains the disc-side one in [`../carindb/01-architecture.md`](../carindb/01-architecture.md) §4.2 and §4.4.
+**Result: no reader of SECTION_2 exists in `rpmod`, nor in the two other copies of its loader** (`FW-0064`, `FW-0065`, `partial`: a negative result is never `verified`). What `rpmod` does with `+0x0A` and `+0x0C` of those records is therefore not determined by the firmware; the only reading of the two fields remains the disc-side one in [`../carindb/01-architecture.md`](../carindb/01-architecture.md) §4.2 and §4.4.
 
 **Method.** Ghidra (program `rr_bsw2_work`, the unanalysed raw image of `V_2_RR_0101_BMWC01S_app_sw_bsw2`, sha256 `98afaf12…686fd2`) has no cross-references on it, so every sweep is a byte-level scan of the file whose hits were then disassembled:
 
@@ -1187,6 +1187,17 @@ Question (issue #25, `WORKPLAN.md`): which code reads SECTION_2 of the `0x07` co
 
 **Disc side (not in the registry).** An ad hoc read of DVD 21708 (sector 3 × 512 B of the `0x07` block) gives SECTION_2 = 43 × 22 B, ending at `0x734`, where the empty category names start: `+0x00` = `COUNTRY_ID` (`0x02` … `0xE5`), `+0x02..+0x08` = the constants 500, 300, 1000 and the byte pair `f4 01`, `+0x0A` = 1 only for `0xDF` and `0x67`, `+0x0C` = 1 for 12 of the 43, `+0x0E` = `0xFFFF`, `+0x10..` = 0. That matches the per-country record of §4.4 (`0x0A` country table) (`LEFT_HAND` = 1 only for the United Kingdom and Ireland; `UNKNOWN` = 1 for be, cz, de, …), so `+0x0A` is most likely `LEFT_HAND` and `+0x0C` the unexplained flag, but this is a hypothesis from the data, no firmware reader confirms it, and no check re-runs it yet.
 
-**Not covered** (so the negative stays `partial`): a reader that gets the `0x07` `BLOCK_ID` another way (cached or hard-coded `0x304`); a table copy that stores `T[0x9D]` elsewhere; indirect calls through run-time function tables; the other modules of the file. Copies of the loader, identical except for address immediates, sit at `0x44fbc` and `0xd86fc` (both with the same three `bal` callers, at `0x45214`, `0x453bc`, `0x4557c` and `0xd8954`, `0xd8afc`, `0xd8cbc`); their callers were not read.
+**The two loader copies (`FW-0065`).** The loader exists three times in the file: `0x175e34` (`rpmod`), `0x44fbc` and `0xd86fc` (two other modules), identical except for address immediates. Their callers were found the same way (`bal`, plus stubs `lui $at,1 / addiu $at,$at,0x4554` and `lui $at,2 / addiu $at,$at,-0x77d4`; the same procedure applied to `rpmod` returns exactly its eight known callers) and number 14 and 13. Seven stub callers and the three `bal` callers of each copy are copies of the `rpmod` functions above. The rest:
 
-**Next question.** Do the two twin loaders' callers (modules around `0x44fbc` and `0xd86fc`) read SECTION_2, and where does the RR take left-hand traffic and the `500 / 300 / 1000 / 500` constants from, if not from `0x07`?
+| Function (file offset) | Copy | What it does with the `0x07` block |
+|---|---|---|
+| `0x4a3fc`, `0xbe6a4`, `0xddb3c` | both | SECTION_0 search (entry 0, stride `+0x4A`), like `0x16b34c` |
+| `0x5198c`, `0xd7fd4` | one each | walks SECTION_1 (entry 1, stride `+0xB4`), then opens further blocks from `BLOCK_ID`s read there (`addiu $a2,$sp,0x28` / `0x34`); their `lhu 8(..)` at `0x51cec`, `0x51e30`, `0xd8334`, `0xd8478` address those other blocks (CC / LTN fields), not `0x07` |
+| `0x2b450` | `0x44fbc` | stores the loader's output (`BLOCK_ID` and a halfword) in the global `gp - 0x6e08` and opens the block without reading it; `0x2bc0c` closes it; `0x2aff0` and `0x2b1d0` only test the global |
+| `0x2e78c` | `0x44fbc` | opens and closes the block without a read (the rest is tracing) |
+
+None reads descriptor entry 2.
+
+**Not covered** (so the negative stays `partial`): a reader that gets the `0x07` `BLOCK_ID` another way (the one cache found, `gp - 0x6e08`, is only opened and closed); a table copy that stores `T[0x9D]` elsewhere; indirect calls through run-time function tables; modules of the file that are not copies of the loader.
+
+**Next question.** Where does the RR take left-hand traffic and the `500 / 300 / 1000 / 500` constants from, if not from `0x07` SECTION_2? The per-country `0x0A` record carries `LEFT_HAND` at `+0x24` (§4.4): a search for its reader in `rpmod`, `dbq` and the other modules is the natural next task.

@@ -16,7 +16,7 @@
     },
     "FW": {
       "hypothesis": 1,
-      "partial": 20,
+      "partial": 21,
       "refuted": 5,
       "unknown": 0,
       "verified": 38
@@ -1293,6 +1293,13 @@
       "discs": [],
       "has_proof": true,
       "id": "FW-0064",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0065",
       "status": "partial"
     },
     {

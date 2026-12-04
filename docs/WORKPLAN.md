@@ -17,7 +17,7 @@ disagree, the registry wins.
 
 | # | Deliverable | State | Definition of done |
 |---|---|---|---|
-| D1 | Evidence registry and runner | done: 274 claims, 267 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
+| D1 | Evidence registry and runner | done: 275 claims, 268 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
 | D2 | Rust port of the heavy disc checks | done: `oracle-scale-layers`, `tmc-locations` and `tile00-relayout` replace the last three 40-50 s Python checks (7 s, 2 s, 3 s); no Python check in the registry runs longer than 20 s | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it (`tools/discverify/PORTING.md`, third batch) |
 | D3 | `tools/` layout and rename table | done | [`RENAMES.md`](RENAMES.md); old paths removed from docs |
 | D4 | Visual documentation | done: 9 pages, registry summary and evidence page generated, light/dark contrast and 375 px width checked | sections 1 to 3 of `status.html` stay a legacy restatement of the roadmap, flagged on the page |
@@ -36,7 +36,7 @@ disagree, the registry wins.
 | 17 | `0x18` decoded; `0x1A`/`0x1B` decoded; `0x0104`, `0x1000` open, no firmware reader | close, residue to the registry |
 | 26 | Mapping holds on 5 discs | add a `COUNTRY_ID` table to `carin/`, then close |
 | 6 | Firmware path confirmed, `CarinVolume` reads `+0x22` | ask for the superblock bytes of CD-ID 2952 and 21594, then close |
-| 25 | Layout documented; meaning of `+0x0A` and `+0x0C` unknown; no reader of `0x07` S2 in RR `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22) | stays open; the data reading (`+0x0A` probably `LEFT_HAND`) is a hypothesis, next: the twin loaders in the other modules |
+| 25 | Layout documented; meaning of `+0x0A` and `+0x0C` unknown; no reader of `0x07` S2 in RR `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22) | stays open; the data reading (`+0x0A` probably `LEFT_HAND`) is a hypothesis; the two loader copies (`0x44fbc`, `0xd86fc`) have no S2 reader either (`FW-0065`); next: the `0x0A` country record reader |
 | 22 | Record and S12 link verified; PR #45 adds the RR matcher and `0x19` finding | review PR #45; the direct S12 to `0x19` link stays open |
 | 20 | Spatial index done; layer parameters 2 and 3 and the `+0x164` trailer open | stays open (firmware) |
 | PR 45 | No review yet | review, check claims against the registry, merge or request changes |
@@ -59,7 +59,7 @@ Done: FW-0011 instruction sequence, FW-0013, FW-0014 (polarity of `sub_04e9ac`, 
 | FW-0027 | readers of `+0x1D` bits 4 to 6 |
 | FW-0028..0032 | node flags, `gd_bjl`, `vp_man`, S10, the `dbq` `0x21270` reader |
 | FW-0021 | the `hdltmc` switch at `+0x2f620` |
-| new | readers of `0x07` S2 (issue #25): none in `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22); twin loaders at `0x44fbc` / `0xd86fc` not yet read. The S12 to `0x19` link (issue #22) is still open |
+| new | readers of `0x07` S2 (issue #25): none in `rpmod` nor in the two loader copies (`FW-0062`–`FW-0065`, `fw/04` §22). The S12 to `0x19` link (issue #22) is still open |
 
 The A\* route-cost and heuristic pipeline (`0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814`, `0x161cf0`, `0x161e3c`, `0x162014`) is now traced in `docs/fw/04-rr-rpmod-edge-record.md` §21 (`FW-0054`–`FW-0058`, `FW-0061`, `FW-0019` refuted); GOT slots `gp[-0x7f40]` / `gp[-0x7f58]` are external OS-9 library imports outside `rpmod`, and all `lbu 0xa(base)` sites (`0x1665e0` → `shm_dynamic_db`, `0x176470` → `0x07` `SECTION_1`) are resolved (`FW-0059`, `FW-0060`).
 
