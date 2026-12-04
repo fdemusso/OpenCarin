@@ -67,14 +67,28 @@
 |---|---|
 | `oracle_type0e.py` | STEP 2 oracle — S0/S1/S2 structural invariants on `0x0E` CF=1 blocks; 10/10 PASS |
 | `oracle_type0e_s0.py` | STEP 2 oracle — S0 field statistics (A monotone, B block-constant, D pointer validity) |
-| `oracle_scale_layers.py` | structural oracle for `0x14`–`0x16`, `0x1C`–`0x1E`, any CF; qualified on all CF=0/2 blocks of 21708/21734, all CF=1 pass (`04-cf1-codec.md` §9.11.11) |
+| `oracle_scale_layers.py` | structural oracle for `0x14`–`0x16`, `0x1C`–`0x1E`, any CF; qualified on all CF=0/2 blocks of 21708/21734, all CF=1 pass (`04-cf1-codec.md` §9.11.11); the registry runs its Rust port `discverify oracle-scale-layers` |
 | `check_house_numbers.py` | `0x04` layout (tile link, one 10-byte record per S4 segment, `f4` scheme) and `0x0E` S2 ranges vs the `0x04` envelope; 98.8% on 21708 (`03-road-network.md` §6.4) |
 | `compare_scale_layers.py` | CF=1 vs CF=0/2 distributions of the scale layers (codes, records per section) |
 | `find_parcel.py` | **STEP 3** — `find_parcel(vol, X, Y) → sector`; builds/loads spatial index from S2 anchors (superseded in meaning: S2 anchors are linked `0x00` tile centres; the disc's own index is `0x07`–`0x09`, roadmap A3) |
-| `check_tmc_locations.py` | `0x17` chain, `0x18` index, pointers, links, prev/next symmetry; `--s12` checks the section 12 link and its geometry |
+| `check_tmc_locations.py` | `0x17` chain, `0x18` index, pointers, links, prev/next symmetry; `--s12` checks the section 12 link and its geometry; the registry runs its Rust port `discverify tmc-locations` |
 | `check_carinet.py` | `CARINET` structure, per-set coverage; `--carindb` compares the `0x0A` `LANGUAGE` ids with the text sets |
 | `oracle_find_parcel.py` | STEP 3 oracle — 10/10 PASS 2026-09-19; samples blocks Albania→Austria |
 | `oracle_encode_type0e.py` | **STEP 4** oracle — `encode_type0E` round-trip: raw→decode→encode→decode, compare `[4:]`; 10/10 PASS 2026-09-19 |
+
+### Registry checks in Rust (`tools/discverify`)
+The disc scans the evidence registry runs are Rust subcommands (fast, low memory, no Python); the Python scripts stay in `tools/verify/` and `evidence/checks/` as the reference each port was compared with line by line on DVD 21708 and 21734. Build: `cargo build --release --manifest-path tools/discverify/Cargo.toml`; usage, timings and faithfulness notes in [`tools/discverify/README.md`](../../tools/discverify/README.md), the claim-to-command table in [`tools/discverify/PORTING.md`](../../tools/discverify/PORTING.md).
+
+| Subcommand | Python reference |
+|---|---|
+| `layout`, `system-blocks`, `frame-poi`, `subrel` | `evidence/checks/arch_dvd_layout.py`, `arch_system_blocks.py`, `geo_frame_poi.py`, `codec_subrel.py` |
+| `tmc-index [--geometry]` | `check_tmc_index.py` |
+| `tmc-locations [--s12 --stride N]` | `check_tmc_locations.py` |
+| `oracle-type00`, `oracle-scale-layers` | `oracle_type00.py`, `oracle_scale_layers.py` |
+| `tile00-relayout` | `check_tile00_relayout.py` (`Tile00` parse/build/check and the CF=1 encoder, `tile00.rs` / `enc00.rs`; no coarse tiles) |
+| `road-0e-links`, `house-numbers` | `road_0e_links.py`, `assert_house_numbers.py` + `check_house_numbers.py` |
+
+Two ignored `cargo test` cases replay Python results on byte-mutated blocks and tiles (`tools/discverify/tests/*_fixture.py`) so the failure branches are compared too.
 
 ### Codec analysis (historical — negative results, see [`05-failed-attempts.md`](05-failed-attempts.md))
 | Script | Function |

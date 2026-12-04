@@ -64,8 +64,9 @@ which is not a block on 21734, so it now tests that sector only when it names a 
 ## Claims verified on one disc only
 
 The 22 claims at 21708 with their 21734 counterparts are marked in the table. Beyond them nothing is held back by a failing
-check: every command of every verified claim passed on 21734. No Python check was too slow (slowest: `check_tile00_relayout`, 54 s,
-used only by partial claims).
+check: every command of every verified claim passed on 21734. No check is slow any more: the last three slow Python checks (`oracle_scale_layers`, `check_tmc_locations`,
+`check_tile00_relayout`, 40-55 s each) now run as `discverify` subcommands (2-8 s, 2026-12-04), and no command in the
+registry takes longer than about 21 s.
 
 ## Checks that need CDs or other discs
 

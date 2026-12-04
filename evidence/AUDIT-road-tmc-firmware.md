@@ -62,7 +62,7 @@ One line each: the check that would turn it into `verified`.
 - ROAD-0044 "no topology in 0x0E": negative claim, cannot be proven by a check.
 - ROAD-0049 left / right sides: needs the Overpass JSON that `check_house_number_sides.py` reads.
 - ROAD-0050 tries: no walking script is in `scripts/` (PR #13); write `check_tries.py` that follows 0x0A -> 0x0D -> 0x0C -> 0x0F -> 0x0E on 21708.
-- ROAD-0053 tile relayout round-trip: `tools/verify/check_tile00_relayout.py` is referenced but not present in this tree.
+- ROAD-0053 tile relayout round-trip: `tools/verify/check_tile00_relayout.py` is referenced but not present in this tree. (Update 2026-12-04: the script is in `tools/verify/`; the registry runs its Rust port `discverify tile00-relayout` for CODEC-0018.)
 - ROAD-0054 (unit test), ROAD-0055 (2007 CD + OSRM): not reproducible here.
 
 ### tmc
@@ -130,4 +130,4 @@ dbq 0x0b7ee0); sub_XXXXXX names are module-relative as in `docs/fw`.
 - No Ghidra, so no claim is marked Ghidra-verified and every semantic firmware claim stays `partial`.
 - CD-IDs 2952, 21594, 5944 and the 2007 Master CD are not local; their numbers in the docs were not reproduced.
 - `check_house_number_sides.py` needs an Overpass JSON that is not in the repo.
-- `scripts/test_twin_arcs.py`, `tools/verify/check_tile00_relayout.py`, `s4_flag18_stats.py`, `local/tools/*` are named by the docs but absent from the tree, so the claims that depend on them have no re-runnable proof.
+- `scripts/test_twin_arcs.py`, `tools/verify/check_tile00_relayout.py` (present since the reorganisation, see the update above), `s4_flag18_stats.py`, `local/tools/*` are named by the docs but absent from the tree, so the claims that depend on them have no re-runnable proof.

@@ -59,10 +59,12 @@ Each `[[claim]]` table:
 ## Runner
 
 `tools/evidence` (Rust) runs the checks, writes `evidence/status.json` and fails if a `verified` claim has no
-passing check. Identical commands run once and their result is shared by every claim that lists them (65 check
-entries use 8 distinct disc scans). Default is `--jobs 1`: the disc scans are memory and I/O heavy.
+passing check. Identical commands run once and their result is shared by every claim that lists them (the
+disc scans are the expensive ones). Default is `--jobs 1`: the disc scans are memory and I/O heavy.
 
-The heavy disc checks are the Rust subcommands of `tools/discverify`; build both tools once:
+The heavy disc checks are the Rust subcommands of `tools/discverify` (`layout`, `system-blocks`, `frame-poi`, `subrel`,
+`tmc-index`, `tmc-locations`, `oracle-type00`, `oracle-scale-layers`, `tile00-relayout`, `road-0e-links`,
+`house-numbers`; see `tools/discverify/README.md`); no check in the registry runs longer than about 20 s. Build both tools once:
 
 ```
 cargo build --release --manifest-path tools/evidence/Cargo.toml

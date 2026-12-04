@@ -654,7 +654,7 @@ statement = "A 0x00 tile edited in place with the same record counts (node posit
 status = "partial"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "tools/verify/check_tile00_relayout.py is named in the doc but is not under scripts/ in this tree (it may be on another branch), so it was not run. Not run on a unit; belongs to the writer / codec area."
+notes = "tools/verify/check_tile00_relayout.py exists; the registry runs its Rust port (`discverify tile00-relayout --n 40`, CODEC-0018) on 40 street CF=1 tiles of DVD 21708. The 20 coarse zlib tiles of the doc's 62 and the in-place edits of examples/04 are not re-run by it (the port does not cover coarse tiles; the Python needs --coarse). Not run on a unit; belongs to the writer / codec area."
 
 [[claim]]
 id = "ROAD-0054"
