@@ -339,6 +339,7 @@ statement = "The 16-byte trailer at 0x07 +0x164 (99555696 00000000 a6a62a9a 07d6
 status = "unknown"
 docs = ["docs/carindb/02-geo.md#7.3"]
 source = "own"
+notes = "Still unknown what the bits mean. What is known since 2026-12-04: rpmod 0x1774f0 reads u16 +0x164 bits 0..11, u16 +0x166 bits 10..15 and u16 +0x16C bits 0..3 as two-bit yes / no / not-stated fields (FW-0066), 0x177284 reads +0x16C bits 10-11, 0x176774 reads the u32 +0x168 as a BLOCK_ID (FW-0067); the two DVDs give the same field values and differ only in bits 8-9 of +0x166, which no decoded reader uses (ARCH-0067)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]

@@ -1,6 +1,6 @@
 # RR `rpmod`: how the DVD route planner reads a road segment
 
-> **Status: 🟡 PARTIAL (2026-09-28; §21 A\* route cost added 2026-11-28; §22 `0x07` S2 readers added 2026-12-04).** First pass over the RoadRunner route planner, the
+> **Status: 🟡 PARTIAL (2026-09-28; §21 A\* route cost added 2026-11-28; §22 `0x07` S2 readers and §23 `0x07` trailer readers added 2026-12-04).** First pass over the RoadRunner route planner, the
 > firmware of the unit that reads DB-REL 34 DVDs ([`03-firmware-provenance.md`](03-firmware-provenance.md)).
 > Listing: [`rr_rpmod_edge_unpack.asm`](rr_rpmod_edge_unpack.asm). Field meanings on the
 > data side: [`../carindb/03-road-network.md`](../carindb/03-road-network.md) §6.7.
@@ -1201,3 +1201,42 @@ None reads descriptor entry 2.
 **Not covered** (so the negative stays `partial`): a reader that gets the `0x07` `BLOCK_ID` another way (the one cache found, `gp - 0x6e08`, is only opened and closed); a table copy that stores `T[0x9D]` elsewhere; indirect calls through run-time function tables; modules of the file that are not copies of the loader.
 
 **Next question.** Where does the RR take left-hand traffic and the `500 / 300 / 1000 / 500` constants from, if not from `0x07` SECTION_2? The per-country `0x0A` record carries `LEFT_HAND` at `+0x24` (§4.4): a search for its reader in `rpmod`, `dbq` and the other modules is the natural next task.
+
+## 23. The `0x07` trailer and its readers (issue #20, 2026-12-04)
+
+Follow-up to §22. The functions that §22 listed as "layer / trailer accessors" (`0x17716c`, `0x177284`, `0x1774f0`, `0x17668c`, `0x176774`) were read in Ghidra on the raw image, instruction by instruction, and the addresses re-checked with capstone (`FW-0066`, `FW-0067`, both `partial`: the callee addresses come from the `s8 = 0x118ce0` stub rule of §22, not from an operand). Layout of the service data they address: `block + T[0x05] + T[0x1A]` (`+0x14`), then `k * T[0x18]` (28 bytes) per layer record; `12 * 28` puts the trailer at `+0x164`.
+
+**`0x1774f0` builds a record from the trailer.** It is called from one place (`0x17d71c`) and fills the record at `a0` with bytes derived from three `u16`. Each is a two-bit field mapped by the helper at `0x1774b4`: `1` to `1`, `2` to `0`, `0` or `3` to `2` ("not stated"). Every read is gated on the DB-REL returned by `sub_07b390` (`FW-0008`); below the gate the byte is `2`.
+
+| Trailer word and bits | Record byte | DB-REL gate | Value on DVD 21708 / 21734 |
+|---|---|---|---|
+| `u16 +0x164` bit 0 (set = 1, clear = 0) | `+7` | 23 | 1 |
+| `u16 +0x164` bits 2-3 | `+5` | 23 | 1 |
+| `u16 +0x164` bits 4-5 | `+4` | 23 | 1 |
+| `u16 +0x164` bits 6-7 | `+8` | 23 | 1 |
+| `u16 +0x164` bits 8-9 | `+9` | 23 | 1 |
+| `u16 +0x164` bits 10-11 | `+0xA` | 23 | 0 |
+| `u16 +0x166` bits 10-11 | `+0xB` | 23 | 1 |
+| `u16 +0x166` bits 12-13 | `+0xC` | 23 | 1 |
+| `u16 +0x166` bits 14-15 | `+0x11` | 23 | 1 |
+| `u16 +0x16C` bits 0-1 | `+0xF` | 27 | 0 |
+| `u16 +0x16C` bits 2-3 | `+0x10` | 27 | 1 |
+
+Two more bytes come from the layer directory instead: `+6` (DB-REL 22) is 1 when the `BLOCK_ID` of layer record 8 (the `0x1B` position index) is not 0, and `+0xE` is 1 when any `BLOCK_ID` of layer records 5, 6, 7 (and 9, 10, 11 from DB-REL 23) is not 0. When byte `+5` comes out as "not stated" rpmod looks for an entry with id `0x3c` in a list of 77-byte records (`0x17738c`), byte `+9` falls back to "SECTION_1 is not empty" (`0x1765d0`), byte `+4` to a string comparison, and byte `+0xD` is the result of the same list search for id `0x35`. What the unit does with these bytes is **not** established: the consumer at `0x17d6a0` was not followed.
+
+**Four single-word accessors (`FW-0067`).**
+
+| Function | Reads | Returns |
+|---|---|---|
+| `0x17716c` | `u16 +0x164` bit 0 | a byte, 1 or 0 (2 below DB-REL 23) |
+| `0x177284` | `u16 +0x16C` bits 10-11 (called at `0x17d784`) | 1 when they equal 1 and DB-REL is at least 29, else 0 |
+| `0x17668c` | `u32` of layer record 8 (`+0xF4`) | the `BLOCK_ID`; error `0x1d9` below DB-REL 22 or for 0 |
+| `0x176774` | `u32 +0x168` | the `BLOCK_ID`; error `0x1df` below DB-REL 26 or for 0 |
+
+So `+0x168` is an optional `BLOCK_ID` slot, a block the unit would open on a disc that carries it; it is 0 on both DVDs.
+
+**Disc side (`ARCH-0066`..`ARCH-0068`, `discverify editions`).** The two trailers differ in bits 8-9 of the `u16` at `+0x166` only (`0x5696` against `0x5596`), a field no decoded reader uses; decoded with the table above they give the same eleven values, `+0x168` is 0 and `+0x170` is `0x07d6` (the string `"\x01qxs"`). Between the editions the layer directory keeps its root square and parameters and changes every `BLOCK_ID`; `SECTION_0` changes one category code (record 26: 48 against 28); `SECTION_1` keeps the 13 countries and names, reorders them, renews the `BLOCK_ID`s and changes the UK first location code (32000 to 1, as the table in §4.7 of the architecture notes). Both discs carry the same 30 block types.
+
+**Not covered** (so everything above stays `partial`): the jump-table layer reader `0x176888` and the layer parameters of `GEO-0016`/`GEO-0017`; the first word set by the call at `0x177524`; the string fallback of byte `+4`; callers of `0x17716c`, `0x17668c` and `0x176774` (none found by `bal` or by a same-`s8` stub); and the consumers of the record built by `0x1774f0`, which would say what each byte switches.
+
+**Next question.** Follow the record built by `0x1774f0` to its consumers (the function at `0x17d6a0` stores neighbouring bytes at `s1 +0x15..+0x17`) and name what bytes `+4`..`+0x11` control; only then do the trailer bits mean something.
