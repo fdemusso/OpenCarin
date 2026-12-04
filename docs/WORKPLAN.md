@@ -17,7 +17,7 @@ disagree, the registry wins.
 
 | # | Deliverable | State | Definition of done |
 |---|---|---|---|
-| D1 | Evidence registry and runner | done: 278 claims, 274 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
+| D1 | Evidence registry and runner | done: 283 claims, 282 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
 | D2 | Rust port of the heavy disc checks | done: `oracle-scale-layers`, `tmc-locations` and `tile00-relayout` replace the last three 40-50 s Python checks (7 s, 2 s, 3 s); no Python check in the registry runs longer than 20 s | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it (`tools/discverify/PORTING.md`, third batch) |
 | D3 | `tools/` layout and rename table | done | [`RENAMES.md`](RENAMES.md); old paths removed from docs |
 | D4 | Visual documentation | done: 9 pages, registry summary and evidence page generated, light/dark contrast and 375 px width checked | sections 1 to 3 of `status.html` stay a legacy restatement of the roadmap, flagged on the page |
@@ -38,7 +38,7 @@ disagree, the registry wins.
 | 6 | Firmware path confirmed, `CarinVolume` reads `+0x22` | ask for the superblock bytes of CD-ID 2952 and 21594, then close |
 | 25 | Layout documented; meaning of `+0x0A` and `+0x0C` unknown; no reader of `0x07` S2 in RR `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22) | low priority: S2 is a compact copy of four `0x0A` fields (`ARCH-0063`..`ARCH-0065`, `+0x0A` = `LEFT_HAND`), no firmware reader needed to read the data; the two loader copies (`0x44fbc`, `0xd86fc`) have no S2 reader either (`FW-0065`); next: the `0x0A` country record reader |
 | 22 | Record and S12 link verified; PR #45 adds the RR matcher and `0x19` finding | review PR #45; the direct S12 to `0x19` link stays open |
-| 20 | Spatial index done; layer parameters 2 and 3 and the `+0x164` trailer open | stays open (firmware) |
+| 20 | Spatial index done; layer parameters 2 and 3 open; the `+0x164` trailer is read by rpmod `0x1774f0` as eleven two-bit yes / no / not-stated fields plus an optional `BLOCK_ID` at `+0x168` (`FW-0066`, `FW-0067`, `ARCH-0067`), what they switch is open | stays open (firmware): follow the record built by `0x1774f0` to its consumers |
 | PR 45 | No review yet | review, check claims against the registry, merge or request changes |
 
 Unanswered contributor comments (2026-11-05 to 2026-11-26) need a reply; drafts are to be approved by the maintainer first.
@@ -60,6 +60,7 @@ Done: FW-0011 instruction sequence, FW-0013, FW-0014 (polarity of `sub_04e9ac`, 
 | FW-0028..0032 | node flags, `gd_bjl`, `vp_man`, S10, the `dbq` `0x21270` reader |
 | FW-0021 | the `hdltmc` switch at `+0x2f620` |
 | new | readers of `0x07` S2 (issue #25): none in `rpmod` nor in the two loader copies (`FW-0062`–`FW-0065`, `fw/04` §22). The S12 to `0x19` link (issue #22) is still open |
+| new | `0x07` trailer and layer-record readers: decoded in `rpmod` (`FW-0066`, `FW-0067`, `fw/04` §23); consumers of the `0x1774f0` record and the jump-table reader `0x176888` still to do. The two editions compared: `discverify editions` (`ARCH-0066`..`ARCH-0068`) |
 
 The A\* route-cost and heuristic pipeline (`0x156fb0`, `0x15768c`, `0x16133c`, `0x13e814`, `0x161cf0`, `0x161e3c`, `0x162014`) is now traced in `docs/fw/04-rr-rpmod-edge-record.md` §21 (`FW-0054`–`FW-0058`, `FW-0061`, `FW-0019` refuted); GOT slots `gp[-0x7f40]` / `gp[-0x7f58]` are external OS-9 library imports outside `rpmod`, and all `lbu 0xa(base)` sites (`0x1665e0` → `shm_dynamic_db`, `0x176470` → `0x07` `SECTION_1`) are resolved (`FW-0059`, `FW-0060`).
 
