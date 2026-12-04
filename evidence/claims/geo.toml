@@ -479,7 +479,7 @@ needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-scale-layers --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -496,7 +496,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-scale-layers --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -683,7 +683,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-scale-layers --iso dataset/High_2019_WE_SC_SL.bin"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900

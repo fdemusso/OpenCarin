@@ -78,7 +78,7 @@ impl PyRandom {
         (a * 67108864.0 + b) / 9007199254740992.0
     }
 
-    fn randbelow(&mut self, n: usize) -> usize {
+    pub fn randbelow(&mut self, n: usize) -> usize {
         if n == 0 {
             return 0;
         }

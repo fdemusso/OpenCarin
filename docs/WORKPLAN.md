@@ -17,8 +17,8 @@ disagree, the registry wins.
 
 | # | Deliverable | State | Definition of done |
 |---|---|---|---|
-| D1 | Evidence registry and runner | done: 261 claims, 254 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
-| D2 | Rust port of the heavy disc checks | done for the slow ones (`tools/discverify`); three Python checks of 40-50 s remain | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it |
+| D1 | Evidence registry and runner | done: 271 claims, 264 checks pass on DVD 21708 and DVD 21734 | `evidence run` result recorded in `evidence/status.json` on a clean checkout, `evidence check` exits 0 |
+| D2 | Rust port of the heavy disc checks | done: `oracle-scale-layers`, `tmc-locations` and `tile00-relayout` replace the last three 40-50 s Python checks (7 s, 2 s, 3 s); no Python check in the registry runs longer than 20 s | each ported check agrees with the Python one on DVD 21708 and the claims' `cmd` point at it (`tools/discverify/PORTING.md`, third batch) |
 | D3 | `tools/` layout and rename table | done | [`RENAMES.md`](RENAMES.md); old paths removed from docs |
 | D4 | Visual documentation | done: 9 pages, registry summary and evidence page generated, light/dark contrast and 375 px width checked | sections 1 to 3 of `status.html` stay a legacy restatement of the roadmap, flagged on the page |
 | D5 | Docs corrected against the registry | done; scripts named by the docs but absent from the tree stay cited with a "not in the repo, cannot be re-run" marker on purpose (provenance kept, nothing relies on them) | every item of the three `evidence/AUDIT-*.md` fixed or consciously kept; 16 conflicts in `docs/site/CONFLICTS.md` resolved |

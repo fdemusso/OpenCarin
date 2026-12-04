@@ -781,7 +781,7 @@ needs = ["NAV_DB_21708.ISO"]
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 
@@ -798,12 +798,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1200
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/High_2019_WE_SC_SL.bin"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1200
@@ -964,12 +964,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/NAV_DB_21708.ISO"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-scale-layers --iso dataset/NAV_DB_21708.ISO"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/oracle_scale_layers.py --iso dataset/High_2019_WE_SC_SL.bin"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- oracle-scale-layers --iso dataset/High_2019_WE_SC_SL.bin"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1800
@@ -1218,7 +1218,7 @@ disc = "21734"
 timeout_s = 900
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with numpy python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/High_2019_WE_SC_SL.bin"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900

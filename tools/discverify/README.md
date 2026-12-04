@@ -16,6 +16,10 @@ Python reference and Rust output were compared line by line on DVD 21708.
     discverify road-0e-links dataset/NAV_DB_21708.ISO [--stride 400]                    # road_0e_links.py
     discverify house-numbers dataset/NAV_DB_21708.ISO [--links 60] [--seed 5]           # assert_house_numbers.py + check_house_numbers.py
 
+    discverify oracle-scale-layers [--iso PATH ...] [--cf 0,1,2] [--types 0x14,..]      # tools/verify/oracle_scale_layers.py
+    discverify tmc-locations dataset/NAV_DB_21708.ISO [--s12 --stride 100]              # tools/verify/check_tmc_locations.py
+    discverify tile00-relayout dataset/NAV_DB_21708.ISO [--n 40] [--sector HEX ...]      # tools/verify/check_tile00_relayout.py
+
 `PORTING.md` lists, per check, the claims that use the Python version and the replacement `cmd`.
 
 ## How it works
@@ -63,6 +67,19 @@ PASS; house-numbers 80,825 blocks, 0 duplicates, 29,140/29,496 = 98.8% PASS. A n
 (`oracle-type00 --cf 0,1,2 --subrel 8 --sample 300 --seed 3`) gives the same per-check failure counts
 as the Python (names 297, p17_mono 176, p17_s1 296, p18 133, pad 296, s4_ptr 297, s56_s4 265, text 298).
 
+Third batch (the last three Python checks of 40-50 s; same machine, warm cache, one run each; memory not measured):
+
+| check | Python | Rust |
+|---|---|---|
+| oracle-scale-layers --iso 21708 (all CF, 6 types) | 63.0 s | 7.4 s |
+| oracle-scale-layers --iso 21734 | 46 s (registry run) | 8.4 s |
+| tmc-locations 21708 | 8.9 s | 1.0 s |
+| tmc-locations 21708 --s12 --stride 100 | 44.9 s | 2.0 s |
+| tile00-relayout 21708 --n 40 | 53.1 s | 2.7 s |
+
+All three print the same lines as the Python on DVD 21708 and 21734 (line endings aside), also on wider runs
+(`tmc-locations --s12 --stride 29`, `tile00-relayout --n 120`); see the end of PORTING.md for the full list.
+
 Private (committed) memory of the Rust process stays below 70 MB in every run; the working set
 figures above are file-backed mapped pages that the OS can drop at any time.
 
@@ -86,12 +103,25 @@ figures above are file-backed mapped pages that the OS can drop at any time.
 - In `--geometry`, an undecodable CF=1 tile counts as "not a decodable 0x00 tile" (Python only
   swallows `Cf1Error`; any other exception would abort the Python run).
 
+- `oracle-scale-layers`: one Python-compatible fixture test, below. `--candidate` and `-j` are accepted and ignored.
+- `tmc-locations`: DVD images only. `tile00.rs` is a port of `Tile00` (`parse`, `build`, `check`, `normalize`, `graph`,
+  `polyline`) with node and segment identity as indices; every `TileError` keeps the Python text. Coarse tiles
+  (BLOCK_TYPE 0x01-0x03) are not ported. `enc00.rs` is `encode_type00` with `choose_words` / `enc_text`, bit for bit.
+- `tile00-relayout`: no `--coarse`, no `--index`.
+
 ## Tests
 
-`cargo test` runs 48 unit tests on synthetic data (S2 link decoding, run and parity rules, house-number
+`cargo test` runs 62 unit tests on synthetic data (S2 link decoding, run and parity rules, house-number
 envelope and assertions, per-check tally, block chain walker, RST table, chain
 reconstruction, regression fit, tile frame, structural oracle, MT19937 sampling against CPython
 reference values, name matching, haversine, report exit code, zlib padding). None needs the dataset.
+
+Two ignored tests replay Python results on byte-mutated blocks, so the failure branches are compared as well as the passing ones:
+
+    uv run --with numpy python tools/discverify/tests/scale_oracle_fixture.py dataset/NAV_DB_21708.ISO OUT.json
+    SCALE_FIXTURE=OUT.json cargo test --release -- --ignored mutated_blocks
+    uv run --with numpy python tools/discverify/tests/tile00_fixture.py dataset/NAV_DB_21708.ISO OUT.json
+    TILE_FIXTURE=OUT.json cargo test --release -- --ignored mutated_tiles
 
 ## Per-disc expected values
 

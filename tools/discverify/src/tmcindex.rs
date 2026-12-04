@@ -27,6 +27,10 @@ impl Fails {
     pub fn flag(&mut self, key: &str, cond: bool) {
         self.add(key, cond as i64);
     }
+    /// `Counter.__getitem__`: 0 for a key never touched, without creating it.
+    pub fn get(&self, key: &str) -> i64 {
+        self.items.iter().find(|i| i.0 == key).map_or(0, |i| i.1)
+    }
     pub fn bad(&self) -> Vec<(&str, i64)> {
         self.items.iter().filter(|i| i.1 != 0).map(|i| (i.0.as_str(), i.1)).collect()
     }

@@ -118,12 +118,17 @@ pub fn calibrate(disc: &Disc, table: &HashMap<u16, u16>, dbrel: u16, sb_subrel: 
 
 /// (x0, y0) of the tile frame, or None (`geometry.tile_frame`).
 pub fn tile_frame(data: &[u8], table: &HashMap<u16, u16>) -> Option<(i64, i64)> {
+    tile_frame_full(data, table).map(|f| (f.0, f.1))
+}
+
+/// (x0, y0, width, height) of the tile frame, or None (`geometry.tile_frame`).
+pub fn tile_frame_full(data: &[u8], table: &HashMap<u16, u16>) -> Option<(i64, i64, i64, i64)> {
     let desc = table.get(&T_DESC_BASE).copied().unwrap_or(8) as usize;
     let b = desc + 4 * N_SECTIONS;
     let (f0, f1, f2, f3) = (be32(data, b) as i64, be32(data, b + 4) as i64, be32(data, b + 8) as i64, be32(data, b + 12) as i64);
     let (w, h) = (f2 - f0, f3 - f1);
     if w > 0 && h > 0 && (w == h || w == 2 * h || h == 2 * w) {
-        return Some((f0, f1));
+        return Some((f0, f1, w, h));
     }
     let span = f2 - f0;
     if span <= 0 {
@@ -145,7 +150,7 @@ pub fn tile_frame(data: &[u8], table: &HashMap<u16, u16>) -> Option<(i64, i64)> 
     if (mx << VERTEX_SHIFT) > width || (my << VERTEX_SHIFT) > height {
         return None;
     }
-    Some((f1 - width, f0))
+    Some((f1 - width, f0, width, height))
 }
 
 pub fn sections(data: &[u8], table: &HashMap<u16, u16>) -> Vec<(usize, usize)> {

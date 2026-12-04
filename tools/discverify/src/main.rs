@@ -2,17 +2,22 @@
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
 mod cf1;
 mod disc;
+mod enc00;
 mod framepoi;
 mod house;
 mod iso;
 mod layout;
 mod oracle00;
+mod oracle_scale;
 mod oracle_type00;
 mod profile;
 mod road0e;
 mod pyrandom;
+mod relayout;
 mod rst_doc;
 mod subrel;
+mod tile00;
+mod tmcloc;
 mod sysblocks;
 mod tmcgeom;
 mod tmcindex;
@@ -94,6 +99,64 @@ enum Cmd {
         #[arg(long)]
         dump18: Option<String>,
     },
+    /// Structural oracle on the scale-layer blocks 0x14-0x16, 0x1C-0x1E (tools/verify/oracle_scale_layers.py)
+    #[command(name = "oracle-scale-layers")]
+    OracleScaleLayers {
+        /// image to check (repeatable; default: the DVD 21708 and 21734 images)
+        #[arg(long)]
+        iso: Vec<String>,
+        /// compression flags to check
+        #[arg(long, default_value = "0,1,2")]
+        cf: String,
+        /// block types to check
+        #[arg(long, default_value = "0x14,0x15,0x16,0x1c,0x1d,0x1e")]
+        types: String,
+        /// CF=1 sub-revision (default: calibrated from the data)
+        #[arg(long)]
+        subrel: Option<u16>,
+        /// accepted for compatibility: every scale-layer type has a CF=1 decoder here
+        #[arg(long)]
+        candidate: bool,
+        /// also report the old fixed-range S1 X/Y check, for comparison (not part of PASS)
+        #[arg(long)]
+        legacy_eu: bool,
+        #[arg(long, default_value_t = 1)]
+        examples: usize,
+        /// accepted for compatibility with the Python (worker count); this port is single threaded
+        #[arg(short = 'j', long)]
+        jobs: Option<usize>,
+    },
+    /// TMC location records 0x17 and their section 12 references (tools/verify/check_tmc_locations.py)
+    #[command(name = "tmc-locations")]
+    TmcLocations {
+        path: String,
+        /// accepted for compatibility: this port reads DVD images (512-byte sectors) only
+        #[arg(long)]
+        sector_size: Option<usize>,
+        /// also test the section 12 references of the 0x00 tiles
+        #[arg(long)]
+        s12: bool,
+        /// with --s12: every N-th 0x00 tile
+        #[arg(long, default_value_t = 10)]
+        stride: usize,
+    },
+    /// Tile model round trip: parse -> build, forced section shifts, CF=1 re-encode (tools/verify/check_tile00_relayout.py)
+    #[command(name = "tile00-relayout")]
+    Tile00Relayout {
+        iso: String,
+        /// tiles sampled evenly over the size distribution
+        #[arg(long, default_value_t = 40)]
+        n: usize,
+        /// not ported (coarse zlib tiles 0x01-0x03)
+        #[arg(long, default_value_t = 0)]
+        coarse: usize,
+        /// extra block sector (hex) to include (repeatable)
+        #[arg(long)]
+        sector: Vec<String>,
+        /// not ported (a JSON block index)
+        #[arg(long)]
+        index: Option<String>,
+    },
     /// 0x0E section 2 links to 0x00 tiles (evidence/checks/road_0e_links.py)
     #[command(name = "road-0e-links")]
     Road0eLinks {
@@ -136,6 +199,39 @@ fn main() {
             };
             let isos = if iso.is_empty() { oracle_type00::DISCS.iter().map(|s| s.to_string()).collect() } else { iso };
             oracle_type00::run(&oracle_type00::Opts { isos, cfs, subrel, sample, seed, pad_zero, examples })
+        }
+        Cmd::OracleScaleLayers { iso, cf, types, subrel, candidate: _, legacy_eu, examples, jobs: _ } => {
+            let parsed = oracle_type00::parse_cfs(&cf).and_then(|c| oracle_scale::parse_types(&types).map(|t| (c, t)));
+            let (cfs, types) = match parsed {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
+            let isos = if iso.is_empty() { oracle_scale::DISCS.iter().map(|s| s.to_string()).collect() } else { iso };
+            oracle_scale::run(&oracle_scale::Opts { isos, cfs, types, subrel, legacy: legacy_eu, examples })
+        }
+        Cmd::TmcLocations { path, sector_size, s12, stride } => {
+            if sector_size.is_some_and(|s| s != 512) || stride == 0 {
+                eprintln!("tmc-locations reads 512-byte-sector DVD images and needs --stride >= 1");
+                return 2;
+            }
+            tmcloc::run(&tmcloc::Opts { path, s12, stride })
+        }
+        Cmd::Tile00Relayout { iso, n, coarse, sector, index } => {
+            if coarse > 0 || index.is_some() {
+                eprintln!("--coarse and --index are not ported; use tools/verify/check_tile00_relayout.py for them");
+                return 2;
+            }
+            let sectors: Result<Vec<u32>, _> = sector.iter().map(|s| u32::from_str_radix(s.trim_start_matches("0x"), 16)).collect();
+            match sectors {
+                Ok(sectors) => relayout::run(&relayout::Opts { iso, n, sectors }),
+                Err(_) => {
+                    eprintln!("bad --sector value");
+                    2
+                }
+            }
         }
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),

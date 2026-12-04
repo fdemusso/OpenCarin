@@ -4,7 +4,7 @@
 # CD-ID 5944) are external evidence and never make a claim verified.
 # Shorthand for the commands (written out in full below):
 #   IDX = tools/verify/check_tmc_index.py --iso dataset/NAV_DB_21708.ISO [--geometry]
-#   LOC = tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100  (sampled)
+#   LOC = discverify tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100  (sampled; port of tools/verify/check_tmc_locations.py)
 
 [[claim]]
 id = "TMC-0001"
@@ -260,12 +260,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1800
@@ -283,7 +283,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -300,7 +300,7 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 
@@ -317,12 +317,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1800
@@ -340,12 +340,12 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/NAV_DB_21708.ISO --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/NAV_DB_21708.ISO --s12 --stride 100"
 needs = ["NAV_DB_21708.ISO"]
 timeout_s = 1800
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run --with pytest python tools/verify/check_tmc_locations.py dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tmc-locations dataset/High_2019_WE_SC_SL.bin --s12 --stride 100"
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1800
