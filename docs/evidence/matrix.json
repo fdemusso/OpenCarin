@@ -5,7 +5,7 @@
       "partial": 13,
       "refuted": 2,
       "unknown": 3,
-      "verified": 43
+      "verified": 46
     },
     "CODEC": {
       "hypothesis": 0,
@@ -607,6 +607,36 @@
       ],
       "has_proof": true,
       "id": "ARCH-0062",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0063",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0064",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0065",
       "status": "verified"
     },
     {
