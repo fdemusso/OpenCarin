@@ -36,7 +36,7 @@ disagree, the registry wins.
 | 17 | `0x18` decoded; `0x1A`/`0x1B` decoded; `0x0104`, `0x1000` open, no firmware reader | close, residue to the registry |
 | 26 | Mapping holds on 5 discs | add a `COUNTRY_ID` table to `carin/`, then close |
 | 6 | Firmware path confirmed, `CarinVolume` reads `+0x22` | ask for the superblock bytes of CD-ID 2952 and 21594, then close |
-| 25 | Layout documented; meaning of `+0x0A` and `+0x0C` unknown; no reader of `0x07` S2 in RR `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22) | stays open; the data reading (`+0x0A` probably `LEFT_HAND`) is a hypothesis; the two loader copies (`0x44fbc`, `0xd86fc`) have no S2 reader either (`FW-0065`); next: the `0x0A` country record reader |
+| 25 | Layout documented; meaning of `+0x0A` and `+0x0C` unknown; no reader of `0x07` S2 in RR `rpmod` (`FW-0062`–`FW-0064`, `fw/04` §22) | low priority: S2 is a compact copy of four `0x0A` fields (`ARCH-0063`..`ARCH-0065`, `+0x0A` = `LEFT_HAND`), no firmware reader needed to read the data; the two loader copies (`0x44fbc`, `0xd86fc`) have no S2 reader either (`FW-0065`); next: the `0x0A` country record reader |
 | 22 | Record and S12 link verified; PR #45 adds the RR matcher and `0x19` finding | review PR #45; the direct S12 to `0x19` link stays open |
 | 20 | Spatial index done; layer parameters 2 and 3 and the `+0x164` trailer open | stays open (firmware) |
 | PR 45 | No review yet | review, check claims against the registry, merge or request changes |

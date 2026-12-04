@@ -1258,3 +1258,66 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900
+
+[[claim]]
+id = "ARCH-0063"
+statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block (descriptor entry 2 = {0x382, 43}) holds 43 records of RECORD_SIZE_TABLE type 0x9D = 22 bytes that end exactly at the first SECTION_0 name offset (0x734); in every record +0x00 is a COUNTRY_ID (unique in the section), +0x0A and +0x0C are 0 or 1, +0x0E is 0xFFFF and +0x10..+0x15 are zero."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "The record size is read from the disc's own RECORD_SIZE_TABLE (type 0x9D; the table lists three types above 0x5A: 0x8A, 0x97 and 0x9D); the exact fit with the name offsets confirms it. DB-REL 22 and 26 discs and the CDs are not checked here. The 0x07 BLOCK_ID is read from superblock S0 (+0x60). No RR firmware reader of this section exists in rpmod (FW-0064, FW-0065)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0064"
+statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block repeats four fields of the 0x0A country records: every S2 COUNTRY_ID is listed in the two 0x0A blocks, the only 0x0A COUNTRY_ID absent from S2 is 0x400 (europe), and on all 86 (S2 record, 0x0A record) pairs S2 +0x02..+0x06 equal 0x0A +0x1C..+0x20 (500, 300, 1000), S2 +0x08 is the byte swap of 0x0A +0x22 (500), S2 +0x0A equals the 0x0A LEFT_HAND field (+0x24) and S2 +0x0C equals 0x0A +0x26."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed", "docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "own"
+notes = "Each of the 43 countries is listed in both 0x0A blocks (87 records = 44 + 43, europe in the first only), hence 86 pairs. LEFT_HAND is 1 only for 0xDF (gb) and 0x67 (ie); the field +0x26 is the one §4.4 calls UNKNOWN. That S2 is a compact copy of these fields is a reading of the data: no firmware reads S2 (FW-0064, FW-0065), so what a unit does with it is not established. The byte swap of the fourth constant is unexplained."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0065"
+statement = "The 0x07 SECTION_2 of DVD 21708 (2015 edition) and DVD 21734 (2019 edition) list the same 43 COUNTRY_IDs with identical field values for every country, and differ only in the order of the records (all 43 positions differ)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "Two samples, both DB-REL 34 BMW Europe DVDs, one an .ISO and one a raw .bin image (both open through the same ISO 9660 reader). The rule that orders the records is not known: an ad hoc comparison (not in the registry) found it is neither ascending COUNTRY_ID, nor alphabetical by ISO code, nor the alphabetical name order of the 0x0A section 0 of either block. Whether a unit depends on the order is not known (no reader in rpmod, FW-0064)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO --vs dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin --vs dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+disc = "21734"
