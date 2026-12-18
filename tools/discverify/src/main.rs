@@ -16,6 +16,7 @@ mod profile;
 mod road0e;
 mod pyrandom;
 mod relayout;
+mod repack;
 mod rst_doc;
 mod subrel;
 mod tile00;
@@ -182,6 +183,16 @@ enum Cmd {
         /// newer disc (B)
         b: String,
     },
+    /// every block of the big types written again from its decoded content: fit, bit-identity, round trip (no Python reference)
+    Repack {
+        iso: String,
+        /// block types, hex, comma separated
+        #[arg(long, default_value = "0,4,e")]
+        types: String,
+        /// worker threads
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+    },
     /// 0x04 house-number blocks and their agreement with 0x0E S2 (evidence/checks/assert_house_numbers.py)
     HouseNumbers {
         iso: String,
@@ -253,6 +264,7 @@ fn main() {
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
+        Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
     .unwrap_or_else(|_| {
