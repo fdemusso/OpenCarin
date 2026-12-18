@@ -75,7 +75,7 @@ Kinds of pointer, and how each is checked:
 | scale layers `0x14`-`0x16`, `0x1C`-`0x1E` | S0 .. e5 pointers, names | own sections | `oracle-scale-layers` on every block; they hold no BLOCK_ID |
 | road tile S12 | (direction, code, table) triples | `0x17` records | `tmc-locations --s12 --stride 1` |
 | whole disc | every block | reachable from the superblock over the pointers above | no block that nothing reaches (21734: the unreferenced grid, see below) |
-| whole disc | spatial index | tile found at the centre of its box | `check_spatial_index.py` (the one Python step left) |
+| whole disc | spatial index | grid runs hold N x N cells, every `0x09` is in one grid, items of a tile = its box, every tile reached, tile found at the centre of its box, road layer parameter 0 = highest road class | `spatial.rs` (`discverify spatial-index`; port of `check_spatial_index.py`) |
 
 ## What the census found that the documents did not say
 

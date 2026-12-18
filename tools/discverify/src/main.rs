@@ -13,6 +13,7 @@ mod house;
 mod iso;
 mod layout;
 mod lint;
+mod spatial;
 mod xref;
 mod ptrlint;
 mod oracle00;
@@ -250,6 +251,9 @@ enum Cmd {
         #[arg(long, default_value_t = 8)]
         jobs: usize,
     },
+    /// spatial index 0x07 -> 0x08 -> 0x09 -> tiles against every block (tools/verify/check_spatial_index.py, 02-geo.md 7.3)
+    #[command(name = "spatial-index")]
+    SpatialIndex { iso: String },
     /// every place that holds a BLOCK_ID (or `--dump`: the decoded bytes of a block), read only
     Xref {
         iso: String,
@@ -411,6 +415,7 @@ fn main() {
                 .collect::<Vec<_>>(),
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
+        Cmd::SpatialIndex { iso } => spatial::run(&iso),
         Cmd::Xref { iso, ids, dump } => xref::run(&iso, &ids, dump),
         Cmd::Lint { iso, no_spatial, selftest, baseline } => lint::run(&iso, !no_spatial, selftest, baseline.as_deref()),
         Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),

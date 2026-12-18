@@ -204,15 +204,8 @@ pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) ->
     let (c, fails, last) = delegate(&["tmc-locations", path, "--s12", "--stride", "1"]);
     verdicts.push(("TMC location records 0x17 and section 12 of every tile (tmc-locations --s12 --stride 1)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
     if spatial {
-        let out = Command::new("uv").args(["run", "--with", "numpy", "python", "tools/verify/check_spatial_index.py", "--iso", path]).output();
-        match out {
-            Ok(o) => {
-                let text = String::from_utf8_lossy(&o.stdout).to_string();
-                let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").to_string();
-                verdicts.push(("0x07 layer directory and spatial index (check_spatial_index.py)".into(), Some(o.status.success()), last));
-            }
-            Err(e) => verdicts.push(("0x07 layer directory and spatial index".into(), None, format!("could not start uv: {e}"))),
-        }
+        let (ok, msg) = crate::spatial::check(&disc, &blocks, &table, dbrel, subrel);
+        verdicts.push(("0x07 layer directory, 0x08 grids, 0x09 cells, tiles reached, lookup at every tile centre (spatial.rs)".into(), Some(ok), msg));
     } else {
         verdicts.push(("0x07 layer directory and spatial index".into(), None, "skipped (--no-spatial)".into()));
     }

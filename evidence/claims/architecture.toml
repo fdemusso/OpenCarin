@@ -1507,7 +1507,7 @@ statement = "On DVDs 21708 and 21734 every pointer of every block resolves: 429,
 status = "verified"
 docs = ["docs/carindb/13-pointer-catalog.md"]
 source = "own"
-notes = "discverify lint, whole disc, two passes (about three minutes per disc); the spatial-index step is the one Python check left (check_spatial_index.py, needs uv). The 21734 run uses itself as --baseline: an unreachable block the source disc already had is not an error. Pointer semantics (house-number envelopes, POI_ID equality) and the behaviour of a unit are not checked."
+notes = "discverify lint, whole disc, two passes (about three minutes per disc); the spatial-index step is spatial.rs (port of check_spatial_index.py), so the lint is Rust only. The 21734 run uses itself as --baseline: an unreachable block the source disc already had is not an error. Pointer semantics (house-number envelopes, POI_ID equality) and the behaviour of a unit are not checked."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]

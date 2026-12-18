@@ -26,7 +26,7 @@
       "partial": 11,
       "refuted": 1,
       "unknown": 2,
-      "verified": 21
+      "verified": 22
     },
     "ROAD": {
       "hypothesis": 3,
@@ -1864,6 +1864,16 @@
       ],
       "has_proof": true,
       "id": "GEO-0038",
+      "status": "verified"
+    },
+    {
+      "area": "GEO",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "GEO-0039",
       "status": "verified"
     },
     {
