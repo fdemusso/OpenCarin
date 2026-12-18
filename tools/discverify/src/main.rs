@@ -263,6 +263,9 @@ enum Cmd {
         /// skip the Python spatial-index oracle (the result is then "not run", not a pass)
         #[arg(long)]
         no_spatial: bool,
+        /// corrupt one pointer of every class in memory and require the lint to report each
+        #[arg(long)]
+        selftest: bool,
     },
     /// what an OpenStreetMap extract holds: highway ways, addresses, places, POIs, restrictions, years of the last edit (read only)
     #[command(name = "osm-stats")]
@@ -406,7 +409,7 @@ fn main() {
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Xref { iso, ids, dump } => xref::run(&iso, &ids, dump),
-        Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
+        Cmd::Lint { iso, no_spatial, selftest } => lint::run(&iso, !no_spatial, selftest),
         Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
         Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),

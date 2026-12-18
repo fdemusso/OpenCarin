@@ -52,8 +52,23 @@ struct Ctx<'a> {
     twins: HashMap<u32, Vec<(usize, u32, usize)>>,
     /// tile BLOCK_ID -> the 0x04 block that names it
     home04: HashMap<u32, u32>,
+    /// 0x0C / 0x0E / 0x10 header chains: BLOCK_ID -> (next, previous)
+    chain: HashMap<u32, (u32, u32)>,
     /// every reference that resolved, as (source sector << 32 | target sector); consecutive repeats are not kept
     edges: Vec<u64>,
+    /// values resolved while reading the current block (for the census)
+    seen: Vec<u32>,
+    /// sector -> length of the block that starts there (0 = none)
+    start_len: Vec<u8>,
+    /// census by block type: (hits read big-endian, of them resolved by a check, hits read little-endian = null model)
+    census: BTreeMap<u16, (u64, u64, u64)>,
+    /// first unexplained hits by type: (block, offset)
+    census_ex: BTreeMap<u16, Vec<(u32, usize)>>,
+    /// unexplained hits per (type, section or 255 = header, column): (hits, records or blocks)
+    cols: BTreeMap<(u16, usize, usize), (u64, u64)>,
+    /// the types of the blocks those unexplained words name, per column
+    col_types: BTreeMap<(u16, usize, usize), BTreeMap<u16, u64>>,
+    types_of: HashMap<u32, u16>,
 }
 
 impl Ctx<'_> {
@@ -65,6 +80,7 @@ impl Ctx<'_> {
     fn resolve(&mut self, from: u32, bid: u32, want: &[u16]) -> Result<Meta, String> {
         match (self.blocks.get(&(bid >> 8)), self.meta.get(&(bid >> 8))) {
             (Some(b), Some(m)) if want.contains(&b.1) && b.0 as u32 == (bid & 0xFF) => {
+                self.seen.push(bid);
                 let e = ((self.f.cur as u64) << 32) | (bid >> 8) as u64;
                 if self.edges.last() != Some(&e) {
                     self.edges.push(e);
@@ -144,31 +160,121 @@ fn text0(ty: u16, m: &Meta, c: &Ctx) -> usize {
     match ty {
         0x0E => end(2, c.rec(0x42)),
         0x10 => end(4, 8),
-        0x0C => [end(0, 8), end(1, 24), end(3, 12), end(5, 12)].into_iter().max().unwrap(),
-        0x06 => end(0, c.rec(0x32)),
-        0x0A => end(3, 12),
+        // the last of S3 / S5 that is present ends the sections; a block with an S3 and no S5 has one more 12-byte record after S3
+        0x0C => {
+            let tail = if m.desc[5].1 > 0 { end(5, 12) } else if m.desc[3].1 > 0 { end(3, 12) + 12 } else { 0 };
+            [end(0, 8), end(1, 24), tail].into_iter().max().unwrap()
+        }
+        0x0A => end(3, 12) + 12,
         _ => 0,
     }
 }
+
+/// A deliberate corruption used by `lint --selftest`: add `delta` to the `width`-byte big-endian value at `field` of record `rec`
+/// (records of `rec_size` bytes) of section `sec` of the first block of type `ty` that has such a record; `sec` = 255 means the
+/// absolute offset `field`. `expect` is the check that must report it.
+pub struct Mutation {
+    pub ty: u16,
+    pub sec: usize,
+    pub rec_size: usize,
+    pub rec: usize,
+    pub field: usize,
+    pub width: usize,
+    pub delta: i64,
+    pub expect: &'static str,
+}
+
+const fn mu(ty: u16, sec: usize, rec_size: usize, rec: usize, field: usize, width: usize, delta: i64, expect: &'static str) -> Mutation {
+    Mutation { ty, sec, rec_size, rec, field, width, delta, expect }
+}
+
+/// one corruption per class of pointer of the catalog (docs/carindb/13-pointer-catalog.md)
+pub const BATTERY: &[Mutation] = &[
+    mu(0x07, 255, 0, 0, 0x14, 4, 1, "0x07 layer directory -> 0x08 grid (0x1B for layer 8)"),
+    mu(0x0B, 0, 12, 0, 0, 4, 1, "0x0B record -> 0x0A country records"),
+    mu(0x0A, 0, 8, 0, 4, 4, 8, "0x0A S0 -> S1 country record"),
+    mu(0x0A, 1, 56, 1, 4, 2, 1, "0x0A country -> 0x0D city trie records"),
+    mu(0x0D, 0, 12, 0, 0, 4, 256, "0x0D trie record -> 0x0C (leaf) or 0x0D"),
+    mu(0x0C, 0, 8, 0, 6, 2, 1, "0x0C S0 -> S1 city record"),
+    mu(0x0C, 0, 8, 0, 0, 2, 1, "0x0C S0 city name"),
+    mu(0x0C, 1, 24, 0, 0x0C, 4, 256, "0x0C city record -> segment of its 0x00 centre tile"),
+    mu(0x0C, 3, 12, 0, 4, 2, 1, "0x0C S3 -> 0x11 POI trie records"),
+    mu(0x0E, 2, 24, 0, 20, 2, 1, "0x0E S2 link -> run of segments of a 0x00 tile"),
+    mu(0x0E, 2, 24, 1, 16, 4, 256, "0x0E S2 link -> run of segments of a 0x00 tile"),
+    mu(0x0E, 0, 8, 0, 0, 2, 1, "0x0E S0 street name"),
+    mu(0x0F, 0, 12, 0, 0, 4, 256, "0x0F trie record -> 0x0E (leaf) or 0x0F"),
+    mu(0x11, 0, 12, 0, 0, 4, 256, "0x11 trie record -> 0x10 (leaf) or 0x11"),
+    mu(0x04, 255, 0, 0, 12, 4, 256, "0x04 -> 0x00 tile"),
+    mu(0x06, 0, 28, 0, 0, 4, 256, "0x06 POI -> index record of its 0x10 block"),
+    mu(0x10, 4, 8, 0, 0, 4, 256, "0x10 S4 road link -> segment of a 0x00 tile"),
+    mu(0x10, 0, 8, 0, 6, 2, 1, "0x10 S0 -> S1 detail"),
+    mu(0x08, 0, 4, 0, 0, 4, 256, "0x08 grid entry -> 0x09 cell"),
+    mu(0x09, 1, 4, 0, 0, 4, 256, "0x09 S1 -> tile"),
+    mu(0x09, 0, 2, 0, 0, 2, 1, "0x09 item -> S1 tile entry"),
+    mu(0x00, 6, 16, 0, 8, 4, 256, "S6 edge node twin -> S6 record of the neighbour tile"),
+    mu(0x00, 6, 16, 1, 12, 2, 16, "S6 twin pointers return to this node"),
+    mu(0x00, 10, 8, 0, 4, 2, 1, "S10 forbidden turn -> segment"),
+    mu(0x00, 13, 8, 0, 4, 2, 1, "S13 mark -> segment"),
+    mu(0x00, 255, 0, 0, 0, 4, 256, "road tile holds its own BLOCK_ID at +0"),
+    mu(0x00, 255, 0, 0, 0x58, 4, 256, "road tile parent (+0x58) -> coarse tile"),
+    mu(0x00, 255, 0, 0, 0x54, 4, 256, "road tile +0x54 = the 0x04 block that names it"),
+    mu(0x00, 4, 32, 0, 0, 2, 2, "road tile in-block: S4 node pointers"),
+    mu(0x00, 9, 8, 0, 0, 4, 256, "S9 neighbour -> tile"),
+    mu(0x03, 8, 4, 0, 0, 4, 256, "S8 level grid -> tile one level down"),
+    mu(0x17, 255, 0, 0, 0x0C, 4, 256, "0x17/0x19 chain next"),
+    mu(0x18, 0, 8, 0, 0, 4, 256, "0x18 S0 -> 0x17 block"),
+    mu(0x19, 0, 40, 0, 4, 4, 256, "0x19 record -> segment of its 0x00 tile"),
+    mu(0x1A, 0, 8, 0, 0, 4, 256, "0x1A S0 -> 0x19 block"),
+    mu(0x1B, 255, 0, 0, 0x0C, 4, 256, "0x1B root -> 0x1A"),
+];
 
 pub struct Out {
     pub f: Findings,
     /// blocks nothing reachable from the superblock points at, by type
     pub orphans: BTreeMap<u16, u64>,
     pub reach: HashSet<u32>,
+    /// the block each mutation was applied to
+    pub chosen: Vec<Option<u32>>,
+    pub census: BTreeMap<u16, (u64, u64, u64)>,
+    pub census_ex: BTreeMap<u16, Vec<(u32, usize)>>,
+    pub cols: BTreeMap<(u16, usize, usize), (u64, u64)>,
+    pub col_types: BTreeMap<(u16, usize, usize), BTreeMap<u16, u64>>,
 }
 
-pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> Out {
-    let mut c = Ctx { blocks, meta: HashMap::new(), table, f: Findings::default(), refd: HashSet::new(), twins: HashMap::new(), home04: HashMap::new(), edges: Vec::new() };
+pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16, muts: &[Mutation]) -> Out {
+    let mut c = Ctx { blocks, meta: HashMap::new(), table, f: Findings::default(), refd: HashSet::new(), twins: HashMap::new(), home04: HashMap::new(), chain: HashMap::new(), edges: Vec::new(), seen: Vec::new(), start_len: Vec::new(), census: BTreeMap::new(), census_ex: BTreeMap::new(), cols: BTreeMap::new(), col_types: BTreeMap::new(), types_of: blocks.iter().map(|(s, b)| (*s, b.1)).collect() };
     let mut sectors: Vec<(u32, u8, u16)> = blocks.iter().map(|(s, b)| (*s, b.0, b.1)).collect();
     sectors.sort_unstable();
-    let decode = |s: u32| quietly(|| tile_data(disc, s, table, dbrel, subrel).1);
+    let chosen: std::cell::RefCell<Vec<Option<u32>>> = std::cell::RefCell::new(vec![None; muts.len()]);
+    let decode = |s: u32, t: u16, first: bool| {
+        let mut r = quietly(|| tile_data(disc, s, table, dbrel, subrel).1);
+        if let Ok(Some(d)) = r.as_mut() {
+            for (i, mu) in muts.iter().enumerate().filter(|(_, mu)| mu.ty == t) {
+                let (off, cnt) = if mu.sec == 255 { (0, usize::MAX) } else { (be16(d, 8 + 4 * mu.sec) as usize, be16(d, 10 + 4 * mu.sec) as usize) };
+                if first && chosen.borrow()[i].is_none() && cnt > mu.rec && (mu.sec == 255 || off + mu.rec_size * (mu.rec + 1) <= d.len()) {
+                    chosen.borrow_mut()[i] = Some(s);
+                }
+                if chosen.borrow()[i] == Some(s) {
+                    let pos = if mu.sec == 255 { mu.field } else { off + mu.rec_size * mu.rec + mu.field };
+                    let mut v = 0i64;
+                    for k in 0..mu.width {
+                        v = (v << 8) | d[pos + k] as i64;
+                    }
+                    v = v.wrapping_add(mu.delta);
+                    for k in 0..mu.width {
+                        d[pos + k] = (v >> (8 * (mu.width - 1 - k))) as u8;
+                    }
+                }
+            }
+        }
+        r
+    };
 
     // pass 1: sections, twins, 0x04 -> tile
     for &(s, len, t) in &sectors {
         let mut m = Meta { ty: t, dlen: 0, desc: [(0, 0); 16], aux: 0 };
         if !NO_DECODE.contains(&t) && !matches!(t, 0x12 | 0x13) {
-            match decode(s) {
+            match decode(s, t, true) {
                 Ok(Some(d)) => {
                     m.dlen = d.len();
                     for i in 0..16 {
@@ -189,6 +295,9 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
                             c.twins.insert(bid, v);
                         }
                     }
+                    if matches!(t, 0x0C | 0x0E | 0x10) && d.len() >= 0x30 {
+                        c.chain.insert(bid, (be32(&d, 0x28), be32(&d, 0x2C)));
+                    }
                     if t == 0x04 && d.len() >= 0x10 {
                         c.home04.insert(be32(&d, 0x0C), bid);
                     }
@@ -199,19 +308,28 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
         c.meta.insert(s, m);
     }
 
+    let top = blocks.keys().copied().max().unwrap_or(0) as usize + 1;
+    c.start_len = vec![0u8; top];
+    for (&s, b) in blocks.iter() {
+        c.start_len[s as usize] = b.0;
+    }
+
     // pass 2: every pointer
     for &(s, len, t) in &sectors {
         if NO_DECODE.contains(&t) || matches!(t, 0x12 | 0x13) {
             continue;
         }
         let bid = (s << 8) | len as u32;
-        let d = match decode(s) {
+        let d = match decode(s, t, false) {
             Ok(Some(d)) => d,
             _ => continue,
         };
         let m = c.meta[&s].clone();
         c.f.cur = s;
-        if quietly(|| block(&mut c, bid, t, &m, &d)).is_err() {
+        c.seen.clear();
+        let had_error = quietly(|| block(&mut c, bid, t, &m, &d)).is_err();
+        census(&mut c, s, t, &m, &d);
+        if had_error {
             c.f.fail("block read without leaving its bounds", format!("block {bid:#x} type {t:#04x}: a pointer or section ran past the block"));
         }
     }
@@ -258,23 +376,109 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
             *orphans.entry(b.1).or_default() += 1;
         }
     }
-    Out { f: c.f, orphans, reach }
+    Out { f: c.f, orphans, reach, chosen: chosen.into_inner(), census: c.census, census_ex: c.census_ex, cols: c.cols, col_types: c.col_types }
+}
+
+/// (section, record size) of the sections of a block type, for the column analysis of the census
+fn sections_of(t: u16, c: &Ctx) -> Vec<(usize, usize)> {
+    match t {
+        0x00 => vec![(0, 10), (1, 10), (2, 10), (3, 4), (4, c.rec(0x08)), (5, 8), (6, 16), (7, 6), (8, 4), (9, 8), (10, 8), (11, 6), (12, 6), (13, 8), (14, 4)],
+        0x01..=0x03 => vec![(0, 10), (1, 10), (2, 10), (3, 4), (4, c.rec(0x09)), (5, 8), (6, 16), (7, 6), (8, 4), (9, 8), (10, 8), (11, 6), (12, 6), (13, 8), (14, 4)],
+        0x04 => vec![(0, 10)],
+        0x06 => vec![(0, c.rec(0x32))],
+        0x07 => vec![(0, 6), (1, 20), (2, 22)],
+        0x08 => vec![(0, 4)],
+        0x09 => vec![(0, 2), (1, 4)],
+        0x0A => vec![(0, 8), (1, 56), (3, 12)],
+        0x0B | 0x0D | 0x0F | 0x11 => vec![(0, 12)],
+        0x0C => vec![(0, 8), (1, 24), (3, 12), (5, 12)],
+        0x0E => vec![(0, 8), (1, c.rec(0x41)), (2, c.rec(0x42))],
+        0x10 => vec![(0, 8), (1, c.rec(0x2f)), (4, 8)],
+        0x17 => vec![(0, c.rec(0x46))],
+        0x18 | 0x1A => vec![(0, 8)],
+        0x19 => vec![(0, 40)],
+        _ => vec![],
+    }
+}
+
+/// Completeness test that does not depend on the catalog: every 4 bytes of a decoded block (2-byte steps) that read, big-endian,
+/// as the BLOCK_ID of a block that exists, and whether a check resolved that value in this block. The same read little-endian is
+/// the null model: what random data would give.
+fn census(c: &mut Ctx, s: u32, t: u16, m: &Meta, d: &[u8]) {
+    let secs: Vec<(usize, usize, usize, usize)> = sections_of(t, c).into_iter().map(|(i, r)| (i, m.desc[i].0, m.desc[i].1 + 1, r)).filter(|x| x.2 > 1 && x.1 > 0).collect();
+    let first_sec = secs.iter().map(|x| x.1).min().unwrap_or(d.len());
+    for &(i, _, n, r) in &secs {
+        for col in (0..r).step_by(2) {
+            c.cols.entry((t, i, col)).or_default().1 += (n - 1) as u64;
+        }
+    }
+    for col in (8..first_sec.min(d.len())).step_by(2) {
+        c.cols.entry((t, 255, col)).or_default().1 += 1;
+    }
+    let valid = |v: u32| -> bool { c.start_len.get((v >> 8) as usize).map_or(false, |&l| l != 0 && l as u32 == (v & 0xFF)) };
+    let (mut be, mut done, mut le) = (0u64, 0u64, 0u64);
+    let mut ex: Vec<(u32, usize)> = Vec::new();
+    let mut o = 0;
+    while o + 4 <= d.len() {
+        let w = [d[o], d[o + 1], d[o + 2], d[o + 3]];
+        if valid(u32::from_be_bytes(w)) {
+            be += 1;
+            if c.seen.contains(&u32::from_be_bytes(w)) || o < 4 {
+                done += 1;
+            } else {
+                if ex.len() < 3 {
+                    ex.push((s, o));
+                }
+                // which column of which section the unexplained word starts in
+                let key = match secs.iter().find(|x| o >= x.1 && o < x.1 + (x.2 - 1) * x.3) {
+                    Some(&(i, off, _, r)) => Some((t, i, (o - off) % r / 2 * 2)),
+                    None if o < first_sec => Some((t, 255, o / 2 * 2)),
+                    None => None,
+                };
+                if let Some(k) = key {
+                    c.cols.entry(k).or_default().0 += 1;
+                    let tt = c.types_of.get(&(u32::from_be_bytes(w) >> 8)).copied().unwrap_or(0xFFFF);
+                    *c.col_types.entry(k).or_default().entry(tt).or_default() += 1;
+                }
+            }
+        }
+        if valid(u32::from_le_bytes(w)) {
+            le += 1;
+        }
+        o += 2;
+    }
+    let e = c.census.entry(t).or_default();
+    e.0 += be;
+    e.1 += done;
+    e.2 += le;
+    if !ex.is_empty() {
+        let v = c.census_ex.entry(t).or_default();
+        if v.len() < 6 {
+            v.extend(ex);
+        }
+    }
 }
 
 fn block(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
-    let mut t0 = text0(t, m, c);
-    // the string area starts at the lowest name pointer of the block, and never inside a section
-    let first_name = |o: usize, n: usize, step: usize, f: usize| (0..n).map(|i| u16at(d, o + step * i + f)).filter(|&p| p != 0).min();
-    let lowest = match t {
-        0x0A => first_name(m.desc[0].0, m.desc[0].1, 8, 0),
-        0x0C => first_name(m.desc[0].0, m.desc[0].1, 8, 0),
-        _ => None,
-    };
-    if let Some(p) = lowest {
-        if p >= t0 {
-            t0 = p;
-        } else {
-            c.f.fail("string area starts after the last section", format!("block {bid:#x}: first name at {p}, sections end at {t0}"));
+    let t0 = text0(t, m, c);
+    if matches!(t, 0x0C | 0x0E | 0x10) {
+        // the parcels of one type form a doubly linked chain: +0x28 next, +0x2C previous
+        let (next, prev) = (u32at(d, 0x28), u32at(d, 0x2C));
+        if next != 0 && c.refer("parcel header +0x28 next block of the chain", bid, next, &[t]).is_some() {
+            let back = c.chain.get(&next).map(|x| x.1);
+            if back == Some(bid) {
+                c.f.ok("parcel chain: next.previous = this block");
+            } else {
+                c.f.fail("parcel chain: next.previous = this block", format!("block {bid:#x}: next {next:#x} has previous {back:x?}"));
+            }
+        }
+        if prev != 0 && c.refer("parcel header +0x2C previous block of the chain", bid, prev, &[t]).is_some() {
+            let fwd = c.chain.get(&prev).map(|x| x.0);
+            if fwd == Some(bid) {
+                c.f.ok("parcel chain: previous.next = this block");
+            } else {
+                c.f.fail("parcel chain: previous.next = this block", format!("block {bid:#x}: previous {prev:#x} has next {fwd:x?}"));
+            }
         }
     }
     match t {
@@ -541,6 +745,22 @@ fn block(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
             c.refer("0x1B root -> 0x1A", bid, u32at(d, 0x0C), &[0x1A]);
         }
         0x17 | 0x19 => {
+            if t == 0x17 {
+                // location records: two links to the segment of a 0x00 tile at +0x28 / +0x2C with the offsets at +0x30 / +0x32
+                let (o, n) = m.desc[0];
+                let (rs, s4) = (c.rec(0x46), c.s4rec(0x00));
+                for i in 0..n {
+                    let r = o + rs * i;
+                    if rs >= 0x34 {
+                        for (f, of) in [(0x28usize, 0x30usize), (0x2C, 0x32)] {
+                            let tb = u32at(d, r + f);
+                            if tb != 0 {
+                                c.at("0x17 location -> segment of a 0x00 tile", bid, tb, &[0x00], 4, s4, 0, u16at(d, r + of), 0);
+                            }
+                        }
+                    }
+                }
+            }
             for (f, what) in [(0x0Cusize, "next block of the chain"), (0x10, "previous block of the chain")] {
                 let b = u32at(d, f);
                 if b != 0 {
@@ -604,6 +824,7 @@ fn tile(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
             c.f.ok("road tile +0x54 = the 0x04 block that names it");
             if h != 0 {
                 c.edges.push(((c.f.cur as u64) << 32) | (h >> 8) as u64);
+                c.seen.push(h);
             }
         } else {
             c.f.fail("road tile +0x54 = the 0x04 block that names it", format!("block {bid:#x}: +0x54 holds {h:#x}, the 0x04 block naming it is {want:#x}"));

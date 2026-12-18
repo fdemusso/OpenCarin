@@ -55,7 +55,7 @@ fn delegate(args: &[&str]) -> (i32, Vec<String>, String) {
     (out.status.code().unwrap_or(1), fails, last)
 }
 
-pub fn run(path: &str, spatial: bool) -> i32 {
+pub fn run(path: &str, spatial: bool, selftest: bool) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
         Err(e) => {
@@ -109,7 +109,10 @@ pub fn run(path: &str, spatial: bool) -> i32 {
     }
 
     // every pointer of every block (ptrlint.rs)
-    let out = crate::ptrlint::check(&disc, &blocks, &table, dbrel, subrel);
+    if selftest {
+        return self::selftest(&disc, &blocks, &table, dbrel, subrel);
+    }
+    let out = crate::ptrlint::check(&disc, &blocks, &table, dbrel, subrel, &[]);
     for (k, n) in out.f.checked.iter() {
         *l.checked.entry(k).or_default() += n;
     }
@@ -141,6 +144,18 @@ pub fn run(path: &str, spatial: bool) -> i32 {
         for e in l.examples.get(k).into_iter().flatten() {
             println!("       {e}");
         }
+    }
+    println!("  census: columns of records where unexplained BLOCK_ID-like words are at least 0.2% of the records (type, section or header, +column: hits / records)");
+    let mut flagged = 0;
+    for ((t, sec, col), (hits, recs)) in &out.cols {
+        if *hits >= 20 && *hits * 500 >= *recs {
+            flagged += 1;
+            let ty = out.col_types.get(&(*t, *sec, *col)).map(|m| m.iter().map(|(k, v)| format!("{k:#04x}:{v}")).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+            println!("    {t:#04x} {} +{col:#x}: {hits} / {recs}  naming blocks of type {ty}", if *sec == 255 { "header".to_string() } else { format!("S{sec}") });
+        }
+    }
+    if flagged == 0 {
+        println!("    none");
     }
     verdicts.push((
         "every pointer of every reachable block".into(),
@@ -198,4 +213,33 @@ pub fn run(path: &str, spatial: bool) -> i32 {
     } else {
         1
     }
+}
+
+/// `lint --selftest`: corrupt one pointer of every class of the catalog in memory and require that the matching check reports
+/// it, in the block that was corrupted. A linter that passes a disc proves nothing until it is seen to fail a bad one.
+fn selftest(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> i32 {
+    let out = crate::ptrlint::check(disc, blocks, table, dbrel, subrel, crate::ptrlint::BATTERY);
+    let mut missed = 0;
+    for (m, ch) in crate::ptrlint::BATTERY.iter().zip(&out.chosen) {
+        let (found, here) = match ch {
+            None => (false, false),
+            Some(s) => (out.f.bad.get(m.expect).copied().unwrap_or(0) > 0, out.f.bad_src.get(m.expect).map_or(false, |v| v.contains(s))),
+        };
+        // a pointer into another block can be reported by the block that holds the other end of a pair; the check still has to fire
+        let verdict = if ch.is_none() {
+            "NO BLOCK TO CORRUPT"
+        } else if here {
+            "detected in the corrupted block"
+        } else if found {
+            "detected (reported by another block)"
+        } else {
+            "MISSED"
+        };
+        if !found {
+            missed += 1;
+        }
+        println!("  {} type {:#04x} S{} rec {} +{} {:+}: {} ({})", if found { "ok  " } else { "FAIL" }, m.ty, m.sec, m.rec, m.field, m.delta, verdict, m.expect);
+    }
+    println!("{}", if missed == 0 { "SELFTEST PASS: every corrupted pointer was reported" } else { "SELFTEST FAIL: a corrupted pointer went unnoticed" });
+    (missed != 0) as i32
 }
