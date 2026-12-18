@@ -1,12 +1,16 @@
 //! discverify: fast, low-memory ports of the disc-scanning evidence checks.
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
 mod cf1;
+mod country_s2;
+mod countryspace;
 mod disc;
+mod editions;
 mod enc00;
 mod framepoi;
 mod house;
 mod iso;
 mod layout;
+mod lint;
 mod oracle00;
 mod oracle_scale;
 mod oracle_type00;
@@ -14,6 +18,7 @@ mod profile;
 mod road0e;
 mod pyrandom;
 mod relayout;
+mod repack;
 mod rst_doc;
 mod subrel;
 mod tile00;
@@ -165,6 +170,48 @@ enum Cmd {
         #[arg(long, default_value_t = 400)]
         stride: usize,
     },
+    /// 0x07 SECTION_2 against the 0x0A country records, optionally against a second disc (no Python reference)
+    #[command(name = "country-s2")]
+    CountryS2 {
+        iso: String,
+        /// second image: same COUNTRY_IDs and field values, different record order
+        #[arg(long)]
+        vs: Option<String>,
+    },
+    /// superblock, 0x07 block and block types of two editions: what is common, what differs (no Python reference)
+    Editions {
+        /// older disc (A)
+        a: String,
+        /// newer disc (B)
+        b: String,
+    },
+    /// every block of the big types written again from its decoded content: fit, bit-identity, round trip (no Python reference)
+    Repack {
+        iso: String,
+        /// block types, hex, comma separated
+        #[arg(long, default_value = "0,4,e")]
+        types: String,
+        /// worker threads
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+    },
+    /// one pass over a disc: chain, zlib sizes, BLOCK_ID references and the existing layout, system-block and spatial-index oracles
+    Lint {
+        iso: String,
+        /// skip the Python spatial-index oracle (the result is then "not run", not a pass)
+        #[arg(long)]
+        no_spatial: bool,
+    },
+    /// sectors per COUNTRY_ID and block type group, reached from the 0x0A country records (no Python reference)
+    #[command(name = "country-space")]
+    CountrySpace {
+        iso: String,
+        /// also write one CSV row per country and group to this path
+        #[arg(long)]
+        csv: Option<String>,
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+    },
     /// 0x04 house-number blocks and their agreement with 0x0E S2 (evidence/checks/assert_house_numbers.py)
     HouseNumbers {
         iso: String,
@@ -234,6 +281,11 @@ fn main() {
             }
         }
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
+        Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
+        Cmd::Editions { a, b } => editions::run(&a, &b),
+        Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
+        Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
+        Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
     .unwrap_or_else(|_| {

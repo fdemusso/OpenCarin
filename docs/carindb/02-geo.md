@@ -111,7 +111,7 @@ the disc carries the index from a grid cell to its tiles. Library: `carin.parser
 | record `+0x14` | `u16` param 0: highest road class (`S4 +0x10 & 0x0F`) stored in the layer, for the road layers `0x00`–`0x03`; compared with a road class by the RR (`rpmod` `0x7490c`, `0x29da0`; `dbq` `0x8e98`) | partial (GEO-0015) · 🟡 other layers |
 | record `+0x16` | `u16` param 1: lower scale bound; RR `dbq` uses the area layer whose `50 · param1 ≤` requested scale (`0x5478`, `0x5508`) | hypothesis (GEO-0016; unit ❓, not read for road layers) |
 | record `+0x18`, `+0x1A` | `u16` params 2, 3: not read by the RR code found (its reader copies only 24 bytes of the record) | ❓ |
-| `+0x164` | 16-byte trailer after the 12 records: `99555696 00000000 a6a62a9a 07d60000` (21708), `99555596 …` (21734). RR reads bit fields of `+0x164` and `+0x16C`, the `u32` at `+0x168`, and at `+0x170` a `u16` in-block offset (`0x7D6`) of a string it copies (≤ 0x4C B; here `"\x01qxs"`) | layout of reads from the hand-read listing · meaning ❓ (GEO-0018, unknown) |
+| `+0x164` | 16-byte trailer after the 12 records: `99555696 00000000 a6a62a9a 07d60000` (21708), `99555596 …` (21734). RR reads bit fields of `+0x164` and `+0x16C`, the `u32` at `+0x168`, and at `+0x170` a `u16` in-block offset (`0x7D6`) of a string it copies (≤ 0x4C B; here `"\x01qxs"`) | reads decoded in Ghidra (FW-0066, FW-0067, partial): `u16 +0x164`, `+0x166` and `+0x16C` are two-bit yes / no / not-stated fields, `u32 +0x168` is an optional `BLOCK_ID` (0 on both DVDs); the two DVDs differ only in bits 8-9 of `+0x166` (ARCH-0067) · meaning of each field ❓ (GEO-0018, unknown) |
 
 The root square is `3 · 2^29` wide on both DVDs, lon −75.00..214.91, lat −203.91..86.00;
 it is the quadtree's frame, not the data's extent.

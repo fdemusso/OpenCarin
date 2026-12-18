@@ -2,6 +2,7 @@ mod cf1;
 mod codec;
 #[allow(dead_code)] // GeoJSON extraction kept for later, no CLI entry
 mod extract;
+mod info;
 mod iso;
 pub mod probe;
 mod tools;
@@ -11,7 +12,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
-const DEFAULT_ISO: &str = "../dataset/NAV_DB_21708.ISO";
+const DEFAULT_ISO: &str = "../dataset/High_2019_WE_SC_SL.bin";
 
 #[derive(Parser)]
 #[command(name = "carindb-rs", about = "CarinDB navigation disc toolkit")]
@@ -51,6 +52,12 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Volume facts, root texts, superblock and build info of a disc (optionally diffed against a second disc)
+    Info {
+        /// Second ISO to compare superblocks with
+        #[arg(long)]
+        vs: Option<String>,
+    },
     /// Find every byte-aligned big-endian occurrence of a BLOCK_ID in decoded blocks
     Xref {
         /// One or more BLOCK_IDs in hex: (sector << 8) | length_in_sectors (single disc pass)
@@ -85,6 +92,7 @@ fn main() -> io::Result<()> {
         Cmd::DumpType { type_hex, out } => tools::dump_type(&cli.iso, type_hex, out.as_deref()),
         Cmd::DumpBlock { sector, out } => tools::dump_block(&cli.iso, sector, out.as_deref()),
         Cmd::Stats { type_hex, json } => tools::stats(&cli.iso, type_hex, json),
+        Cmd::Info { vs } => info::info(&cli.iso, vs.as_deref()),
         Cmd::Xref { block_id_hex } => tools::xref(&cli.iso, &block_id_hex),
     }
 }

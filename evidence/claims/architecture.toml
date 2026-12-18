@@ -1258,3 +1258,193 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900
+
+[[claim]]
+id = "ARCH-0063"
+statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block (descriptor entry 2 = {0x382, 43}) holds 43 records of RECORD_SIZE_TABLE type 0x9D = 22 bytes that end exactly at the first SECTION_0 name offset (0x734); in every record +0x00 is a COUNTRY_ID (unique in the section), +0x0A and +0x0C are 0 or 1, +0x0E is 0xFFFF and +0x10..+0x15 are zero."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "The record size is read from the disc's own RECORD_SIZE_TABLE (type 0x9D; the table lists three types above 0x5A: 0x8A, 0x97 and 0x9D); the exact fit with the name offsets confirms it. DB-REL 22 and 26 discs and the CDs are not checked here. The 0x07 BLOCK_ID is read from superblock S0 (+0x60). No RR firmware reader of this section exists in rpmod (FW-0064, FW-0065)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0064"
+statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block repeats four fields of the 0x0A country records: every S2 COUNTRY_ID is listed in the two 0x0A blocks, the only 0x0A COUNTRY_ID absent from S2 is 0x400 (europe), and on all 86 (S2 record, 0x0A record) pairs S2 +0x02..+0x06 equal 0x0A +0x1C..+0x20 (500, 300, 1000), S2 +0x08 is the byte swap of 0x0A +0x22 (500), S2 +0x0A equals the 0x0A LEFT_HAND field (+0x24) and S2 +0x0C equals 0x0A +0x26."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed", "docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "own"
+notes = "Each of the 43 countries is listed in both 0x0A blocks (87 records = 44 + 43, europe in the first only), hence 86 pairs. LEFT_HAND is 1 only for 0xDF (gb) and 0x67 (ie); the field +0x26 is the one §4.4 calls UNKNOWN. That S2 is a compact copy of these fields is a reading of the data: no firmware reads S2 (FW-0064, FW-0065), so what a unit does with it is not established. The byte swap of the fourth constant is unexplained."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0065"
+statement = "The 0x07 SECTION_2 of DVD 21708 (2015 edition) and DVD 21734 (2019 edition) list the same 43 COUNTRY_IDs with identical field values for every country, and differ only in the order of the records (all 43 positions differ)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "Two samples, both DB-REL 34 BMW Europe DVDs, one an .ISO and one a raw .bin image (both open through the same ISO 9660 reader). The rule that orders the records is not known: an ad hoc comparison (not in the registry) found it is neither ascending COUNTRY_ID, nor alphabetical by ISO code, nor the alphabetical name order of the 0x0A section 0 of either block. Whether a unit depends on the order is not known (no reader in rpmod, FW-0064)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/NAV_DB_21708.ISO --vs dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-s2 dataset/High_2019_WE_SC_SL.bin --vs dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0066"
+statement = "Between DVD 21708 (2015 edition) and DVD 21734 (2019 edition) the 0x07 block is the same size (2,048 bytes) with the same descriptor entries {0x174,40} {0x264,13} {0x382,43} and the same RECORD_SIZE_TABLE in the superblock, the root square and the four parameters of all 12 layer records are identical while the BLOCK_ID of every layer record differs, SECTION_0 differs in one of 40 records (record 26, category code 48 on 21708 and 28 on 21734, same name offset), SECTION_1 lists the same 13 COUNTRY_IDs with the same table names in a different order and with different BLOCK_IDs, and apart from those and the name and array offsets only the record of COUNTRY_ID 0xdf differs (+0x06, the first location code: 32000 on 21708, 1 on 21734), and the set of strings after SECTION_2 is the same."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "Two samples, both DB-REL 34 BMW Europe DVDs, an .ISO and a raw .bin image. What a writer can copy from the previous edition: the descriptors, the RECORD_SIZE_TABLE, the root square and layer parameters, the S2 field values, the strings. What it must regenerate: the 12 layer BLOCK_IDs, the 13 SECTION_1 BLOCK_IDs and their order, the SECTION_0 category code at record 26, the first location code of the UK table. Whether the SECTION_0 change (a category code that a unit may look up by value) matters to a unit is not known. S2: ARCH-0065; trailer: ARCH-0067."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0067"
+statement = "The 16-byte trailer at 0x07 +0x164 is 99555696 00000000 a6a62a9a 07d60000 on DVD 21708 and 99555596 00000000 a6a62a9a 07d60000 on DVD 21734: they differ in bits 8 and 9 of the u16 at +0x166 only (0x5696 against 0x5596), which rpmod 0x1774f0 does not read (FW-0066); decoded with that function's bit map both give the same 11 field values (record bytes +7, +5, +4, +8, +9, +0xB, +0xC, +0x11, +0x10 = 1 and +0xA, +0xF = 0), the u32 at +0x168 is 0 and the u16 at +0x170 is 0x07d6, the offset of the string \"\\x01qxs\"."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#73-quadtree-grid"]
+source = "own"
+notes = "The decoding is the firmware's own (FW-0066, partial); this claim only says what that decoding gives for the two trailers. Which feature each record byte controls is not established, so the differing bits 8-9 of +0x166 may still be read by code not found. The 0x07 trailer is a 16-byte record after the 12 layer records (+0x164 = 0x14 + 12 * 28), not a 13th layer record."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0068"
+statement = "DVD 21708 and DVD 21734 carry the same 30 block types (0x00 to 0x04, 0x06 to 0x1E) and the 2019 edition has 365,339 blocks against 315,095, the largest relative growth being type 0x06 (2,688 to 11,242), 0x08 (117 to 289) and 0x09 (13,348 to 29,909), the singletons 0x07, 0x12, 0x13, 0x1a and 0x1b staying at one block each."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
+source = "own"
+notes = "Counted with the loose block-header walk of discverify (the same walk as the other disc checks). The check asserts the type sets and the two totals; the per-type counts quoted here are printed by it as INFO lines. Why 0x06, 0x08 and 0x09 grow most (GEO-0019 found an unreferenced 0x08 grid on 21734) is not established here."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
+needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
+disc = "21734"
+
+[[claim]]
+id = "ARCH-0069"
+statement = "On DVD 21708 and DVD 21734 (DB-REL 34) a 0x0A country record leads through the 0x0D city trie, the 0x0C S0 city entries (pointer at +6 = byte offset of a 24-byte S1 record), the 0x0F road-name trie and the 0x0E S0 street records (D at +6 = byte offset of a 6-byte S1 record whose u16 at +0 is the byte offset of a run of S2 records and whose byte at +2 is the length of the run) to 0x00 tiles: on DVD 21734 1,707,241 city entries and 68,484,662 street entries resolve with no pointer outside S1 or the S2 run."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md"]
+source = "own"
+notes = "This is the chain the country-space report (ARCH-0070) walks. 1,671,188 city entries and 64,920,787 street entries on DVD 21708. The 0x04 block of a tile names its tile at +0x0C one to one (88,325 blocks on DVD 21734), checked by discverify lint (ARCH-0071)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0070"
+statement = "Walking the 0x0A -> 0x0D -> 0x0C -> 0x0F -> 0x0E -> 0x00 / 0x04 and 0x11 -> 0x10 chains record by record attributes 280,466 of the 365,339 blocks of DVD 21734 to exactly one of its 43 countries and 3,438 to more than one (23 MiB of road tiles, 4 MiB of names, 2 MiB of house numbers, 1 MiB of POI); the rest has no known link to a country: 0x01-0x03 coarse tiles, 0x06 POI parcels and the 0x10 blocks no 0x11 trie reaches, the scale layers 0x14-0x16 and 0x1C-0x1E, the 0x08 and 0x09 grids, 0x17 and 0x19 TMC data."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "own"
+notes = "The per-country sector counts are INFO lines of discverify country-space and are not asserted; the check asserts only the pointer rule of ARCH-0069. A block is counted whole for every country that reaches it, so a 0x0E, 0x0C or 0x10 block that mixes places is shared or over-counted, and a tile is attributed to the country of a street that links to it, not to the country it lies in (border tiles). Tiles no street links to (775 sectors) take the country of the nearest linked tile of the same type, reported separately as estimated. 0x18 TMC index blocks go to the COUNTRY_ID of their 0x07 S1 record."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0071"
+statement = "DVD 21708 and DVD 21734 pass discverify lint: the block chain of DB_0 and DB_1 has no gap and no overlap and ends with each file (315,095 and 365,339 blocks covering 6,489,682 and 7,219,401 sectors), every CF=2 block inflates to its UNCOMPRESSED_SIZE, 77,932,258 and 83,307,204 BLOCK_ID references stored in the 0x04, 0x07, 0x0A, 0x0C, 0x0D, 0x0E, 0x0F and 0x11 blocks start a block of the type the reference needs with the length it names, and the layout, system-blocks and spatial-index checks pass."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1-file-system-architecture-iso-volume"]
+source = "own"
+notes = "The lint is the gate for a disc to be written. layout compares the superblock with the profile of the known CD-IDs, so a new CD-ID fails until a profile is added. The spatial-index step is the registry's Python check, started through uv; with --no-spatial the lint reports NOT RUN and fails."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200

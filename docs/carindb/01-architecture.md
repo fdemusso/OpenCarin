@@ -596,13 +596,15 @@ Start of the build-info text on DVD 21708:
             u32 BLOCK_ID of the layer's 0x08 grid (i = 8: the 0x1B TMC index)
             4 x i32 root square F1198000 BC7A5000 51198000 1C7A5000 (same in all 11 layers)
             4 x u16 layer parameters (meaning unknown)
-      0x164: 16 bytes UNKNOWN
+      0x164: 16 bytes: three u16 of two-bit yes / no / not-stated fields, a u32 BLOCK_ID slot (+0x168, 0 on the DVDs)
+             and a u16 string offset (+0x170); read by rpmod 0x1774f0, meaning of each field unknown (FW-0066, FW-0067, ARCH-0067)
 +0x174 SECTION_0: 40 records of 6 bytes   -> ">HHH" (category, name offset, 0)
                   the POI categories present on the disc, ascending (see below)
 +0x264 SECTION_1: 13 records of 20 bytes  -> ">IHHHHHHHH"
                   one per TMC location table: BLOCK_ID of its 0x18 index block, table,
                   first location code, …, COUNTRY_ID (§4.7)
-+0x382 SECTION_2: 43 records  (dimension UNKNOWN; the rest of this layout: ARCH-0020, verified on 21708)
++0x382 SECTION_2: 43 records of 22 bytes (RECORD_SIZE_TABLE type 0x9D): a compact
+                  per-country table, see below (ARCH-0063..0065; the rest of this layout: ARCH-0020; 2015 against 2019 edition: ARCH-0066)
 +0x750 approx: country names, lowercase ISO-8859-1, delimiter 0x00:
       "österreich\0schweiz\0deutschland\0ceska republika\0españa\0danmark\0
        italia\0united kingdom\0norge\0nederland\0france\0belgië\0sverige\0"
@@ -637,6 +639,24 @@ from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations
 35 sports centres, 37 landmarks, 39 parks, 41 hospitals, 47 shopping, 48 towns (city centres),
 49 theatres and cinemas, 50 golf, 51 railway stations, 52 airports, 53 ferry terminals, 54 bus
 and coach stations, 56 colleges and universities, 57 casinos and leisure.
+
+**SECTION_2 is a compact copy of four fields of the `0x0A` country records** (ARCH-0063, ARCH-0064, DVDs 21708 and 21734, DB-REL 34;
+the layout and the comparison are re-run by `discverify country-s2`). 43 records of 22 bytes end exactly at the first SECTION_0 name
+offset (`0x734`):
+
+```
++0x00 u16 COUNTRY_ID   unique; the 43 IDs of 0x0A, without the pseudo-country europe (0x400)
++0x02 3 x u16          500, 300, 1000   = the first three of 0x0A +0x1C
++0x08 u16              0xF401           = 500 byte-swapped (0x0A +0x22 holds 500; the swap is unexplained)
++0x0A u16              = LEFT_HAND (0x0A +0x24): 1 only for 0xDF (gb) and 0x67 (ie)
++0x0C u16              = the 0x0A +0x26 field of §4.4 (1 for 12 countries)
++0x0E u16 0xFFFF, +0x10..+0x15 zero
+```
+
+Between the 2015 DVD (21708) and the 2019 DVD (21734) the 43 records have identical values and only their **order** changes, in all
+43 positions, by a rule that is not known (ARCH-0065; it is not ascending ID, alphabetical ISO code or the `0x0A` name order).
+No RR firmware reader of S2 exists in `rpmod` (FW-0064, FW-0065), so what a unit does with it is open; for writing a disc the section
+can be derived from the `0x0A` records.
 
 ### 4.3 `0x0B` — Alphabetical Index (sectors 7 and 8, 1 sector each)
 

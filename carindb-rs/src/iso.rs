@@ -103,6 +103,10 @@ impl IsoImage {
         Ok(files)
     }
 
+    pub fn bytes(&self) -> &[u8] {
+        &self.mmap
+    }
+
     pub fn read_slice(&self, file: &IsoFile, offset: usize, length: usize) -> &[u8] {
         let file_start = (file.lba as usize) * ISO_SECTOR;
         let start = file_start + offset;

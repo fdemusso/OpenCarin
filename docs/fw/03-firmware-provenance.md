@@ -63,3 +63,26 @@ DVDs, so Mk3 and RR share it.
   (the last is registry FW-0024, refuted; ROAD-0052 refuted).
 - The route planner of the unit that reads our DVDs is RR `rpmod`. First results:
   [`04-rr-rpmod-edge-record.md`](04-rr-rpmod-edge-record.md).
+
+## 5. What the RR unit checks on a disc (2026-12-18, `/V_2_RR_0101_BMWC01S_app_sw_bsw2`, partial)
+
+Read in Ghidra on the real module (addresses are file offsets, claims FW-0068, FW-0070, FW-0071, FW-0072; sha256
+`98afaf12...6fd2`). Callee bodies (seek, read, `strncmp`, `sscanf`, `atoi`) were identified by their arguments only and the
+string addresses assume `s8 = 0xa7928`, inferred from the offsets.
+
+1. The wrapper `0xa008c` answers message code 8 of a dispatcher (`0x9ff3c`, jump table `0x9ff6c`) and returns the result of `0xa1104`.
+2. `0xa1104` reads the ISO volume descriptor (seek `0x8000`, 2048 bytes; fewer bytes gives error 5), requires the volume identifier
+   (+0x28) to begin with `NAV_DB` (otherwise error 6), takes the bibliographic file name from +0x308 (`BIBLIOGR` on both DVDs),
+   opens it under `/c0/_129_/cd` (failure gives error 5) and calls `0xa3f0c`.
+3. `0xa3f0c` accepts when the number read after `DB-REL` is at least 14 and below 33, or when a value in the `BSW-REL` list (cut
+   at the first `.`) equals the text of the constant 11. A DB-REL 34 disc such as 21734 gets in through the second rule; its
+   `/BIBLIOGR` reads `BSW-REL 10 11`. A zero result gives error 5.
+4. `0xa4614` reads `CD-ID` as `CD-ID%d` and keeps the low 16 bits; `0xa1104` stores it in the volume structure without comparing it.
+5. Nothing in this path writes to the disc, a file or non-volatile memory.
+
+Not found: a comparison of the CD-ID or the edition with an earlier disc, and what the sender of message 8 (another module) does with
+error 5 or 6. FW-0069 stays `unknown`. The second module copy (strings at `0xafd97`) was not read.
+
+Consequence for writing a disc: keep the volume name `NAV_DB...`, the `BIBLIOGR` file, a `BSW-REL` list that contains `11`
+(or a DB-REL between 14 and 32) and an unchanged block layout; everything else about acceptance has to be learnt from a unit
+(see [`../STEP0-burn-unmodified.md`](../STEP0-burn-unmodified.md)).
