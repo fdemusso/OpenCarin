@@ -2,14 +2,14 @@
   "areas": {
     "ARCH": {
       "hypothesis": 1,
-      "partial": 14,
+      "partial": 15,
       "refuted": 2,
       "unknown": 3,
-      "verified": 51
+      "verified": 52
     },
     "CODEC": {
       "hypothesis": 0,
-      "partial": 13,
+      "partial": 15,
       "refuted": 1,
       "unknown": 3,
       "verified": 11
@@ -699,6 +699,25 @@
       "status": "verified"
     },
     {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0072",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0073",
+      "status": "partial"
+    },
+    {
       "area": "CODEC",
       "discs": [
         "21708"
@@ -941,6 +960,23 @@
       ],
       "has_proof": true,
       "id": "CODEC-0028",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0029",
+      "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [],
+      "has_proof": true,
+      "id": "CODEC-0030",
       "status": "partial"
     },
     {

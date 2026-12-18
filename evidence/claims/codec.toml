@@ -573,6 +573,6 @@ db_rel = [34]
 units = []
 [[claim.evidence]]
 kind = "check"
-cmd = "uv run python tests/refs_fixture.py tools/discverify/target/refs_fixture.json && REFS_FIXTURE=tools/discverify/target/refs_fixture.json cargo test --release --quiet --manifest-path tools/discverify/Cargo.toml refs::tests::matches_python_on_random_edits -- --ignored"
+cmd = "uv run python tests/refs_fixture.py tools/discverify/target/refs_fixture.json && cargo test --release --quiet --manifest-path tools/discverify/Cargo.toml refs::tests::matches_python_on_random_edits -- --ignored"
 needs = []
 timeout_s = 600

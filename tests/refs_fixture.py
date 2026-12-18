@@ -4,8 +4,9 @@ Synthetic data only, no disc: random edit maps (some records removed, the others
 payloads of the four block types that point into a tile. For each case the Python result (bytes and number of notes,
 or the ValueError text) goes into the JSON file; the ignored Rust test `matches_python_on_random_edits` compares.
 
-    uv run python tests/refs_fixture.py out.json
-    REFS_FIXTURE=out.json cargo test --release --manifest-path tools/discverify/Cargo.toml -- --ignored matches_python
+    uv run python tests/refs_fixture.py tools/discverify/target/refs_fixture.json
+    cargo test --release --manifest-path tools/discverify/Cargo.toml refs::tests::matches_python_on_random_edits -- --ignored
+(another place: set REFS_FIXTURE=path)
 """
 import json
 import random

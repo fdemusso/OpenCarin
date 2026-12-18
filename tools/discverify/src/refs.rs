@@ -357,9 +357,9 @@ mod tests {
 
     /// Replays `tests/refs_fixture.py`: the Rust patchers must write the same bytes and fail with the same text as `carin/parser/refs.py`.
     #[test]
-    #[ignore = "needs REFS_FIXTURE=<json from tests/refs_fixture.py>"]
+    #[ignore = "needs the JSON of tests/refs_fixture.py: REFS_FIXTURE, else target/refs_fixture.json"]
     fn matches_python_on_random_edits() {
-        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("REFS_FIXTURE").expect("REFS_FIXTURE")).unwrap()).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("REFS_FIXTURE").unwrap_or_else(|_| "target/refs_fixture.json".into())).unwrap()).unwrap();
         let table: HashMap<u16, u16> = [(0x05, 8), (0x42, 24)].into_iter().collect();
         let (tile, mut n_ok, mut n_err) = (0x4C184F18u32, 0, 0);
         let check = |what: &str, i: usize, want: &serde_json::Value, got: Patched| match (want["k"].as_str().unwrap(), got) {
