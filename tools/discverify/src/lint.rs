@@ -55,7 +55,7 @@ fn delegate(args: &[&str]) -> (i32, Vec<String>, String) {
     (out.status.code().unwrap_or(1), fails, last)
 }
 
-pub fn run(path: &str, spatial: bool, selftest: bool) -> i32 {
+pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
         Err(e) => {
@@ -178,7 +178,19 @@ pub fn run(path: &str, spatial: bool, selftest: bool) -> i32 {
     ));
     let orphan_total: u64 = out.orphans.values().sum();
     println!("  blocks the superblock cannot reach, by type: {:?}", out.orphans.iter().map(|(t, n)| format!("{t:#04x}: {n}")).collect::<Vec<_>>());
-    verdicts.push(("no block is unreachable from the superblock".into(), Some(orphan_total == 0), format!("{orphan_total} unreachable of {}", blocks.len())));
+    match baseline {
+        None => verdicts.push(("no block is unreachable from the superblock".into(), Some(orphan_total == 0), format!("{orphan_total} unreachable of {}", blocks.len()))),
+        Some(b) => {
+            // an unreachable block is a mistake only if the disc this one comes from did not have it already
+            let base = orphans_of(b);
+            let worse: Vec<String> = out.orphans.iter().filter(|(t, n)| **n > base.get(*t).copied().unwrap_or(0)).map(|(t, n)| format!("{t:#04x}: {n} against {}", base.get(t).copied().unwrap_or(0))).collect();
+            verdicts.push((
+                format!("no more unreachable blocks than the baseline {b}"),
+                Some(worse.is_empty()),
+                format!("{orphan_total} unreachable, baseline {:?}; more than the baseline: {worse:?}", base.iter().map(|(t, n)| format!("{t:#04x}: {n}")).collect::<Vec<_>>()),
+            ));
+        }
+    }
 
     // delegated oracles
     let (c, fails, last) = delegate(&["layout", path, "--no-counts"]);
@@ -256,4 +268,17 @@ fn selftest(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>,
     }
     println!("{}", if missed == 0 { "SELFTEST PASS: every corrupted pointer was reported" } else { "SELFTEST FAIL: a corrupted pointer went unnoticed" });
     (missed != 0) as i32
+}
+
+/// unreachable blocks by type of an image
+fn orphans_of(path: &str) -> BTreeMap<u16, u64> {
+    let disc = Disc::open(path).expect("baseline image");
+    let mut blocks: HashMap<u32, Info> = HashMap::new();
+    for idx in 0..2 {
+        let f = &disc.files[idx];
+        walk_chain(disc.img.read(f, 0, f.size as usize), idx, &mut blocks);
+    }
+    let (table, dbrel) = layout_table(&disc);
+    let subrel = calibrate(&disc, &table, dbrel, be16(disc.raw(0, 2), 0x22));
+    crate::ptrlint::check(&disc, &blocks, &table, dbrel, subrel, &[]).orphans
 }
