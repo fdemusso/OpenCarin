@@ -688,3 +688,27 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900
+
+[[claim]]
+id = "GEO-0039"
+statement = "discverify spatial-index (a Rust port of tools/verify/check_spatial_index.py) finds no failure on DVD 21708 and DVD 21734: the 0x07 directory, the 0x08 runs holding N x N cells, every 0x09 cell, the items of every tile equal to its box, every tile block reached (128,690 of 128,690 on 21708; 144,143 of 147,272 on 21734, the other 3,129 0x06 tiles only through an unreferenced 22-block 0x08 grid with 1,476 0x09), the tile found at the centre of its box (128,690 and 144,143), and parameter 0 of the road layers = the highest road class of their tiles, now also for the CF=1 0x00 tiles."
+status = "verified"
+docs = ["docs/carindb/02-geo.md", "docs/carindb/13-pointer-catalog.md"]
+source = "own"
+notes = "Same rules and counts as the Python script (GEO-0006..GEO-0011, GEO-0013, GEO-0014, GEO-0019); the lookup is done on CARiN coordinates, not through carin.parser.spatial. The Python script is kept for comparison. About 40 s per disc. Part of discverify lint."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- spatial-index dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+disc = "21708"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- spatial-index dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900

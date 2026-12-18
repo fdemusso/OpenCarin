@@ -13,6 +13,9 @@ mod house;
 mod iso;
 mod layout;
 mod lint;
+mod spatial;
+mod xref;
+mod ptrlint;
 mod oracle00;
 mod osmdata;
 mod osmdelta;
@@ -248,12 +251,28 @@ enum Cmd {
         #[arg(long, default_value_t = 8)]
         jobs: usize,
     },
+    /// spatial index 0x07 -> 0x08 -> 0x09 -> tiles against every block (tools/verify/check_spatial_index.py, 02-geo.md 7.3)
+    #[command(name = "spatial-index")]
+    SpatialIndex { iso: String },
+    /// every place that holds a BLOCK_ID (or `--dump`: the decoded bytes of a block), read only
+    Xref {
+        iso: String,
+        ids: Vec<String>,
+        #[arg(long)]
+        dump: bool,
+    },
     /// one pass over a disc: chain, zlib sizes, BLOCK_ID references and the existing layout, system-block and spatial-index oracles
     Lint {
         iso: String,
         /// skip the Python spatial-index oracle (the result is then "not run", not a pass)
         #[arg(long)]
         no_spatial: bool,
+        /// corrupt one pointer of every class in memory and require the lint to report each
+        #[arg(long)]
+        selftest: bool,
+        /// the disc this image was made from: unreachable blocks it already had are not errors
+        #[arg(long)]
+        baseline: Option<String>,
     },
     /// what an OpenStreetMap extract holds: highway ways, addresses, places, POIs, restrictions, years of the last edit (read only)
     #[command(name = "osm-stats")]
@@ -396,7 +415,9 @@ fn main() {
                 .collect::<Vec<_>>(),
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
-        Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
+        Cmd::SpatialIndex { iso } => spatial::run(&iso),
+        Cmd::Xref { iso, ids, dump } => xref::run(&iso, &ids, dump),
+        Cmd::Lint { iso, no_spatial, selftest, baseline } => lint::run(&iso, !no_spatial, selftest, baseline.as_deref()),
         Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
         Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
