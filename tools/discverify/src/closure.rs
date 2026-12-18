@@ -28,7 +28,7 @@ struct Pair {
     example: Option<String>,
 }
 
-pub fn run(path: &str, keep: &[String], jobs: usize, list: Option<&str>) -> i32 {
+pub fn run(path: &str, keep: &[String], jobs: usize, list: Option<&str>, require: &[(u16, u16)]) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
         Err(e) => {
@@ -186,9 +186,17 @@ pub fn run(path: &str, keep: &[String], jobs: usize, list: Option<&str>) -> i32 
             if excess > 0 { format!("   REAL  e.g. {}", p.example.as_deref().unwrap_or("")) } else { String::new() }
         );
     }
-    println!(
-        "{} {real} (source type, target type) pairs with references into the removable set that the null model does not explain",
-        if real == 0 { "PASS" } else { "INFO" }
-    );
-    0
+    println!("INFO {real} (source type, target type) pairs with references into the removable set that the null model does not explain");
+    // pairs the caller says must be there (big-endian hits above three times the null count and at least 1,000)
+    let mut bad = 0;
+    for &(st, rt) in require {
+        let p = pairs.get(&(st, rt)).cloned().unwrap_or_default();
+        let ok = p.be >= 1000 && p.be > 3 * p.le;
+        bad += (!ok) as i32;
+        println!("{} blocks of type {st:#04x} that stay point at removable blocks of type {rt:#04x} (hits {}, null {}, {} source blocks)", if ok { "PASS" } else { "FAIL" }, p.be, p.le, p.src_blocks);
+    }
+    if !require.is_empty() {
+        println!("{} {bad} required pairs missing", if bad == 0 { "SUMMARY PASS" } else { "SUMMARY FAIL" });
+    }
+    (bad > 0) as i32
 }

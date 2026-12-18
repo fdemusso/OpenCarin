@@ -230,6 +230,9 @@ enum Cmd {
         /// write the removable blocks (sector, length, type, estimated) to this CSV
         #[arg(long)]
         list: Option<String>,
+        /// pairs `source:target` (hex types, comma separated) that must hold references, else exit 1
+        #[arg(long, default_value = "")]
+        require: String,
         #[arg(long, default_value_t = 2)]
         jobs: usize,
     },
@@ -347,7 +350,20 @@ fn main() {
                 })
                 .collect::<Vec<_>>(),
         ),
-        Cmd::Closure { iso, keep, list, jobs } => closure::run(&iso, &keep.split(',').map(|k| k.trim().to_string()).collect::<Vec<_>>(), jobs, list.as_deref()),
+        Cmd::Closure { iso, keep, list, require, jobs } => closure::run(
+            &iso,
+            &keep.split(',').map(|k| k.trim().to_string()).collect::<Vec<_>>(),
+            jobs,
+            list.as_deref(),
+            &require
+                .split(',')
+                .filter(|e| !e.is_empty())
+                .map(|e| {
+                    let (a, b) = e.split_once(':').expect("source:target");
+                    (u16::from_str_radix(a, 16).expect("hex type"), u16::from_str_radix(b, 16).expect("hex type"))
+                })
+                .collect::<Vec<_>>(),
+        ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
