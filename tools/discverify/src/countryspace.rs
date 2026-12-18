@@ -15,15 +15,15 @@ use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-type Table = HashMap<u16, u16>;
+pub type Table = HashMap<u16, u16>;
 
-struct Ctx<'a> {
-    disc: &'a Disc,
-    table: Table,
-    dbrel: u16,
-    subrel: u16,
+pub struct Ctx<'a> {
+    pub disc: &'a Disc,
+    pub table: Table,
+    pub dbrel: u16,
+    pub subrel: u16,
     /// sector -> (length, type)
-    blocks: HashMap<u32, (u8, u16)>,
+    pub blocks: HashMap<u32, (u8, u16)>,
     cache: std::cell::RefCell<HashMap<u32, std::rc::Rc<Vec<u8>>>>,
 }
 
@@ -39,7 +39,7 @@ impl Ctx<'_> {
         self.cache.borrow_mut().insert(bid, d.clone());
         Some(d)
     }
-    fn dec(&self, bid: u32) -> Option<Vec<u8>> {
+    pub fn dec(&self, bid: u32) -> Option<Vec<u8>> {
         if !self.blocks.contains_key(&(bid >> 8)) {
             return None;
         }
@@ -47,10 +47,10 @@ impl Ctx<'_> {
     }
 }
 
-struct Country {
-    cid: u16,
-    iso: String,
-    name: String,
+pub struct Country {
+    pub cid: u16,
+    pub iso: String,
+    pub name: String,
     city_roots: Vec<(u32, u16, u16)>,
     s3: Vec<(u32, u16, u16)>,
 }
@@ -155,21 +155,29 @@ fn group(t: u16) -> &'static str {
     }
 }
 
-pub fn run(path: &str, csv: Option<&str>, jobs: usize) -> i32 {
-    let disc = match Disc::open(path) {
-        Ok(d) => d,
-        Err(e) => {
-            eprintln!("{e}");
-            return 2;
-        }
-    };
+/// What `country-space` finds before it adds the sizes up: which blocks each country reaches.
+pub struct Attr<'a> {
+    pub cx: Ctx<'a>,
+    pub countries: Vec<Country>,
+    /// sector -> bit mask of country indexes that reach the block by a link
+    pub owner: HashMap<u32, u64>,
+    /// road tiles nobody links to: the countries of the nearest linked tile (estimate)
+    pub estimated: HashMap<u32, u64>,
+    pub city_ok: u64,
+    pub city_bad: u64,
+    pub s_ok: u64,
+    pub s_bad: u64,
+    pub no_frame: u64,
+}
+
+pub fn attribute(disc: &Disc, jobs: usize) -> Attr<'_> {
     let (table, dbrel) = layout_table(&disc);
     let subrel = calibrate(&disc, &table, dbrel, be16(disc.raw(0, 2), 0x22));
     let mut blocks = HashMap::new();
     disc.walk_strict(|v, h| {
         blocks.insert(v as u32, ((h.bid & 0xFF) as u8, h.btype));
     });
-    let cx = Ctx { disc: &disc, table, dbrel, subrel, blocks, cache: Default::default() };
+    let cx = Ctx { disc, table, dbrel, subrel, blocks, cache: Default::default() };
     let total: u64 = cx.blocks.values().map(|b| b.0 as u64).sum();
     println!("INFO {} blocks, {} sectors ({:.0} MiB) in the DB files, DB-REL {dbrel}, subrel {subrel}", cx.blocks.len(), total, mib(total));
 
@@ -404,7 +412,18 @@ pub fn run(path: &str, csv: Option<&str>, jobs: usize) -> i32 {
             estimated.insert(s, best);
         }
     }
+    Attr { cx, countries, owner, estimated, city_ok, city_bad, s_ok, s_bad, no_frame }
+}
 
+pub fn run(path: &str, csv: Option<&str>, jobs: usize) -> i32 {
+    let disc = match Disc::open(path) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    let Attr { cx, countries, owner, estimated, city_ok, city_bad, s_ok, s_bad, no_frame } = attribute(&disc, jobs);
     // tally
     #[derive(Default, Clone)]
     struct Row {

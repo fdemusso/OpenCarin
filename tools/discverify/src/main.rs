@@ -1,6 +1,8 @@
 //! discverify: fast, low-memory ports of the disc-scanning evidence checks.
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
+mod blockrefs;
 mod cf1;
+mod closure;
 mod country_s2;
 mod countryspace;
 mod disc;
@@ -200,6 +202,37 @@ enum Cmd {
         #[arg(long, default_value_t = 2)]
         jobs: usize,
     },
+    /// Do the decoded blocks of a type hold BLOCK_IDs? Big-endian hits against a little-endian null model
+    #[command(name = "block-refs")]
+    BlockRefs {
+        iso: String,
+        /// block types, hex, comma separated
+        #[arg(long, default_value = "e,14,15,16,1c,1d,1e")]
+        types: String,
+        /// compression flags, comma separated
+        #[arg(long, default_value = "1")]
+        cf: String,
+        /// blocks per (type, flag), evenly spread; 0 = all
+        #[arg(long, default_value_t = 0)]
+        sample: usize,
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+        /// assertions on the CF=1 blocks, `type:yes` or `type:no` (hex type), comma separated
+        #[arg(long, default_value = "")]
+        expect: String,
+    },
+    /// What removing every country but the kept ones would cut: removable blocks and what still points into them (read only)
+    Closure {
+        iso: String,
+        /// ISO codes of the countries to keep, comma separated
+        #[arg(long)]
+        keep: String,
+        /// write the removable blocks (sector, length, type, estimated) to this CSV
+        #[arg(long)]
+        list: Option<String>,
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+    },
     /// every block of the big types written again from its decoded content: fit, bit-identity, round trip (no Python reference)
     Repack {
         iso: String,
@@ -299,6 +332,22 @@ fn main() {
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
         Cmd::WriteImage { iso, out, mode, jobs } => writer::run(&iso, &out, if mode == "copy" { writer::Mode::Copy } else { writer::Mode::Recode }, jobs),
+        Cmd::BlockRefs { iso, types, cf, sample, jobs, expect } => blockrefs::run(
+            &iso,
+            &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(),
+            &cf.split(',').map(|t| t.parse().expect("compression flag")).collect::<Vec<_>>(),
+            sample,
+            jobs,
+            &expect
+                .split(',')
+                .filter(|e| !e.is_empty())
+                .map(|e| {
+                    let (t, v) = e.split_once(':').expect("type:yes|no");
+                    (u16::from_str_radix(t, 16).expect("hex block type"), v == "yes")
+                })
+                .collect::<Vec<_>>(),
+        ),
+        Cmd::Closure { iso, keep, list, jobs } => closure::run(&iso, &keep.split(',').map(|k| k.trim().to_string()).collect::<Vec<_>>(), jobs, list.as_deref()),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
