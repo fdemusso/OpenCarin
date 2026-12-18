@@ -24,8 +24,18 @@ Only whole blocks, and only a closed set: a block may go when everything that po
 | `0x14`-`0x16`, `0x1C`-`0x1E` layers | `0x08` grids, BLOCK_MAP first/last | no link to a country; 172 MiB [measured, `10-country-space.md`] |
 | `0x07` S2 (43 records), S1 (13 TMC tables), `0x18` | by `COUNTRY_ID` / table id, not by BLOCK_ID; S1 -> `0x18` is checked | drop the record; the order of the others is a rule nobody knows (ARCH-0065) |
 
-Things this note cannot say: what points at `0x19` and `0x17` per country (open, TMC-0025), what the scale-layer blocks contain as
-BLOCK_IDs (not decoded for pointers), and which readers on the unit follow the offset-level links.
+Things this note cannot say: what points at `0x19` and `0x17` per country (open, TMC-0025), and which readers on the unit follow the
+offset-level links.
+
+**Measured closure (2026-12-18, `discverify closure --keep it,fr,de`, DVD 21734).** Removable = reached only by dropped countries:
+134,630 blocks, 1,416.5 MiB (`0x00` 667, `0x0E` 532, `0x10` 110, `0x04` 53, `0x0C` 32, `0x0F` 15, `0x11` 8; 0.3 MiB of it is estimated by position);
+2,108.6 MiB stay. **The set is not closed**: blocks that stay hold BLOCK_IDs of removable blocks, many times the chance level
+(big-endian hits against the little-endian null model, source -> target): `0x06 -> 0x10` 2.6 M hits in 5,294 blocks, `0x0C -> 0x11 / 0x0F / 0x00`
+(0.8 M / 0.27 M / 0.2 M: mixed city blocks that also hold dropped countries' cities), `0x03 -> 0x00` (S8 of coarse tiles that span countries),
+`0x17 -> 0x00`, `0x10 -> 0x00 / 0x0E`, `0x09 -> 0x00` (grid cells), `0x0E -> 0x0E / 0x00`, `0x0F -> 0x0E`, `0x11 -> 0x10`, `0x0D -> 0x0C`. So "whole blocks
+only" is not enough: either the mixed and unattributed blocks are edited record by record (the editor exists only for `0x00`), or the removed blocks become
+fillers and the survivors keep pointers into empty blocks, which is wrong at offset level (a `0x0C` city record names an offset and a count in its `0x0F`).
+The lists: `closure --list out.csv`; the numbers are block-level only and one run of the tool, not yet a registry claim.
 
 ## 2. Layout: compact or leave holes
 
@@ -33,9 +43,11 @@ The chain is one sector space per file (DB_0 4,194,226 sectors, DB_1 begins at `
 sectors [measured, lint]. The lint requires no gap and no overlap, so a removed block must be replaced by something.
 
 **Compacting** rewrites every `BLOCK_ID` that names a moved block. Counted places: 83,307,204 references in eight types [measured], plus
-the ones in `0x00` tiles (S6, S8, `+0x58`, S10), `0x09`, `0x08`, `0x10` S4, `0x06`, `0x17`, `0x19`, BLOCK_MAP, superblock. Most of those
-live in CF=1 blocks: `0x00` has an encoder (round trip, never bit-identical, CODEC-0027); `0x0E` CF=1 (642 blocks), `0x14`-`0x16`,
-`0x1C`-`0x1E` (14,225 blocks) have none (CODEC-0028 [measured counts]). Verdict: **not in this phase**.
+the ones in `0x00` tiles (S6, S8, `+0x58`, S10), `0x09`, `0x08`, `0x10` S4, `0x06`, `0x17`, `0x19`, BLOCK_MAP, superblock. In CF=1 blocks: `0x00`
+has an encoder (round trip, never bit-identical, CODEC-0027); `0x0E` CF=1 (642 blocks) has none in Rust, only `encode_type0E` in Python (CODEC-0028).
+The scale layers `0x14`-`0x16`, `0x1C`-`0x1E` (14,225 CF=1 blocks) hold no BLOCK_ID of a data block that a test can see (CODEC-0029, partial: full BLOCK_IDs only),
+so they are pointed at (grids, BLOCK_MAP) but need no rewrite and no encoder. Compaction therefore needs the `0x0E` encoder ported plus the rewrite of every
+reference above, and the survivors that point into removed blocks (section 1) fixed first. Verdict: **still not in this phase**, but no longer blocked by a missing encoder for the layers.
 
 **Holes**: the removed block keeps its `BLOCK_ID`, type and length. Its header is kept and the body is the smallest valid empty body of that
 type. Then the chain, the length check and the reference type check still hold [read from `lint.rs`: the chain looks at the header only,
