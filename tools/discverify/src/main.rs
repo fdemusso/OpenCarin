@@ -2,6 +2,7 @@
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
 mod cf1;
 mod country_s2;
+mod countryspace;
 mod disc;
 mod editions;
 mod enc00;
@@ -193,6 +194,16 @@ enum Cmd {
         #[arg(long, default_value_t = 8)]
         jobs: usize,
     },
+    /// sectors per COUNTRY_ID and block type group, reached from the 0x0A country records (no Python reference)
+    #[command(name = "country-space")]
+    CountrySpace {
+        iso: String,
+        /// also write one CSV row per country and group to this path
+        #[arg(long)]
+        csv: Option<String>,
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+    },
     /// 0x04 house-number blocks and their agreement with 0x0E S2 (evidence/checks/assert_house_numbers.py)
     HouseNumbers {
         iso: String,
@@ -265,6 +276,7 @@ fn main() {
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
+        Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
     .unwrap_or_else(|_| {
