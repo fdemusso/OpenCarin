@@ -1,6 +1,8 @@
 //! discverify: fast, low-memory ports of the disc-scanning evidence checks.
 //! Exit code 0 = every assertion passed, 1 = at least one failed (or the check crashed), 2 = usage / I/O error.
+mod blockrefs;
 mod cf1;
+mod closure;
 mod country_s2;
 mod countryspace;
 mod disc;
@@ -12,11 +14,14 @@ mod iso;
 mod layout;
 mod lint;
 mod oracle00;
+mod osmdata;
+mod osmdelta;
 mod oracle_scale;
 mod oracle_type00;
 mod profile;
 mod road0e;
 mod pyrandom;
+mod refs;
 mod relayout;
 mod repack;
 mod rst_doc;
@@ -26,6 +31,7 @@ mod tmcloc;
 mod sysblocks;
 mod tmcgeom;
 mod tmcindex;
+mod writer;
 
 use clap::{Parser, Subcommand};
 
@@ -185,6 +191,53 @@ enum Cmd {
         /// newer disc (B)
         b: String,
     },
+    /// Write the whole image again from the block model (identity writer); must reproduce the input byte for byte
+    #[command(name = "write-image")]
+    WriteImage {
+        iso: String,
+        /// output file (never inside dataset/); `-` discards the bytes and only reports the hashes
+        out: String,
+        /// `copy` emits every block as it is, `recode` deflates the CF=2 blocks again
+        #[arg(long, default_value = "recode")]
+        mode: String,
+        /// worker threads
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+    },
+    /// Do the decoded blocks of a type hold BLOCK_IDs? Big-endian hits against a little-endian null model
+    #[command(name = "block-refs")]
+    BlockRefs {
+        iso: String,
+        /// block types, hex, comma separated
+        #[arg(long, default_value = "e,14,15,16,1c,1d,1e")]
+        types: String,
+        /// compression flags, comma separated
+        #[arg(long, default_value = "1")]
+        cf: String,
+        /// blocks per (type, flag), evenly spread; 0 = all
+        #[arg(long, default_value_t = 0)]
+        sample: usize,
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+        /// assertions on the CF=1 blocks, `type:yes` or `type:no` (hex type), comma separated
+        #[arg(long, default_value = "")]
+        expect: String,
+    },
+    /// What removing every country but the kept ones would cut: removable blocks and what still points into them (read only)
+    Closure {
+        iso: String,
+        /// ISO codes of the countries to keep, comma separated
+        #[arg(long)]
+        keep: String,
+        /// write the removable blocks (sector, length, type, estimated) to this CSV
+        #[arg(long)]
+        list: Option<String>,
+        /// pairs `source:target` (hex types, comma separated) that must hold references, else exit 1
+        #[arg(long, default_value = "")]
+        require: String,
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+    },
     /// every block of the big types written again from its decoded content: fit, bit-identity, round trip (no Python reference)
     Repack {
         iso: String,
@@ -201,6 +254,35 @@ enum Cmd {
         /// skip the Python spatial-index oracle (the result is then "not run", not a pass)
         #[arg(long)]
         no_spatial: bool,
+    },
+    /// what an OpenStreetMap extract holds: highway ways, addresses, places, POIs, restrictions, years of the last edit (read only)
+    #[command(name = "osm-stats")]
+    OsmStats {
+        pbf: String,
+        /// cache of the way polylines (written when missing, read when there)
+        #[arg(long)]
+        cache: Option<String>,
+        #[arg(long, default_value_t = 12)]
+        jobs: usize,
+    },
+    /// how far the road network of one country on a disc is from an OpenStreetMap extract, and what a regenerated country would weigh (read only)
+    #[command(name = "osm-delta")]
+    OsmDelta {
+        iso: String,
+        pbf: String,
+        #[arg(long)]
+        cache: Option<String>,
+        /// ISO code of the country whose tiles are compared
+        #[arg(long, default_value = "it")]
+        keep: String,
+        /// raster cell in metres
+        #[arg(long, default_value_t = 20.0)]
+        cell: f64,
+        /// write one CSV row per tile of the country
+        #[arg(long)]
+        csv: Option<String>,
+        #[arg(long, default_value_t = 12)]
+        jobs: usize,
     },
     /// sectors per COUNTRY_ID and block type group, reached from the 0x0A country records (no Python reference)
     #[command(name = "country-space")]
@@ -283,8 +365,40 @@ fn main() {
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
+        Cmd::WriteImage { iso, out, mode, jobs } => writer::run(&iso, &out, if mode == "copy" { writer::Mode::Copy } else { writer::Mode::Recode }, jobs),
+        Cmd::BlockRefs { iso, types, cf, sample, jobs, expect } => blockrefs::run(
+            &iso,
+            &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(),
+            &cf.split(',').map(|t| t.parse().expect("compression flag")).collect::<Vec<_>>(),
+            sample,
+            jobs,
+            &expect
+                .split(',')
+                .filter(|e| !e.is_empty())
+                .map(|e| {
+                    let (t, v) = e.split_once(':').expect("type:yes|no");
+                    (u16::from_str_radix(t, 16).expect("hex block type"), v == "yes")
+                })
+                .collect::<Vec<_>>(),
+        ),
+        Cmd::Closure { iso, keep, list, require, jobs } => closure::run(
+            &iso,
+            &keep.split(',').map(|k| k.trim().to_string()).collect::<Vec<_>>(),
+            jobs,
+            list.as_deref(),
+            &require
+                .split(',')
+                .filter(|e| !e.is_empty())
+                .map(|e| {
+                    let (a, b) = e.split_once(':').expect("source:target");
+                    (u16::from_str_radix(a, 16).expect("hex type"), u16::from_str_radix(b, 16).expect("hex type"))
+                })
+                .collect::<Vec<_>>(),
+        ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
+        Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
+        Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })

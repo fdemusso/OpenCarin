@@ -26,7 +26,7 @@ disagree, the registry wins.
 | D7 | Issue triage | #24, #18, #19, #17 closed; the rest waits for the maintainer | see below; needs the maintainer's go-ahead before posting or closing anything |
 | D8 | Legal and history cleanup (`firmware_extracted/`) | deferred on purpose | decided together with the maintainer, last |
 
-## Writer track (2026-12-18, branch `work/italy-disc-prep`)
+## Writer track (2026-12-18, branches `work/italy-disc-prep`, `work/writer-minimal`)
 
 Goal: a disc a real unit accepts. Nothing has run on a unit and there is no blank disc yet; this is what could be done without one.
 
@@ -37,7 +37,7 @@ Goal: a disc a real unit accepts. Nothing has run on a unit and there is no blan
 | W3 | Disc linter | done: `discverify lint` passes on both DVDs (ARCH-0071). It has no profile for a new CD-ID (`layout` compares with the known ones) |
 | W4 | What the unit checks on a disc | read in RR bsw2 (partial): PVD volume id must start `NAV_DB`, then `/BIBLIOGR` `DB-REL` / `BSW-REL` accept rule, errors 5 and 6 (FW-0068, FW-0070); CD-ID is read and stored, not compared in the code read (FW-0071); older-edition refusal not found (FW-0069 unknown). Reply path read (FW-0072): errors 5 / 6 go back as a reply to message 8, no write to disc or storage in that path. Next: the sender of message 8 in another module, the second module copy |
 | W5 | Step-0 procedure | written: [`STEP0-burn-unmodified.md`](STEP0-burn-unmodified.md); waits for a blank disc |
-| W6 | Writer for an edited disc (drop countries, re-layout, rebuild the 0x08 grids and the BLOCK_MAP) | not started; the lint is its gate; changed CF=1 blocks outside `0x00` have no encoder |
+| W6 | Writer for an edited disc (drop countries, re-layout, rebuild the 0x08 grids and the BLOCK_MAP) | design in [`carindb/11-writer-design.md`](carindb/11-writer-design.md) (holes and fillers, compaction ruled out for now). Done: `discverify write-image` rewrites both DVDs byte for byte in copy and recode mode (ARCH-0072); `refs.rs`, Rust port of `refs.py` (CODEC-0030, synthetic cases only); CF=1 `0x0E` holds tile BLOCK_IDs, the scale layers none that a test sees (CODEC-0029). `discverify closure --keep it,fr,de`: 1,416.5 MiB removable, but blocks that stay still point into them (`0x06`, mixed `0x0C`, `0x03` S8, `0x09`, `0x17`): the set is not closed (ARCH-0073). Next: record-level edit of the mixed blocks or fillers with the offset hazard, the allocator, an editable `Tile00` in Rust; Italy 2026 from OSM (extract downloaded, delta study not done) |
 
 ## Issue triage (proposal, nothing posted)
 

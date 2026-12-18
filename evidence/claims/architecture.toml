@@ -1448,3 +1448,55 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0072"
+statement = "discverify write-image writes DVD 21708 and DVD 21734 again from the model 'ISO bytes outside DB_0 and DB_1 + the blocks of each file in chain order' and the result has the same SHA-256 as the source, both when every block is emitted as it is (copy) and when every CF=2 block is inflated and deflated again at zlib level 9 with CF=0 and CF=1 blocks copied (recode: 212,111 CF=2 blocks on 21734)."
+status = "verified"
+docs = ["docs/carindb/11-writer-design.md"]
+source = "own"
+notes = "Identity only: no block is changed. recode takes about four minutes per disc. Output '-' writes nothing and only compares and hashes; with a file the output is refused inside dataset/. Says nothing about a changed block, about CF=1 blocks (copied), or about a unit reading the image."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- write-image dataset/NAV_DB_21708.ISO - --mode copy"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- write-image dataset/NAV_DB_21708.ISO - --mode recode"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- write-image dataset/High_2019_WE_SC_SL.bin - --mode copy"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 600
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- write-image dataset/High_2019_WE_SC_SL.bin - --mode recode"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0073"
+statement = "On DVD 21734, keeping only Italy, France and Germany makes 134,630 blocks (1,416.5 MiB: 0x00 667, 0x0E 532, 0x10 110, 0x04 53, 0x0C 32, 0x0F 15, 0x11 8) reachable only from dropped countries, but the set is not closed: blocks that stay (the 0x06 POI blocks, mixed 0x0C city blocks, coarse 0x03 tiles, 0x09 grid cells, 0x17 TMC blocks, 0x10, 0x0E, 0x0F and 0x11 blocks) hold BLOCK_IDs of removable blocks far above the chance level."
+status = "partial"
+docs = ["docs/carindb/11-writer-design.md"]
+source = "own"
+notes = "discverify closure: attribution of country-space (ARCH-0069), then a scan of every decoded block outside the removable set for big-endian u32 values that name a removable block, against the same bytes read little-endian as null model; a pair is required when it has at least 1,000 hits and more than three times the null count. Block level only: offsets and counts next to those BLOCK_IDs are not followed, and a block counted for two countries stays when one is kept. Partial: statistical, one disc, DVD 21708 not run."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- closure dataset/High_2019_WE_SC_SL.bin --keep it,fr,de --require 6:10,c:11,c:f,c:0,3:0,17:0,9:0,10:0,e:e,f:e,11:10"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200

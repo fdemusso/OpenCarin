@@ -536,3 +536,43 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1200
+
+[[claim]]
+id = "CODEC-0029"
+statement = "The decoded CF=1 blocks of type 0x0E hold big-endian BLOCK_IDs of data blocks (DVD 21734: 428,326 hits against 2,892 for the little-endian null reading, nearly all naming 0x00 tiles), while the decoded CF=1 blocks of the scale layers 0x14, 0x15, 0x16, 0x1C, 0x1D and 0x1E show no excess of such hits (270 against 213 for 0x14, 27,021 against 25,680 for 0x16, and so on): rewriting the address of a data block means rewriting 0x0E CF=1 blocks, not the scale-layer blocks."
+status = "partial"
+docs = ["docs/carindb/11-writer-design.md"]
+source = "own"
+notes = "A statistical test, not a parse: any byte offset of the decoded block is read as a u32 and counted when it starts a block of the disc with the length it names; hits on the small system blocks (0x07, 0x0A, 0x0B, 0x12, 0x13) are ignored because their BLOCK_IDs read like small integers. It sees full BLOCK_IDs only: a layer that stores a relative or truncated reference would not show. The 0x0E result is the positive control (the S2 links of 0x0E). Verified on both DVDs; partial because the absence in the layers rests on that reading."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- block-refs dataset/NAV_DB_21708.ISO --cf 1 --expect e:yes,14:no,15:no,16:no,1c:no,1d:no,1e:no"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 600
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- block-refs dataset/High_2019_WE_SC_SL.bin --cf 1 --expect e:yes,14:no,15:no,16:no,1c:no,1d:no,1e:no"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 600
+
+[[claim]]
+id = "CODEC-0030"
+statement = "The Rust port of carin/parser/refs.py (discverify refs.rs: OffsetMap run/target and the patchers for 0x0E S2 links, 0x10 street entries, 0x17 TMC records and 0x04 house numbers) writes the same bytes and fails with the same error text as the Python on 400 random edit maps and payloads."
+status = "partial"
+docs = ["docs/carindb/03-road-network.md#67-editing-a-tile-references-from-outside"]
+source = "own"
+notes = "Synthetic maps and payloads only (tests/refs_fixture.py, 1,241 patches written, 359 refused): nothing was replayed on blocks of a disc, and the Rust Tile00 has no edit API yet, so OffsetMap::finish takes the origin of each new segment from the caller. The S6 twins of neighbouring tiles are not patched by refs.py or by the port."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tests/refs_fixture.py tools/discverify/target/refs_fixture.json && cargo test --release --quiet --manifest-path tools/discverify/Cargo.toml refs::tests::matches_python_on_random_edits -- --ignored"
+needs = []
+timeout_s = 600

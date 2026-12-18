@@ -37,6 +37,11 @@ impl IsoImage {
         self.mmap.len()
     }
 
+    /// The whole image (read-only mapping).
+    pub fn bytes(&self) -> &[u8] {
+        &self.mmap
+    }
+
     fn read_pvd(&mut self) -> io::Result<()> {
         let o = 16 * ISO_SECTOR;
         if self.mmap.len() < o + 190 || self.mmap[o] != 1 || &self.mmap[o + 1..o + 6] != b"CD001" {
