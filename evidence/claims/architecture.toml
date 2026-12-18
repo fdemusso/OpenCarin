@@ -1384,3 +1384,67 @@ kind = "check"
 cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- editions dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin"
 needs = ["NAV_DB_21708.ISO", "High_2019_WE_SC_SL.bin"]
 disc = "21734"
+
+[[claim]]
+id = "ARCH-0069"
+statement = "On DVD 21708 and DVD 21734 (DB-REL 34) a 0x0A country record leads through the 0x0D city trie, the 0x0C S0 city entries (pointer at +6 = byte offset of a 24-byte S1 record), the 0x0F road-name trie and the 0x0E S0 street records (D at +6 = byte offset of a 6-byte S1 record whose u16 at +0 is the byte offset of a run of S2 records and whose byte at +2 is the length of the run) to 0x00 tiles: on DVD 21734 1,707,241 city entries and 68,484,662 street entries resolve with no pointer outside S1 or the S2 run."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md"]
+source = "own"
+notes = "This is the chain the country-space report (ARCH-0070) walks. 1,671,188 city entries and 64,920,787 street entries on DVD 21708. The 0x04 block of a tile names its tile at +0x0C one to one (88,325 blocks on DVD 21734), checked by discverify lint (ARCH-0071)."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0070"
+statement = "Walking the 0x0A -> 0x0D -> 0x0C -> 0x0F -> 0x0E -> 0x00 / 0x04 and 0x11 -> 0x10 chains record by record attributes 280,466 of the 365,339 blocks of DVD 21734 to exactly one of its 43 countries and 3,438 to more than one (23 MiB of road tiles, 4 MiB of names, 2 MiB of house numbers, 1 MiB of POI); the rest has no known link to a country: 0x01-0x03 coarse tiles, 0x06 POI parcels and the 0x10 blocks no 0x11 trie reaches, the scale layers 0x14-0x16 and 0x1C-0x1E, the 0x08 and 0x09 grids, 0x17 and 0x19 TMC data."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#44-0x0a--country-table"]
+source = "own"
+notes = "The per-country sector counts are INFO lines of discverify country-space and are not asserted; the check asserts only the pointer rule of ARCH-0069. A block is counted whole for every country that reaches it, so a 0x0E, 0x0C or 0x10 block that mixes places is shared or over-counted, and a tile is attributed to the country of a street that links to it, not to the country it lies in (border tiles). Tiles no street links to (775 sectors) take the country of the nearest linked tile of the same type, reported separately as estimated. 0x18 TMC index blocks go to the COUNTRY_ID of their 0x07 S1 record."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- country-space dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 900
+
+[[claim]]
+id = "ARCH-0071"
+statement = "DVD 21708 and DVD 21734 pass discverify lint: the block chain of DB_0 and DB_1 has no gap and no overlap and ends with each file (315,095 and 365,339 blocks covering 6,489,682 and 7,219,401 sectors), every CF=2 block inflates to its UNCOMPRESSED_SIZE, 77,932,258 and 83,307,204 BLOCK_ID references stored in the 0x04, 0x07, 0x0A, 0x0C, 0x0D, 0x0E, 0x0F and 0x11 blocks start a block of the type the reference needs with the length it names, and the layout, system-blocks and spatial-index checks pass."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1-file-system-architecture-iso-volume"]
+source = "own"
+notes = "The lint is the gate for a disc to be written. layout compares the superblock with the profile of the known CD-IDs, so a new CD-ID fails until a profile is added. The spatial-index step is the registry's Python check, started through uv; with --no-spatial the lint reports NOT RUN and fails."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200

@@ -472,3 +472,67 @@ cmd = "uv run --with numpy python tools/verify/oracle_type0e.py --iso dataset/Hi
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900
+
+[[claim]]
+id = "CODEC-0026"
+statement = "On DVD 21708 and DVD 21734 (DB-REL 34) every CF=0 and CF=2 block of types 0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D and 0x1E can be written again from its decoded content bit for bit: CF=0 is copied, and CF=2 is deflated again with zlib level 9 behind the unchanged 7 header bytes and a size byte equal to the decoded sector count, padded with zeros to the block's sectors, and the result equals the disc's bytes (0 blocks differ, 0 do not fit, 0 errors; DVD 21734 has 6,895 + 78,154 + 51 + 1,628 + 983 + 643 + 44 + 1 CF=2 blocks in those types)."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md"]
+source = "own"
+notes = "Needs the system zlib behind flate2 (feature zlib in tools/discverify/Cargo.toml); zlib-rs gives other bytes. Bit identity says the original compiler used zlib level 9 too; it says nothing about whether a unit accepts a block deflated by another library. discverify repack takes about 3 minutes per disc."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- repack dataset/NAV_DB_21708.ISO --types 0,e,14,15,16,1c,1d,1e"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- repack dataset/High_2019_WE_SC_SL.bin --types 0,e,14,15,16,1c,1d,1e"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200
+
+[[claim]]
+id = "CODEC-0027"
+statement = "On DVD 21708 and DVD 21734 (DB-REL 34) every CF=1 type 0x00 tile (86,107 and 91,651 blocks) decoded by the CF=1 decoder and written again by encode_type00 fits the sectors its BLOCK_ID names (largest fill 0.9992) and decodes back to the same payload from byte 4 on, but none of them is bit-identical to the disc's block."
+status = "verified"
+docs = ["docs/carindb/04-cf1-codec.md"]
+source = "own"
+notes = "The round trip uses the project's own decoder, so it shows the encoder inverts the decoder, not that a unit reads the output. The re-encoded stream differs from the original bytes in every block (the original compiler's choices are not reproduced), and a fill of 0.9992 leaves almost no spare room in the worst block, so a writer that changes content cannot rely on spare sectors. Same run as CODEC-0026."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- repack dataset/NAV_DB_21708.ISO --types 0,e,14,15,16,1c,1d,1e"
+needs = ["NAV_DB_21708.ISO"]
+timeout_s = 1200
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- repack dataset/High_2019_WE_SC_SL.bin --types 0,e,14,15,16,1c,1d,1e"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200
+
+[[claim]]
+id = "CODEC-0028"
+statement = "CF=1 blocks of types 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D and 0x1E (DVD 21734: 642, 250, 2,265, 11,049, 544, 103 and 14 blocks) have no encoder in the Rust tools, so a disc with changed content in those blocks cannot be written from decoded data there; unchanged blocks can only be copied."
+status = "partial"
+docs = ["docs/carindb/04-cf1-codec.md"]
+source = "own"
+notes = "An absence: the claim rests on discverify repack listing these blocks as copied as they are. CF=1 type 0x0E has a Python encoder (encode_type0E) that is not part of the Rust tools."
+[claim.scope]
+discs = ["21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- repack dataset/High_2019_WE_SC_SL.bin --types 0,e,14,15,16,1c,1d,1e"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1200
