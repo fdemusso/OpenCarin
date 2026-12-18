@@ -1500,3 +1500,75 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1200
+
+[[claim]]
+id = "ARCH-0074"
+statement = "On DVDs 21708 and 21734 every pointer of every block resolves: 429,860,073 pointers on 21708 and 471,837,583 on 21734, none bad (BLOCK_IDs to a block of the right start, length and type; offsets to a record boundary of the named section and runs inside it; in-block string and section pointers; next / previous chains; S6 twins closing a cycle; 0x04 record count = segments of its tile), every block of 21708 is reachable from the superblock, and on 21734 the 4,624 blocks nothing reaches (21 0x08, 1,476 0x09, 3,127 0x06) are exactly those of the source disc."
+status = "verified"
+docs = ["docs/carindb/13-pointer-catalog.md"]
+source = "own"
+notes = "discverify lint, whole disc, two passes (about three minutes per disc); the spatial-index step is the one Python check left (check_spatial_index.py, needs uv). The 21734 run uses itself as --baseline: an unreachable block the source disc already had is not an error. Pointer semantics (house-number envelopes, POI_ID equality) and the behaviour of a unit are not checked."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+disc = "21708"
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/High_2019_WE_SC_SL.bin --baseline dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0075"
+statement = "The BLOCK_ID census (every 4 bytes of every decoded block, big-endian, that name an existing block and that no check resolved, grouped by record column) names, once the pointer classes of the catalog are checked, no column on DVD 21708 or DVD 21734; before, it found three classes the layout notes do not give: the doubly linked chain of the 0x0C, 0x0E and 0x10 blocks (header +0x28 next, +0x2C previous), the two segment links of a 0x17 location record (+0x28 / +0x2C with the offsets at +0x30 / +0x32) and the 0x04 block of a road tile at +0x54."
+status = "verified"
+docs = ["docs/carindb/13-pointer-catalog.md"]
+source = "own"
+notes = "Statistical: a pointer column is one that holds an unexplained word in at least 0.2% of the records, names one block type in 80% of the cases and holds many distinct values; words naming the first blocks of the disc (small integers), constants and sectors that are multiples of 256 are not counted. A pointer field in a handful of records would not show."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/NAV_DB_21708.ISO"
+needs = ["NAV_DB_21708.ISO"]
+disc = "21708"
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/High_2019_WE_SC_SL.bin --baseline dataset/High_2019_WE_SC_SL.bin"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0076"
+statement = "discverify lint reports a wrong pointer: with one pointer of each of 44 classes of the catalog altered in memory (a BLOCK_ID off by a sector, an offset off a record boundary, a string pointer, a chain link, a tile link) on DVD 21708 and on DVD 21734, the check named for it reports it in every case, in the block that was altered."
+status = "verified"
+docs = ["docs/carindb/13-pointer-catalog.md"]
+source = "own"
+notes = "The alterations are in the decoded block in memory, never in a file; the battery is ptrlint::BATTERY. One alteration per class: a class with a rare field (a few records) is tested through the first block that has one."
+[claim.scope]
+discs = ["21708", "21734"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/NAV_DB_21708.ISO --selftest"
+needs = ["NAV_DB_21708.ISO"]
+disc = "21708"
+timeout_s = 1800
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- lint dataset/High_2019_WE_SC_SL.bin --selftest"
+needs = ["High_2019_WE_SC_SL.bin"]
+disc = "21734"
+timeout_s = 1800

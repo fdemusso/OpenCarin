@@ -169,6 +169,7 @@ fn text0(ty: u16, m: &Meta, c: &Ctx) -> usize {
             [end(0, 8), end(1, 24), tail].into_iter().max().unwrap()
         }
         0x0A => end(3, 12) + 12,
+        0x07 => end(2, 22),
         _ => 0,
     }
 }
@@ -229,6 +230,14 @@ pub const BATTERY: &[Mutation] = &[
     mu(0x19, 0, 40, 0, 4, 4, 256, "0x19 record -> segment of its 0x00 tile"),
     mu(0x1A, 0, 8, 0, 0, 4, 256, "0x1A S0 -> 0x19 block"),
     mu(0x1B, 255, 0, 0, 0x0C, 4, 256, "0x1B root -> 0x1A"),
+    mu(0x13, 255, 0, 0, 0x32, 2, 1, "0x13 text pointer (offset, length with the NUL)"),
+    mu(0x07, 1, 20, 0, 8, 2, 1, "0x07 S1 country name"),
+    mu(0x02, 4, 26, 0, 0, 2, 2, "coarse tile in-block: S4 node pointers"),
+    mu(0x0E, 1, 6, 0, 0, 2, 2, "0x0E S1 -> S2 link run"),
+    mu(0x0E, 0, 8, 0, 6, 2, 1, "0x0E S0 -> S1 entry"),
+    mu(0x0C, 0, 8, 0, 4, 2, 1, "0x0C S0 post town"),
+    mu(0x0E, 255, 0, 0, 0x28, 4, 256, "parcel header +0x28 next block of the chain"),
+    mu(0x17, 0, 100, 0, 0x28, 4, 256, "0x17 location -> segment of a 0x00 tile"),
 ];
 
 pub struct Out {
@@ -278,7 +287,7 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
     // pass 1: sections, twins, 0x04 -> tile
     for &(s, len, t) in &sectors {
         let mut m = Meta { ty: t, dlen: 0, desc: [(0, 0); 16], aux: 0 };
-        if !NO_DECODE.contains(&t) && !matches!(t, 0x12 | 0x13) {
+        if !NO_DECODE.contains(&t) && t != 0x12 {
             match decode(s, t, true) {
                 Ok(Some(d)) => {
                     m.dlen = d.len();
@@ -321,7 +330,7 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
 
     // pass 2: every pointer
     for &(s, len, t) in &sectors {
-        if NO_DECODE.contains(&t) || matches!(t, 0x12 | 0x13) {
+        if NO_DECODE.contains(&t) || t == 0x12 {
             continue;
         }
         let bid = (s << 8) | len as u32;
@@ -496,7 +505,34 @@ fn block(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
         }
     }
     match t {
+        0x13 => {
+            // two label strings (offset, length with the NUL) and the build-info text, named by u16 pairs
+            for (o, l) in [(0x14usize, 0x16usize), (0x18, 0x1A), (0x32, 0x34)] {
+                let (so, sl) = (u16at(d, o), u16at(d, l));
+                if so + sl <= d.len() && sl > 0 && d[so + sl - 1] == 0 && !d[so..so + sl - 1].contains(&0) {
+                    c.f.ok("0x13 text pointer (offset, length with the NUL)");
+                } else {
+                    c.f.fail("0x13 text pointer (offset, length with the NUL)", format!("block {bid:#x}: text at {so} length {sl} in {} bytes", d.len()));
+                }
+            }
+        }
         0x07 => {
+            let (o0, n0) = m.desc[0];
+            for i in 0..n0 {
+                c.string("0x07 S0 category name", bid, d, u16at(d, o0 + 6 * i + 2), t0, false);
+            }
+            let (o1c, n1c) = m.desc[1];
+            for i in 0..n1c {
+                let r = o1c + 20 * i;
+                c.string("0x07 S1 country name", bid, d, u16at(d, r + 8), t0, false);
+                let (lo, lc) = (u16at(d, r + 0x10), u16at(d, r + 0x12));
+                if lo + 2 * lc <= d.len() {
+                    c.f.ok("0x07 S1 COUNTRY_ID list inside the block");
+                } else {
+                    c.f.fail("0x07 S1 COUNTRY_ID list inside the block", format!("block {bid:#x}: list at {lo}, {lc} entries"));
+                }
+            }
+            c.string("0x07 trailer string (+0x170)", bid, d, u16at(d, 0x170), t0, false);
             for i in 0..12 {
                 let b = u32at(d, 0x14 + 28 * i);
                 if b != 0 {
@@ -844,6 +880,9 @@ fn tile(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
             c.f.fail("road tile +0x54 = the 0x04 block that names it", format!("block {bid:#x}: +0x54 holds {h:#x}, the 0x04 block naming it is {want:#x}"));
         }
     }
+    if t != 0 {
+        coarse(c, bid, t, m, d);
+    }
     let parent = u32at(d, 0x58);
     if parent != 0 {
         c.refer("road tile parent (+0x58) -> coarse tile", bid, parent, &[0x01, 0x02, 0x03]);
@@ -903,6 +942,53 @@ fn tile(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
             let (b, off) = (u32at(d, o + r * i), u16at(d, o + r * i + 4));
             let s4 = c.s4rec(t);
             c.at(what, bid, b, &[t], 4, s4, 0, off, 0);
+        }
+    }
+}
+
+/// In-block pointers of a coarse road tile (0x01-0x03), the checks of `oracle00` for a segment record of T[0x09] bytes:
+/// nodes in S5/S6, shape in S7, next segments in S4, the ranges into S10, S12, S13, and the first segment of every node.
+fn coarse(c: &mut Ctx, bid: u32, t: u16, m: &Meta, d: &[u8]) {
+    let s4r = c.s4rec(t);
+    // (section, record size, extra records the descriptor does not count)
+    let sec = |i: usize, r: usize, x: usize| (m.desc[i].0, m.desc[i].1 + x, r);
+    let has = |s: (usize, usize, usize), v: usize, end: bool| s.1 + (end as usize) > 0 && v >= s.0 && (v - s.0) % s.2 == 0 && (v - s.0) / s.2 < s.1 + end as usize;
+    let (s4, s5, s6, s7) = (sec(4, s4r, 1), sec(5, 8, 0), sec(6, 16, 0), sec(7, 6, 0));
+    if m.desc[4].1 == 0 {
+        return;
+    }
+    let mut bad = |c: &mut Ctx, what: &'static str, ok: bool, msg: String| {
+        if ok {
+            c.f.ok(what);
+        } else {
+            c.f.fail(what, msg);
+        }
+    };
+    let n = m.desc[4].1;
+    let mut prev = [0usize; 3];
+    for k in 0..n {
+        let r = s4.0 + s4r * k;
+        for f in [0usize, 2] {
+            let v = u16at(d, r + f);
+            bad(c, "coarse tile in-block: S4 node pointers", has(s5, v, false) || has(s6, v, false), format!("block {bid:#x} S4[{k}] +{f} = {v}"));
+        }
+        let v = u16at(d, r + 4);
+        bad(c, "coarse tile in-block: S4 shape pointer", has(s7, v, true), format!("block {bid:#x} S4[{k}] +4 = {v}"));
+        for f in [6usize, 8] {
+            let v = u16at(d, r + f);
+            bad(c, "coarse tile in-block: S4 next-segment pointers", v == 0 || has(s4, v, false), format!("block {bid:#x} S4[{k}] +{f} = {v}"));
+        }
+        for (j, (f, si, rr)) in [(0x12usize, 10usize, 8usize), (0x14, 12, 6), (0x16, 13, 8)].into_iter().enumerate() {
+            let v = u16at(d, r + f);
+            let ok = has(sec(si, rr, 0), v, true) && v >= prev[j];
+            prev[j] = v;
+            bad(c, "coarse tile in-block: S4 ranges into S10/S12/S13", ok, format!("block {bid:#x} S4[{k}] +{f:#x} = {v}"));
+        }
+    }
+    for (si, s) in [(5usize, s5), (6, s6)] {
+        for k in 0..s.1 {
+            let v = u16at(d, s.0 + s.2 * k + 4);
+            bad(c, "coarse tile in-block: S5/S6 first segment", has(s4, v, false), format!("block {bid:#x} S{si}[{k}] +4 = {v}"));
         }
     }
 }
