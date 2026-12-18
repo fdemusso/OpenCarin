@@ -145,18 +145,32 @@ pub fn run(path: &str, spatial: bool, selftest: bool) -> i32 {
             println!("       {e}");
         }
     }
-    println!("  census: columns of records where unexplained BLOCK_ID-like words are at least 0.2% of the records (type, section or header, +column: hits / records)");
-    let mut flagged = 0;
+    // A pointer column names blocks of one type, in a large share of the records. Words that name the few blocks at the very start of the
+    // disc (0x07, 0x0A, 0x0B, 0x12, 0x13: sectors 0..16) are small integers (0x304, 2, 0x201), and a column whose words name many types is noise.
+    println!("  census: columns where unexplained BLOCK_ID-like words are at least 0.2% of the records and name one block type in 80% of the cases");
+    let mut pointer_like = 0;
+    let mut noisy = 0;
     for ((t, sec, col), (hits, recs)) in &out.cols {
-        if *hits >= 20 && *hits * 500 >= *recs {
-            flagged += 1;
-            let ty = out.col_types.get(&(*t, *sec, *col)).map(|m| m.iter().map(|(k, v)| format!("{k:#04x}:{v}")).collect::<Vec<_>>().join(" ")).unwrap_or_default();
-            println!("    {t:#04x} {} +{col:#x}: {hits} / {recs}  naming blocks of type {ty}", if *sec == 255 { "header".to_string() } else { format!("S{sec}") });
+        if *hits < 20 || *hits * 500 < *recs {
+            continue;
+        }
+        let tys = &out.col_types[&(*t, *sec, *col)];
+        let (top_t, top_n) = tys.iter().max_by_key(|(_, n)| **n).map(|(k, v)| (*k, *v)).unwrap();
+        let small_int = matches!(top_t, 0x07 | 0x0A | 0x0B | 0x12 | 0x13);
+        // a pointer column names many different blocks; a constant or a handful of values is data
+        let distinct = out.col_distinct.get(&(*t, *sec, *col)).copied().unwrap_or(0) as u64;
+        if top_n * 5 >= hits * 4 && !small_int && distinct >= (*hits).min(64) / 2 {
+            pointer_like += 1;
+            println!("    UNEXPLAINED POINTER COLUMN {t:#04x} {} +{col:#x}: {hits} / {recs} words name blocks of type {top_t:#04x}, {distinct}+ distinct values", if *sec == 255 { "header".to_string() } else { format!("S{sec}") });
+            for (b, o, v) in out.col_ex.get(&(*t, *sec, *col)).into_iter().flatten() {
+                println!("         block {b:#x} +{o:#x} holds {v:#010x}");
+            }
+        } else {
+            noisy += 1;
         }
     }
-    if flagged == 0 {
-        println!("    none");
-    }
+    println!("    {pointer_like} pointer-like columns left, {noisy} columns explained as data");
+    verdicts.push(("census: no column of BLOCK_ID-like words that no check explains".into(), Some(pointer_like == 0), format!("{pointer_like} unexplained pointer-like columns ({noisy} data columns)")));
     verdicts.push((
         "every pointer of every reachable block".into(),
         Some(live_bad == 0),

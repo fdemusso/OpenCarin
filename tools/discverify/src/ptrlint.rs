@@ -69,6 +69,9 @@ struct Ctx<'a> {
     /// the types of the blocks those unexplained words name, per column
     col_types: BTreeMap<(u16, usize, usize), BTreeMap<u16, u64>>,
     types_of: HashMap<u32, u16>,
+    col_ex: BTreeMap<(u16, usize, usize), Vec<(u32, usize, u32)>>,
+    /// distinct values per column, up to 64
+    col_distinct: BTreeMap<(u16, usize, usize), HashSet<u32>>,
 }
 
 impl Ctx<'_> {
@@ -239,10 +242,12 @@ pub struct Out {
     pub census_ex: BTreeMap<u16, Vec<(u32, usize)>>,
     pub cols: BTreeMap<(u16, usize, usize), (u64, u64)>,
     pub col_types: BTreeMap<(u16, usize, usize), BTreeMap<u16, u64>>,
+    pub col_ex: BTreeMap<(u16, usize, usize), Vec<(u32, usize, u32)>>,
+    pub col_distinct: BTreeMap<(u16, usize, usize), usize>,
 }
 
 pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16, muts: &[Mutation]) -> Out {
-    let mut c = Ctx { blocks, meta: HashMap::new(), table, f: Findings::default(), refd: HashSet::new(), twins: HashMap::new(), home04: HashMap::new(), chain: HashMap::new(), edges: Vec::new(), seen: Vec::new(), start_len: Vec::new(), census: BTreeMap::new(), census_ex: BTreeMap::new(), cols: BTreeMap::new(), col_types: BTreeMap::new(), types_of: blocks.iter().map(|(s, b)| (*s, b.1)).collect() };
+    let mut c = Ctx { blocks, meta: HashMap::new(), table, f: Findings::default(), refd: HashSet::new(), twins: HashMap::new(), home04: HashMap::new(), chain: HashMap::new(), edges: Vec::new(), seen: Vec::new(), start_len: Vec::new(), census: BTreeMap::new(), census_ex: BTreeMap::new(), cols: BTreeMap::new(), col_types: BTreeMap::new(), types_of: blocks.iter().map(|(s, b)| (*s, b.1)).collect(), col_ex: BTreeMap::new(), col_distinct: BTreeMap::new() };
     let mut sectors: Vec<(u32, u8, u16)> = blocks.iter().map(|(s, b)| (*s, b.0, b.1)).collect();
     sectors.sort_unstable();
     let chosen: std::cell::RefCell<Vec<Option<u32>>> = std::cell::RefCell::new(vec![None; muts.len()]);
@@ -376,7 +381,7 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
             *orphans.entry(b.1).or_default() += 1;
         }
     }
-    Out { f: c.f, orphans, reach, chosen: chosen.into_inner(), census: c.census, census_ex: c.census_ex, cols: c.cols, col_types: c.col_types }
+    Out { f: c.f, orphans, reach, chosen: chosen.into_inner(), census: c.census, census_ex: c.census_ex, cols: c.cols, col_types: c.col_types, col_ex: c.col_ex, col_distinct: c.col_distinct.into_iter().map(|(k, v)| (k, v.len())).collect() }
 }
 
 /// (section, record size) of the sections of a block type, for the column analysis of the census
@@ -429,16 +434,25 @@ fn census(c: &mut Ctx, s: u32, t: u16, m: &Meta, d: &[u8]) {
                 if ex.len() < 3 {
                     ex.push((s, o));
                 }
-                // which column of which section the unexplained word starts in
-                let key = match secs.iter().find(|x| o >= x.1 && o < x.1 + (x.2 - 1) * x.3) {
+                // which column of which section the unexplained word starts in. A word whose bits 8..15 are zero names a sector that is a
+                // multiple of 256: one pointer in 256, and the shape of a (u16, small u16) pair, so it says nothing about a column
+                let key = if u32::from_be_bytes(w) & 0xFF00 == 0 { None } else { match secs.iter().find(|x| o >= x.1 && o < x.1 + (x.2 - 1) * x.3) {
                     Some(&(i, off, _, r)) => Some((t, i, (o - off) % r / 2 * 2)),
                     None if o < first_sec => Some((t, 255, o / 2 * 2)),
                     None => None,
-                };
+                } };
                 if let Some(k) = key {
                     c.cols.entry(k).or_default().0 += 1;
                     let tt = c.types_of.get(&(u32::from_be_bytes(w) >> 8)).copied().unwrap_or(0xFFFF);
                     *c.col_types.entry(k).or_default().entry(tt).or_default() += 1;
+                    let dset = c.col_distinct.entry(k).or_default();
+                    if dset.len() < 64 {
+                        dset.insert(u32::from_be_bytes(w));
+                    }
+                    let e = c.col_ex.entry(k).or_default();
+                    if e.len() < 3 {
+                        e.push((s, o, u32::from_be_bytes(w)));
+                    }
                 }
             }
         }
