@@ -10,6 +10,7 @@ mod framepoi;
 mod house;
 mod iso;
 mod layout;
+mod lint;
 mod oracle00;
 mod oracle_scale;
 mod oracle_type00;
@@ -194,6 +195,13 @@ enum Cmd {
         #[arg(long, default_value_t = 8)]
         jobs: usize,
     },
+    /// one pass over a disc: chain, zlib sizes, BLOCK_ID references and the existing layout, system-block and spatial-index oracles
+    Lint {
+        iso: String,
+        /// skip the Python spatial-index oracle (the result is then "not run", not a pass)
+        #[arg(long)]
+        no_spatial: bool,
+    },
     /// sectors per COUNTRY_ID and block type group, reached from the 0x0A country records (no Python reference)
     #[command(name = "country-space")]
     CountrySpace {
@@ -276,6 +284,7 @@ fn main() {
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
+        Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
