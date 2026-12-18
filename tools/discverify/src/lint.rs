@@ -43,10 +43,76 @@ struct Lint<'a> {
 impl Lint<'_> {
     /// `bid` must start a block of type `want` and have the length it names.
     fn refer(&mut self, what: &'static str, from: u32, bid: u32, want: u16) {
+        self.refer_in(what, from, bid, want..=want)
+    }
+
+    /// Same, for a reference that may name any type of a range.
+    fn refer_in(&mut self, what: &'static str, from: u32, bid: u32, want: std::ops::RangeInclusive<u16>) {
         match self.blocks.get(&(bid >> 8)) {
-            Some(b) if b.1 == want && b.0 as u32 == (bid & 0xFF) => self.f.ok(what),
-            Some(b) => self.f.fail(what, format!("block {from:#x} -> {bid:#x}: found type {:#04x} length {} (want {want:#04x}, length {})", b.1, b.0, bid & 0xFF)),
+            Some(b) if want.contains(&b.1) && b.0 as u32 == (bid & 0xFF) => self.f.ok(what),
+            Some(b) => self.f.fail(what, format!("block {from:#x} -> {bid:#x}: found type {:#04x} length {} (want {:#04x}..={:#04x}, length {})", b.1, b.0, want.start(), want.end(), bid & 0xFF)),
             None => self.f.fail(what, format!("block {from:#x} -> {bid:#x}: no block starts there")),
+        }
+    }
+}
+
+/// BLOCK_IDs stored in a decoded road tile (types 0x00-0x03), from the pointer catalog of docs 03 section 6.7:
+/// its own id at +0, the parent at +0x58, S6 twins (+8), S8 level grid, S9 neighbours, S10 and S13 entries.
+/// Sections are read through the descriptor array (u16 offset, u16 count at base + 4 * section).
+fn tile_refs(l: &mut Lint, d: &[u8], table: &HashMap<u16, u16>, bid: u32, t: u16) {
+    let at = |s: usize| {
+        let b = table[&0x05] as usize + 4 * s;
+        if b + 4 <= d.len() { (be16(d, b) as usize, be16(d, b + 2) as usize) } else { (0, 0) }
+    };
+    let rec = |k: u16| table[&k] as usize;
+    let fits = |o: usize, n: usize, size: usize| o + n * size <= d.len();
+    if d.len() >= 4 && be32(d, 0) != bid {
+        l.f.fail("road tile holds its own BLOCK_ID at +0", format!("block {bid:#x}: +0 holds {:#x}", be32(d, 0)));
+    } else {
+        l.f.ok("road tile holds its own BLOCK_ID at +0");
+    }
+    if d.len() >= 0x5C {
+        let parent = be32(d, 0x58);
+        if parent != 0 {
+            l.refer_in("road tile parent (+0x58) -> coarse tile", bid, parent, 0x00..=0x03);
+        }
+    }
+    let (o, n) = at(6);
+    if fits(o, n, rec(0x06)) {
+        for i in 0..n {
+            let b = be32(d, o + rec(0x06) * i + 8);
+            if b != 0 {
+                l.refer_in("S6 edge node twin -> tile of the same type", bid, b, t..=t);
+            }
+        }
+    }
+    if t != 0 {
+        let (o, n) = at(8);
+        if fits(o, n, 4) {
+            for i in 0..n {
+                let b = be32(d, o + 4 * i);
+                if b != 0 {
+                    let down = if t == 3 { 0 } else { t + 1 };
+                    l.refer_in("S8 level grid -> tile one level down", bid, b, down..=down);
+                }
+            }
+        }
+    }
+    let (o, n) = at(9);
+    if fits(o, n, rec(0x0F)) {
+        for i in 0..n {
+            let b = be32(d, o + rec(0x0F) * i);
+            if b != 0 {
+                l.refer_in("S9 neighbour -> tile", bid, b, 0x00..=0x03);
+            }
+        }
+    }
+    for (s, key, name) in [(10usize, 0x14u16, "S10 entry -> 0x00 tile"), (13, 0x4C, "S13 entry -> tile")] {
+        let (o, n) = at(s);
+        if fits(o, n, rec(key)) {
+            for i in 0..n {
+                l.refer_in(name, bid, be32(d, o + rec(key) * i), 0x00..=0x03);
+            }
         }
     }
 }
@@ -117,7 +183,7 @@ pub fn run(path: &str, spatial: bool) -> i32 {
     // references
     let _ = WINDOW;
     for &(s, len, t) in &sectors {
-        if !matches!(t, 0x07 | 0x0A | 0x0C | 0x0D | 0x0E | 0x0F | 0x11 | 0x04) {
+        if !matches!(t, 0x00..=0x04 | 0x07 | 0x0A | 0x0C | 0x0D | 0x0E | 0x0F | 0x10 | 0x11) {
             continue;
         }
         let bid = (s << 8) | len as u32;
@@ -202,6 +268,18 @@ pub fn run(path: &str, spatial: bool) -> i32 {
                 }
             }
             0x04 => l.refer("0x04 -> 0x00 tile", bid, be32(&d, 0x0C), 0x00),
+            0x10 => {
+                // section 4: 8-byte street-directory entries, u32 BLOCK_ID of a 0x00 tile, u16 S4 offset, u16 flag
+                let base = table[&0x05] as usize + 16;
+                let (s4, n4) = (be16(&d, base) as usize, be16(&d, base + 2) as usize);
+                for k in 0..n4 {
+                    let b = be32(&d, s4 + 8 * k);
+                    if b != 0 {
+                        l.refer("0x10 S4 entry -> 0x00 tile", bid, b, 0x00);
+                    }
+                }
+            }
+            0x00..=0x03 => tile_refs(&mut l, &d, &table, bid, t),
             _ => {}
         }
     }
