@@ -1344,3 +1344,25 @@ what = "a1 = s8 - 0x3b1f (CD-ID) and s8 - 0x3b05 (CD-ID%d), lh v0,0x12(sp) as th
 kind = "check"
 cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0xa4640: addiu $a1, $t0, -0x3b1f' '0xa4664: addiu $a1, $t0, -0x3b05' '0xa4678: lh $v0, 0x12($sp)' '0xa17d4: addiu $at, $at, -0x3314' '0xa17ec: sw $v0, ($s1)'"
 needs = []
+
+[[claim]]
+id = "FW-0072"
+statement = "In the RR bsw2 image the wrapper at 0xa008c of the volume check 0xa1104 (FW-0070) is called from a message dispatcher: the code at 0x9ff3c subtracts 1 from the message code, bounds it with sltiu 0x10 and jumps through a table at 0x9ff6c, whose entry for message code 8 (target 0x9ffe0) calls 0xa008c; the wrapper stores the return value of 0xa1104 in a 16-byte reply that starts with the value 8 and sends it back (a2 = 0x10 at 0xa00f0), so the error values 5 and 6 leave this module as a reply code to the sender of message 8; the volume information that 0xa1104 fills is read by small accessors at 0xa4b00..0xa4b88 (offsets +0, +4, +8, +0x1a, +0x197, +0x198 of a structure behind a gp slot), and a copy of the same accessors exists at 0x9415c..0x941c0 behind another gp slot."
+status = "partial"
+docs = ["docs/fw/03-firmware-provenance.md"]
+source = "own"
+notes = "Seen in Ghidra on 2026-12-18. The sender of message 8 and what it does with a non-zero reply (message to the driver, retry, another disc) are in other modules and were not found: the accessors have callers outside the range read. In the path read from the open request to the reply there is no store to the disc, to a file or to non-volatile memory, only stores to stack and to the global volume structure and reads of the disc; other paths of the module were not read. The refresh code at 0xa21b4 sends a type 8 message built from the +0x197 and +0x198 bytes and the halfword +0x1a (value +0x1a if +0x197 is non-zero, else 1) when +0x198 is non-zero; what those bytes mean (set from PVD data and a string compare at 0xa1914..0xa1990) is not established. The reply's exact layout and whether 0xa1104 returns s2 unchanged were not read to the end."
+[claim.scope]
+discs = []
+db_rel = [34]
+units = ["roadrunner"]
+[[claim.evidence]]
+kind = "firmware"
+binary = "V_2_RR_0101_BMWC01S_app_sw_bsw2"
+sha256 = "98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2"
+address = "0x9ff40, 0x9ff44, 0x9ff6c, 0x9ffec, 0xa00b4, 0xa00b8, 0xa00f0, 0xa21c0, 0xa21cc, 0xa21f4, 0xa4b38, 0xa4b88"
+what = "addiu t0,t0,-1 and sltiu ra,t0,0x10 before the jump table, table entry 7 = 0x88 giving 0x9ffe0, addiu at,at,-0x789c to the wrapper, sw v0,0x14(sp), addiu t0,zero,8 reply type, addiu a2,zero,0x10 reply length, lbu 0x197 / 0x198 accessors and the refresh code"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run --with capstone python evidence/checks/fw_ins.py firmware_extracted/V_2_RR_0101_BMWC01S_app_sw_bsw2 98afaf128095b8705a5d12583cb8db5fe51308e0fe1e3e7a628b69a501686fd2 '0x9ff40: addiu $t0, $t0, -1' '0x9ff44: sltiu $ra, $t0, 0x10' '0x9ffec: addiu $at, $at, -0x789c' '0xa00b4: sw $v0, 0x14($sp)' '0xa00b8: addiu $t0, $zero, 8' '0xa00f0: addiu $a2, $zero, 0x10' '0xa21c0: lbu $t2, 0x198($t1)' '0xa21cc: lbu $t1, 0x197($t1)' '0xa21f4: addiu $t0, $zero, 8' '0xa4b38: lbu $v0, 0x197($t0)' '0xa4b88: lbu $v0, 0x198($t0)'"
+needs = []
