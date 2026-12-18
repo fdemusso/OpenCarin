@@ -33,7 +33,7 @@ Goal: a disc a real unit accepts. Nothing has run on a unit and there is no blan
 | # | Item | State |
 |---|---|---|
 | W1 | `discverify repack`: can every block be written again from decoded content | done: CF=0 and CF=2 bit-identical (CODEC-0026), CF=1 `0x00` round-trips through the project's own decoder and fits, never bit-identical, worst fill 0.9992 (CODEC-0027); no encoder for CF=1 `0x0E`, `0x14`-`0x16`, `0x1C`-`0x1E` in Rust (CODEC-0028) |
-| W2 | Space per country | done: `discverify country-space` (ARCH-0069, ARCH-0070 partial); table in the report, not a decision which countries to drop. Open: attribution of `0x01`-`0x03`, `0x06`, layers, `0x17`/`0x19` |
+| W2 | Space per country | done, table in [`carindb/10-country-space.md`](carindb/10-country-space.md): `discverify country-space` (ARCH-0069, ARCH-0070 partial); table in the report, not a decision which countries to drop. Open: attribution of `0x01`-`0x03`, `0x06`, layers, `0x17`/`0x19` |
 | W3 | Disc linter | done: `discverify lint` passes on both DVDs (ARCH-0071). It has no profile for a new CD-ID (`layout` compares with the known ones) |
 | W4 | What the unit checks on a disc | read in RR bsw2 (partial): PVD volume id must start `NAV_DB`, then `/BIBLIOGR` `DB-REL` / `BSW-REL` accept rule, errors 5 and 6 (FW-0068, FW-0070); CD-ID is read and stored, not compared in the code read (FW-0071); older-edition refusal not found (FW-0069 unknown). Reply path read (FW-0072): errors 5 / 6 go back as a reply to message 8, no write to disc or storage in that path. Next: the sender of message 8 in another module, the second module copy |
 | W5 | Step-0 procedure | written: [`STEP0-burn-unmodified.md`](STEP0-burn-unmodified.md); waits for a blank disc |
