@@ -2,23 +2,23 @@
   "areas": {
     "ARCH": {
       "hypothesis": 1,
-      "partial": 13,
+      "partial": 14,
       "refuted": 2,
       "unknown": 3,
-      "verified": 49
+      "verified": 51
     },
     "CODEC": {
       "hypothesis": 0,
-      "partial": 12,
+      "partial": 13,
       "refuted": 1,
       "unknown": 3,
-      "verified": 9
+      "verified": 11
     },
     "FW": {
       "hypothesis": 1,
-      "partial": 23,
+      "partial": 24,
       "refuted": 5,
-      "unknown": 0,
+      "unknown": 1,
       "verified": 38
     },
     "GEO": {
@@ -670,6 +670,35 @@
       "status": "verified"
     },
     {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0069",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0070",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0071",
+      "status": "verified"
+    },
+    {
       "area": "CODEC",
       "discs": [
         "21708"
@@ -884,6 +913,35 @@
       "has_proof": true,
       "id": "CODEC-0025",
       "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0026",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21708",
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0027",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21734"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0028",
+      "status": "partial"
     },
     {
       "area": "FW",
@@ -1375,6 +1433,20 @@
       "has_proof": true,
       "id": "FW-0067",
       "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": true,
+      "id": "FW-0068",
+      "status": "partial"
+    },
+    {
+      "area": "FW",
+      "discs": [],
+      "has_proof": false,
+      "id": "FW-0069",
+      "status": "unknown"
     },
     {
       "area": "GEO",
