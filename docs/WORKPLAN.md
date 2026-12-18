@@ -26,6 +26,19 @@ disagree, the registry wins.
 | D7 | Issue triage | #24, #18, #19, #17 closed; the rest waits for the maintainer | see below; needs the maintainer's go-ahead before posting or closing anything |
 | D8 | Legal and history cleanup (`firmware_extracted/`) | deferred on purpose | decided together with the maintainer, last |
 
+## Writer track (2026-12-18, branch `work/italy-disc-prep`)
+
+Goal: a disc a real unit accepts. Nothing has run on a unit and there is no blank disc yet; this is what could be done without one.
+
+| # | Item | State |
+|---|---|---|
+| W1 | `discverify repack`: can every block be written again from decoded content | done: CF=0 and CF=2 bit-identical (CODEC-0026), CF=1 `0x00` round-trips through the project's own decoder and fits, never bit-identical, worst fill 0.9992 (CODEC-0027); no encoder for CF=1 `0x0E`, `0x14`-`0x16`, `0x1C`-`0x1E` in Rust (CODEC-0028) |
+| W2 | Space per country | done: `discverify country-space` (ARCH-0069, ARCH-0070 partial); table in the report, not a decision which countries to drop. Open: attribution of `0x01`-`0x03`, `0x06`, layers, `0x17`/`0x19` |
+| W3 | Disc linter | done: `discverify lint` passes on both DVDs (ARCH-0071). It has no profile for a new CD-ID (`layout` compares with the known ones) |
+| W4 | What the unit checks on a disc | started: one function in RR bsw2 reads `DB-REL` and `BSW-REL` (FW-0068 partial); CD-ID and older-edition refusal not found (FW-0069 unknown). Next: callers of `0xa17ac`, the function `0xa4248`, the second module copy |
+| W5 | Step-0 procedure | written: [`STEP0-burn-unmodified.md`](STEP0-burn-unmodified.md); waits for a blank disc |
+| W6 | Writer for an edited disc (drop countries, re-layout, rebuild the 0x08 grids and the BLOCK_MAP) | not started; the lint is its gate; changed CF=1 blocks outside `0x00` have no encoder |
+
 ## Issue triage (proposal, nothing posted)
 
 | # | Reading of the thread | Action |
