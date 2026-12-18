@@ -497,7 +497,7 @@ impl Tile00 {
 
     // ------------------------------------------------------------------ build
     /// (section counts, section start offsets, name blob start) of the tile as it would be built.
-    fn layout(&self) -> ([usize; 15], [usize; 15], usize) {
+    pub(crate) fn layout(&self) -> ([usize; 15], [usize; 15], usize) {
         let segs = &self.segs;
         let mut count = [0usize; 15];
         count[0] = self.passive[&0].len();

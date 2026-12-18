@@ -17,6 +17,7 @@ mod oracle_type00;
 mod profile;
 mod road0e;
 mod pyrandom;
+mod refs;
 mod relayout;
 mod repack;
 mod rst_doc;
