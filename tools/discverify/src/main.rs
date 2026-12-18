@@ -27,6 +27,7 @@ mod tmcloc;
 mod sysblocks;
 mod tmcgeom;
 mod tmcindex;
+mod writer;
 
 use clap::{Parser, Subcommand};
 
@@ -186,6 +187,19 @@ enum Cmd {
         /// newer disc (B)
         b: String,
     },
+    /// Write the whole image again from the block model (identity writer); must reproduce the input byte for byte
+    #[command(name = "write-image")]
+    WriteImage {
+        iso: String,
+        /// output file (never inside dataset/); `-` discards the bytes and only reports the hashes
+        out: String,
+        /// `copy` emits every block as it is, `recode` deflates the CF=2 blocks again
+        #[arg(long, default_value = "recode")]
+        mode: String,
+        /// worker threads
+        #[arg(long, default_value_t = 2)]
+        jobs: usize,
+    },
     /// every block of the big types written again from its decoded content: fit, bit-identity, round trip (no Python reference)
     Repack {
         iso: String,
@@ -284,6 +298,7 @@ fn main() {
         Cmd::Road0eLinks { iso, stride } => road0e::run(&iso, stride),
         Cmd::CountryS2 { iso, vs } => country_s2::run(&iso, vs.as_deref()),
         Cmd::Editions { a, b } => editions::run(&a, &b),
+        Cmd::WriteImage { iso, out, mode, jobs } => writer::run(&iso, &out, if mode == "copy" { writer::Mode::Copy } else { writer::Mode::Recode }, jobs),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
