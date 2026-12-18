@@ -13,6 +13,8 @@ mod house;
 mod iso;
 mod layout;
 mod lint;
+mod xref;
+mod ptrlint;
 mod oracle00;
 mod osmdata;
 mod osmdelta;
@@ -248,6 +250,13 @@ enum Cmd {
         #[arg(long, default_value_t = 8)]
         jobs: usize,
     },
+    /// every place that holds a BLOCK_ID (or `--dump`: the decoded bytes of a block), read only
+    Xref {
+        iso: String,
+        ids: Vec<String>,
+        #[arg(long)]
+        dump: bool,
+    },
     /// one pass over a disc: chain, zlib sizes, BLOCK_ID references and the existing layout, system-block and spatial-index oracles
     Lint {
         iso: String,
@@ -396,6 +405,7 @@ fn main() {
                 .collect::<Vec<_>>(),
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
+        Cmd::Xref { iso, ids, dump } => xref::run(&iso, &ids, dump),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
         Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
         Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
