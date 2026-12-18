@@ -14,6 +14,8 @@ mod iso;
 mod layout;
 mod lint;
 mod oracle00;
+mod osmdata;
+mod osmdelta;
 mod oracle_scale;
 mod oracle_type00;
 mod profile;
@@ -253,6 +255,35 @@ enum Cmd {
         #[arg(long)]
         no_spatial: bool,
     },
+    /// what an OpenStreetMap extract holds: highway ways, addresses, places, POIs, restrictions, years of the last edit (read only)
+    #[command(name = "osm-stats")]
+    OsmStats {
+        pbf: String,
+        /// cache of the way polylines (written when missing, read when there)
+        #[arg(long)]
+        cache: Option<String>,
+        #[arg(long, default_value_t = 12)]
+        jobs: usize,
+    },
+    /// how far the road network of one country on a disc is from an OpenStreetMap extract, and what a regenerated country would weigh (read only)
+    #[command(name = "osm-delta")]
+    OsmDelta {
+        iso: String,
+        pbf: String,
+        #[arg(long)]
+        cache: Option<String>,
+        /// ISO code of the country whose tiles are compared
+        #[arg(long, default_value = "it")]
+        keep: String,
+        /// raster cell in metres
+        #[arg(long, default_value_t = 20.0)]
+        cell: f64,
+        /// write one CSV row per tile of the country
+        #[arg(long)]
+        csv: Option<String>,
+        #[arg(long, default_value_t = 12)]
+        jobs: usize,
+    },
     /// sectors per COUNTRY_ID and block type group, reached from the 0x0A country records (no Python reference)
     #[command(name = "country-space")]
     CountrySpace {
@@ -366,6 +397,8 @@ fn main() {
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
         Cmd::Lint { iso, no_spatial } => lint::run(&iso, !no_spatial),
+        Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
+        Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),
         Cmd::HouseNumbers { iso, links, seed } => house::run(&iso, links, seed),
     })
