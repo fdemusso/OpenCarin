@@ -6,9 +6,11 @@ contributor who checked it; the images themselves are not in the repo except whe
 
 Rows marked **local 2026-12-29** were read by karpilin from own images (the eleven CDs of the
 BMW HIGH 2013/14 set and three BMW HIGH DVDs), with `carin/parser` in a container over read-only
-images. The numbers are measured unless a line says "inferred". The measuring scripts are not in
-the repo and no registry claim covers these rows yet. Details per disc are in the sections below
-the table.
+images. The numbers are measured unless a line says "inferred". The CD rows are covered by the registry
+claims ARCH-0077..ARCH-0087, CODEC-0031..CODEC-0033, ROAD-0056..ROAD-0058, TMC-0031 and TMC-0032; the
+checks take the raw `.img` as it is (`dataset/GBR_IR_13_14.img` and so on, `07-toolchain.md`). For the DVD
+rows the measuring scripts are not in the repo and there is no claim yet, except for the superblock lists of
+21729 and 21730 (ARCH-0084). Details per disc are in the sections below the table.
 
 | CD-ID | Media | DB-REL | Unit | Content / build | Checked by | Notes |
 |---|---|---|---|---|---|---|
@@ -69,31 +71,34 @@ VDO Dayton". A second copy of `GBR_IR_13_14` from another source is byte-identic
 
 ### The `< 9` branch of `+0x22`
 
-All eleven are DB-REL 34 with superblock `+0x22` = `0x0008`, and the data needs subrel 8:
+All eleven are DB-REL 34 with superblock `+0x22` = `0x0008`, and the data needs subrel 8 (CODEC-0031..CODEC-0033,
+`uv run python evidence/checks/subrel_links.py dataset/GBR_IR_13_14.img --expect 8`):
 
 ```
 0x20  00010008 0068001F 00A6005D 08000001      every CD of the set
 0x20  00010060 0068001F 00A6005D 02000001      the DVDs (21708, 20407, 21729, 21730, 21735)
 ```
 
-- `calibrate()` returns 8 with `subrel_mismatch` False on all eleven (name-pointer score 1.000 at
-  subrel 8, 0.02..0.17 at subrel 9, 42..48 tiles sampled per disc).
+- `calibrate()` returns 8 on all eleven.
 - Every type `0x00` tile of every disc was decoded and run through `check()` of
   `tools/verify/oracle_type00.py`: CF=0 21,174 / 21,174; CF=1 at subrel 8 393,241 / 393,241; CF=1 at
   subrel 9 7,498 (1.9%).
 - The 1.9% are not correct decodes. The oracle does not look at the section 6 neighbour
-  references. With a check added that S6 `+8` names an existing `0x00` block and `+12` a record of
-  its S6, on 16,807 evenly spaced tiles: every reference is good at subrel 8, none at subrel 9
-  (GBR_IR: 40,017 / 40,017 against 0 / 40,017).
+  references. `subrel_links.py` checks that S6 `+8` names an existing `0x00` block and `+12` a record of
+  its S6. Over all CF=1 tiles 10,134,400 / 10,134,400 references are good at subrel 8, and 1 at subrel 9
+  (on GBR_IR, taken as a chance hit).
 - `0x0E` S2 links (13-bit against 15-bit `val1`), all blocks: CF=1 at subrel 8 28,792,548 /
   28,792,548 links good in 93,899 / 93,899 blocks; at subrel 9 1.1% of links and no block fully
   good; CF=0 9,081,297 / 9,081,297.
+- The CF=1 totals are re-run with `--tiles 0 --blocks 0` (all blocks, minutes per disc); the registry
+  checks take a sample of about 400 tiles and 60 blocks. The CF=0 totals and "no block fully
+  good" are from a one-off scan that is not in the repo.
 - So a DB-REL 34 disc with `+0x22` < 9 exists and takes the 14 / 13-bit widths (the case CODEC-0013
   lists as untested). **Still open:** on every one of these CDs subrel 8 comes with the 2048-byte
   unit, so the data cannot say which of the two selects the widths. That needs a disc with 512 and
   < 9, or 2048 and >= 9.
 - `+0x2C` (u16) is `0x0800` on all eleven CDs and `0x0200` on every 512-unit superblock seen
-  (21708, 20407, 21729, 21730, 21735). It looks like the sector unit in bytes, not the
+  (21708, 20407, 21729, 21730, 21735; ARCH-0085, partial). It looks like the sector unit in bytes, not the
   "BLOCK_ID -> sector 512, length 1" of `01-architecture.md` §3.1. Inferred from the data; no
   firmware reader is known. To check: the 2007 Master CD (expected `0x0200`), 21594 and 2952
   (expected `0x0800`).
@@ -114,7 +119,7 @@ All eleven are DB-REL 34 with superblock `+0x22` = `0x0008`, and the data needs 
 | 21475 | MRE | 549,552,128 (268,336) | 82,035 | 20,296 (17,266) | 45,499 / 36,536 | 04-26 |
 | 21486 | SPA_POR | 734,840,832 (358,809) | 134,108 | 51,375 (47,644) | 78,135 / 55,973 | 05-03 |
 
-The same on all eleven:
+The same on all eleven (`evidence/checks/cd_layout.py`, ARCH-0077..ARCH-0079):
 
 - **Not CD-i Bridge.** PVD system id `CD_<CD-ID>_5001` (not `CD-RTOS CD-BRIDGE`), volume `NAV_DB`,
   set `CARIN`, publisher `MapScape B.V.`, preparer `Digital Maps`, no `CDI` directory. Every sector
@@ -128,19 +133,21 @@ The same on all eleven:
 - `ABSTRACT`: `Tool :5001`, `Medium :Master CD`, `Type :non C-IQ`, `Event Texts
   :carinet16s2048.20080318`. The probed unit (2048) agrees with it.
 - `CARINET` is byte-identical on all eleven (SHA-256 `563ace5e…2549322`) and counts in 2048-byte
-  sectors with root BLOCK_ID `0x00000001`; `carin/parser/carinet.py` hard-codes 512 and root id 2
-  and rejects it. With both overridden it parses to 1,493 events in 11 sets, 49 blocks.
+  sectors with root BLOCK_ID `0x00000001`: 1,493 events in 11 sets, 49 blocks, 0 failures
+  (`tools/verify/check_carinet.py`, ARCH-0087). Events and phrases are the same as on DVDs 21729, 21730 and 21735.
 - The block chain covers `/carindb` with no gap. **No CF=2 (zlib) block on any disc**; the longest
   block is 8 sectors.
 - System blocks `0x12`, `0x13`, `0x07`, `0x0B`, `0x0A` at sectors 0..4, one sector each, CF 0. So
   `0x13` is at **sector 1, plain**, as on CD-ID 5944 (DB-REL 26), and not at sector 2 zlib as on the
   DVDs. Its 16-byte constant is 111,111,111 × 1..4.
-- `RECORD_SIZE_TABLE` `{0xA6, 93}`, every value equal to the DVD table (`T[0x46]` = 100).
+- `RECORD_SIZE_TABLE` `{0xA6, 93}`, every value equal to the DVD table (`T[0x46]` = 100; ARCH-0083).
 - `0x13` text: `oem: nok` on every disc; BMW is named nowhere on the discs, only in the folder
   name. `supplier: navteq` is filled in only on GBR_IR, SPA_POR and MRE and blank on the other
   eight. Conversion tool `prod_<date>/nok2012q2`. Only GBR_IR lacks the line "rds/tmc included".
 
 ### Country records (`0x0A`, one plain block at sector 4, 56-byte records)
+
+`evidence/checks/cd_countries.py`, ARCH-0080..ARCH-0082.
 
 - 68 records over the eleven discs. `LEFT_HAND` (`+0x24`) is 1 only for ie and gb (GBR_IR and
   MRE). **Gibraltar is 0** on SPA_POR and on MRE (issue #25, ARCH-0028).
@@ -152,13 +159,17 @@ The same on all eleven:
 
 ### Superblock lists
 
+`evidence/checks/sb_lists.py`, ARCH-0083..ARCH-0086.
+
 - Coverage boxes A (`+0x34`) and B (`+0x50`) differ on nine discs and are **equal** on GER and
   GRE_IT. N_FR and S_FR have almost the same boxes, so the box does not tell north from south.
 - `BLOCK_TYPE_LIST` `{0x68, 31}` is not "the types present": ten discs list `0x19` / `0x1A` / `0x1B`
   and hold no such block (only GER does). GBR_IR omits `0x17` / `0x18`, which it lacks.
 - `BLOCK_MAP` is `{0x21C, 25}` (23 on GBR_IR). The types that never get an entry are `0x08`, `0x09`,
-  `0x19`, `0x1A`, `0x1B`, also where they exist (GER, DVD 21735). On a disc with 30 types that is
-  the 5 missing entries of CONFLICTS C3; for 21708 this is inferred, not read.
+  `0x19`, `0x1A`, `0x1B`, also where they exist (GER, DVDs 21729, 21730, 21735). On a disc with 30 types that is
+  the 5 missing entries of CONFLICTS C3; for 21708 this is inferred, not read. First and last pointer are the first and
+  the last block of the type on every CD and on 21729 and 21730, except `0x04` on EE (0 / 0). On DVD 21735 the `0x06` entry
+  does not match, as expected from its added POI layer (below).
 
 ### TMC and POI
 
@@ -179,19 +190,30 @@ The same on all eleven:
 MRE road tiles reference TMC table `0x0AC` (UK), which the disc does not carry (2,210 of 43,272
 sampled triples). The `0x07` category list has 44 codes on ten discs and only [48] on MRE.
 
-### Repo checks run on 21462 and 21486
+### Road, house-number and TMC checks
 
-Through a wrapper that lets the Python checks open a bare `carindb` (subrel 8, unit 2048):
+`road_s4_graph.py --stride 200` (ROAD-0056), `road_0e_links.py --stride 200` (ROAD-0057), `assert_house_numbers.py`
+(ROAD-0058) and `tmc_record_size.py --stride 1 --expect 100` (TMC-0031, TMC-0032), all in `evidence/checks/`. No bad node,
+link or tile reference on any disc. The road claims are registered for GBR_IR and SPA_POR; the same commands
+pass on the other nine.
 
-| Check | GBR_IR (21462) | SPA_POR (21486) |
-|---|---|---|
-| `road_s4_graph` (ROAD-0001), stride 100 | 256 tiles, 42,723 segments, 0 bad nodes | 502 tiles, 78,012 segments, 0 bad |
-| `road_0e_links` (ROAD-0038), stride 100 | 93 blocks, 30,088 links, 0 bad | 160 blocks, 45,009 links, 0 bad |
-| `check_house_numbers` (ROAD-0045): tile link | 23,421 / 23,421 | 39,868 / 39,868 |
-| same: `0x0E` range inside the `0x04` envelope | 9,584 / 9,647 = 99.3% | 11,519 / 11,667 = 98.7% |
-| `oracle_type0e`, 300 blocks | 300 / 300 | 300 / 300 |
-| `oracle_scale_layers`, all blocks | 2,822 / 2,830 | 6,600 / 6,600 |
-| `check_tmc_locations --s12`, stride 100 | no TMC on the disc | 9,330 / 9,330 triples resolved |
+| Disc | S4 tiles / segments | `0x0E` blocks / links | `0x04` blocks, each with its own tile | `0x0E` range = `0x04` envelope (60 blocks) | `0x17` blocks with 100-byte records |
+|---|---|---|---|---|---|
+| BNL | 62 / 11,206 | 22 / 7,200 | 12,470 | 16,011 / 16,123 = 99.3% | 145, 6 of them with a first string no record names |
+| CE | 213 / 33,505 | 62 / 18,630 | 39,356 | 11,393 / 11,620 = 98.0% | 1,118 |
+| GER | 202 / 34,679 | 56 / 19,132 | 40,124 | 15,865 / 16,133 = 98.3% | 396 |
+| GRE_IT | 244 / 35,695 | 77 / 23,688 | 27,997 | 9,101 / 9,192 = 99.0% | 457 |
+| SCA | 217 / 34,593 | 50 / 16,233 | 40,566 | 15,208 / 15,299 = 99.4% | 751 |
+| EE | 243 / 41,818 | 51 / 17,812 | 26,562 | 9,604 / 9,787 = 98.1% | 142 |
+| N_FR | 174 / 28,047 | 72 / 20,849 | 31,678 | 8,234 / 8,314 = 99.0% | 234 |
+| S_FR | 216 / 35,214 | 90 / 26,198 | 35,944 | 8,588 / 8,675 = 99.0% | 234 |
+| GBR_IR | 128 / 21,969 | 47 / 15,398 | 23,421 | 9,584 / 9,647 = 99.3% | none on the disc |
+| MRE | 101 / 13,978 | 10 / 3,562 | 15,193 | 7,637 / 7,741 = 98.7% | 2,689, 6 of them with a first string no record names |
+| SPA_POR | 249 / 39,455 | 80 / 22,106 | 39,868 | 11,519 / 11,667 = 98.7% | 299 |
+
+Not in the registry, but the commands work on the images: `tools/verify/check_tmc_locations.py IMG --s12 --stride 100`
+passes on the ten discs with TMC (the UK table on MRE apart, above), and `tools/verify/oracle_scale_layers.py --iso IMG` passes on every
+block of six discs (first item below).
 
 Not explained:
 

@@ -27,7 +27,7 @@ in the source docs was edited. Section references are `file#section`.
 
 * `0x00` S0 and S1: the docs give a record size (10 B) but no semantics; drawn as unknown boxes only.
 * `0x07` SECTION_2 (43 records): "dimension UNKNOWN" in `01-architecture#4.2`; not drawn.
-* The two u16 at superblock `0x64`/`0x66` and the record at `0x2C`: no meaning stated.
+* The two u16 at superblock `0x64`/`0x66` and the record at `0x2C`: no meaning stated. (2026-12-29: the u16 at `0x2C` equals the sector unit in bytes on every disc where both were read, ARCH-0085, partial.)
 * `0x0C` sections S2 and S4: the roadmap row lists only S0, S1, S3, S5; the others are not described anywhere I could draw from.
 * Orientation of the `cy` axis in an S8 level-link grid: "column-major (`cx * gh + cy`)" is given, the direction `cy` counts is not, so the grid is drawn unoriented.
 * Which of the six `0x17` coordinate pairs is which, the bits of `+0x02` / `+0x05`, and the `flags >> 10` bits of S12: listed as open, not drawn beyond the open marker.
@@ -42,7 +42,7 @@ The source docs were edited against the evidence registry; the site pages are no
 |---|---|
 | C1 | Descriptor `{0x68, 31}` kept (30 types + the `0xA4` terminator); the "BLOCK_TYPE_LIST is 30 u16" statement is ARCH-0011 (verified). Still no registry claim for the descriptor itself |
 | C2 | `01-architecture` §3.1 now shows `{0x0068, 31}`; the BLOCK_ID reading is marked disputed. **Open** (no claim) |
-| C3 | Marked disputed in `01-architecture` §3.1: 25 entries (ARCH-0012) against 30 types. **Open**: which 5 types have no entry |
+| C3 | Settled 2026-12-29 (ARCH-0084): the types without an entry are `0x08`, `0x09`, `0x19`, `0x1A`, `0x1B`, so 30 types give 25 entries. Measured on DVDs 21729 and 21730 and the eleven 2013/14 CDs; on 21708 and 21734 only the count (ARCH-0012) is known to fit |
 | C4 | B wins: `0x0C` S1 is a 24-byte city record (ARCH-0031 verified; ARCH-0032 refuted). §3.2.1 rows and §4.6 corrected |
 | C5 | B wins per field (ARCH-0045, ARCH-0041, ARCH-0040, GEO-0009); `03-road-network` §6.1 carries a superseded note |
 | C6 | B wins: S0..S2 share the 10-byte `T[0x40]` (ARCH-0045); the 24-byte bounding-box reading is marked superseded in §6.6 |
@@ -51,7 +51,7 @@ The source docs were edited against the evidence registry; the site pages are no
 | C9 | B, but only partial (ROAD-0031..ROAD-0033); §6.2 carries a superseded note |
 | C10 | Neutral "marks": toll points only on the Irish CD (ROAD-0027 refuted as a general reading) |
 | C11 | Per disc: `+88` on DB-REL 34 (ROAD-0008 verified), `+84` on DB-REL 22; both places now say so |
-| C12 | `+0x22` (0x60 on the DVDs) and `calibrate()` (9) are two different numbers (FW-0038); the "subrel" columns say which one is meant |
+| C12 | `+0x22` (0x60 on the DVDs) and `calibrate()` (9) are two different numbers (FW-0038); the "subrel" columns say which one is meant. The case CD 21594 stood for (DB-REL 34 below 9) is verified on the 2013/14 CDs, where both numbers are 8 (CODEC-0031) |
 | C13 | The "no remaining ports" sentence is struck; RR-vs-Mk3 for `0x0E` and `0x29` stays open (CODEC-0022 unknown) |
 | C14 | **Not touched**: the contradiction sits in `docs/fw/04` §2 (another agent). The carindb docs say RR reads pass `0x1B` (CODEC-0019 partial) |
 | C15 | Table (`$2035`) wins; the trailing `$203d` note is struck (FW-0035 refuted, FW-0034 partial) |
