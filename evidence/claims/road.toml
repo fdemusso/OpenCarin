@@ -739,3 +739,66 @@ kind = "check"
 cmd = "uv run python evidence/checks/assert_house_numbers.py dataset/SPA_POR_13_14.img"
 needs = ["SPA_POR_13_14.img"]
 disc = "21486"
+
+
+# ---- DVDs 21729, 21730 and 21735 (karpilin) ----
+
+[[claim]]
+id = "ROAD-0059"
+statement = "On DVDs 21729, 21730 and 21735 every sampled 0x0E S2 record links to an existing 0x00 tile, a record boundary of its section 4 and a run inside it, with ordered house-number ranges of the right parity, and every S0 name pointer names a NUL-terminated string."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+notes = "Every 2,000th 0x0E block: 39, 26 and 27 blocks with 28,064, 20,934 and 24,897 links. Counterpart of the 21708 / 21734 checks of ROAD-0037, ROAD-0038 and ROAD-0039."
+[claim.scope]
+discs = ["21729", "21730", "21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21729.ISO --stride 2000"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21730.ISO --stride 2000"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/HIGH_2019_13092018_POI_20210715.iso --stride 2000"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0060"
+statement = "On DVDs 21729, 21730 and 21735 every 0x04 block (86,139, 85,147 and 89,383) names a 0x00 tile, no tile has two, and the 0x0E ranges equal the envelope of the 0x04 ranges on 98.9%, 98.8% and 99.1% of the sampled links with numbers."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+notes = "28,815 of 29,135, 32,893 of 33,285 and 33,355 of 33,644 links of 60 sampled 0x0E blocks. Counterpart of the 21708 / 21734 checks of ROAD-0045, ROAD-0046 and ROAD-0048 (98.8% on 21708)."
+[claim.scope]
+discs = ["21729", "21730", "21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21729.ISO"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21730.ISO"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/HIGH_2019_13092018_POI_20210715.iso"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
