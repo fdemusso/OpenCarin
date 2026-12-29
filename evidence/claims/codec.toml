@@ -582,7 +582,7 @@ id = "CODEC-0031"
 statement = "The eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) have DB-REL 34 at superblock +0x1A and 8 at +0x22, and the data-driven calibration (cf1.probe.detect_subrel) picks subrel 8 on each: DB-REL 34 discs below sub-revision 9 exist."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.7", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "DVD side: CODEC-0012 (0x0060, calibrate() 9). On all of these CDs the sector unit is 2048 (ARCH-0078), so they do not show whether the unit or +0x22 selects the field widths."
 [claim.scope]
 discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
@@ -650,7 +650,7 @@ id = "CODEC-0032"
 statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) the section 6 field of packed 0x00 tiles is 14 bits wide: decoded with subrel 8 every sampled tile passes the oracle and every section 6 reference names an existing 0x00 tile (+8) and a section 6 record of it (+12); decoded with subrel 9 (16 bits) no reference of the sample does."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.7", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "Counterpart of CODEC-0011 / CODEC-0025 (DVDs, 16 bits). Sample: about 400 evenly spaced CF=1 tiles per disc, 3,752 (21475) to 13,013 (21425) references. Over all tiles (--tiles 0) a wrong-width reference can hit a record by chance: 1 of 643,834 on 21462; the check fails at 0.1%. The oracle alone is not decisive: 0.5% to 7.2% of the sampled tiles pass it with the wrong width, because it does not look at the neighbour references. Same caveat as CODEC-0031 on the sector unit."
 [claim.scope]
 discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
@@ -718,7 +718,7 @@ id = "CODEC-0033"
 statement = "On the 2013/14 CDs that have packed 0x0E blocks (all but 21435) the 0x0E S2 val1 field is 13 bits wide: decoded with subrel 8 every sampled S2 link names a 0x00 tile and a run of its section 4; decoded with subrel 9 (15 bits) less than 2% do."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.7", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "Counterpart of the 15-bit side in CODEC-0011. Sample: 61 evenly spaced CF=1 0x0E blocks per disc, 17,198 to 21,541 links; the check itself fails above 5%. On 21435 every 0x0E block is CF=0, so it is not in the scope."
 [claim.scope]
 discs = ["21425", "21426", "21429", "21430", "21431", "21440", "21441", "21462", "21475", "21486"]

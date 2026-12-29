@@ -677,7 +677,7 @@ id = "ROAD-0056"
 statement = "On CDs 21462 and 21486 (DB-REL 34, subrel 8, 2048-byte unit) the 0x00 S4 record is the one of ROAD-0001: start / end node are offsets of a section 5 or section 6 record, with 0 failures."
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "CD counterpart of ROAD-0001. Every 200th tile: 128 tiles, 21,969 segments on 21462 and 249 tiles, 39,455 segments on 21486. The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
 [claim.scope]
 discs = ["21462", "21486"]
@@ -700,7 +700,7 @@ id = "ROAD-0057"
 statement = "On CDs 21462 and 21486 a 0x0E S2 record links to a run of 0x00 segments as in ROAD-0038 (+16 BLOCK_ID of a 0x00 tile, +20 a section 4 record, +22 run length inside the section), with 0 failures."
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "CD counterpart of ROAD-0038. Every 200th 0x0E block: 47 blocks, 15,398 links on 21462 and 80 blocks, 22,106 links on 21486. The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
 [claim.scope]
 discs = ["21462", "21486"]
@@ -723,7 +723,7 @@ id = "ROAD-0058"
 statement = "On CDs 21462 and 21486 every 0x04 block names a 0x00 tile at +0x0C, no tile has two, and the record count equals the S4 count of the tile, as in ROAD-0045."
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "CD counterpart of ROAD-0045. 23,421 and 39,868 blocks for the link and duplicate rule, 200 sampled tiles each for the record count; the 0x0E even / odd ranges equal the 0x04 envelope on 9,584 of 9,647 (99.3%) and 11,519 of 11,667 (98.7%) sampled links (the check asks for 98%). The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
 [claim.scope]
 discs = ["21462", "21486"]

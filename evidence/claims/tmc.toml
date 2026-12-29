@@ -510,7 +510,7 @@ id = "TMC-0031"
 statement = "On CDs 21426, 21429, 21430, 21431, 21435, 21440, 21441 and 21486 a 0x17 record is 100 bytes (RECORD_SIZE_TABLE[0x46]), the records start at +0x1C and the first string a record names starts exactly where the records end."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "CD counterpart of TMC-0011, all 0x17 blocks of the eight discs. 21462 has no 0x17 block; 21425 and 21475 are TMC-0032."
 [claim.scope]
 discs = ["21426", "21429", "21430", "21431", "21435", "21440", "21441", "21486"]
@@ -563,7 +563,7 @@ id = "TMC-0032"
 statement = "On CDs 21425 and 21475 the 0x17 records are laid out as in TMC-0031, except that in 6 blocks of each disc the string area starts with one or more strings that no record names."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09", "docs/carindb/09-known-discs.md"]
-source = "karpilin, PR (CD set 2013/14)"
+source = "PR #54"
 notes = "145 and 2,689 blocks, all read. On 21425 the six blocks belong to TMC table 0x16 (Belgium). The strings look like road and junction names; why they are there is not known."
 [claim.scope]
 discs = ["21425", "21475"]
