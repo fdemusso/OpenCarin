@@ -70,15 +70,32 @@ registry takes longer than about 21 s.
 
 ## Checks that need CDs or other discs
 
+Eleven CDs with DB-REL 34 (the 2013/14 set, CD-IDs 21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475,
+21486) were checked from raw images by karpilin on 2026-12-29. The claims are per-disc counterparts of the DVD claims, whose
+scope is unchanged; without the images (hashes in `docs/carindb/09-known-discs.md`) their checks are skipped.
+
+| CD claim | DVD counterpart | what |
+|---|---|---|
+| ARCH-0077 | none | raw image: Mode 2 Form 1, not CD-i Bridge |
+| ARCH-0078 | ARCH-0002, ARCH-0005 | single `/carindb`, unit 2048, chain, block counts, no CF=2 |
+| ARCH-0079 | ARCH-0017, ARCH-0018 | system blocks at sectors 0..4, plain `0x13` |
+| ARCH-0080, -0081 | ARCH-0026, -0028, -0053 | `0x0A` country records; Gibraltar `LEFT_HAND` = 0 |
+| ARCH-0082 | ARCH-0063, -0064 | `0x07` SECTION_2 |
+| ARCH-0083, -0084, -0086 | ARCH-0010..-0013 | superblock lists, `BLOCK_MAP` (also DVDs 21729, 21730), coverage boxes |
+| ARCH-0085 (partial) | none | superblock `+0x2C` = sector unit |
+| ARCH-0087 | ARCH-0034 | `CARINET` with the 2048-byte unit |
+| CODEC-0031..-0033 | CODEC-0011, -0012, -0025 | subrel 8: 14-bit section 6 field, 13-bit `0x0E` `val1` (21435 has no packed `0x0E`) |
+| ROAD-0056..-0058 | ROAD-0001, -0038, -0045 | registered for 21462 and 21486; the commands pass on all eleven |
+| TMC-0031, -0032 | TMC-0011 | 100-byte `0x17` record; 21462 has no TMC |
+
 The following statements cannot be extended with the discs available here; they stay as stated in their notes
 (contributor reports or CD-era data, no local image of the named disc):
 
-- ARCH-0026 (the same four u16 on every disc, issue #25), ARCH-0028 (Gibraltar `LEFT_HAND = 0`, CD-ID 21486),
-  ARCH-0053 (CDs 2952, 21594, 5944 and the 2007 BeNeLux CD), ARCH-0031 (20-byte 0x0C record of DB-REL 22),
+- ARCH-0026 (the same four u16 on every disc, issue #25; CD-IDs 2952, 21594 and 5944 stay contributor-level), ARCH-0053 (CDs 2952, 21594, 5944 and the 2007 BeNeLux CD), ARCH-0031 (20-byte 0x0C record of DB-REL 22),
   ARCH-0013 (other CD-IDs), ARCH-0024 (whole-disc scan of 0x0F / 0x11 not run on either DVD).
-- CODEC-0011 (the subrel < 9 side, 14 / 13-bit widths, is on CDs).
+- CODEC-0013 (which of sub-revision and sector unit selects the widths: they go together on every disc seen).
 - TMC-0011 (2007 CD and the 56-byte DB-REL 26 record), TMC-0015 (UK ids and the 0.04% figure are CD data).
-- ROAD-0001, ROAD-0038, ROAD-0045 (the docs quote 100% on CDs 21594 and 2952), ROAD-0039 (the OSM comparison on 21734 was not re-run).
+- ROAD-0001, ROAD-0038, ROAD-0045 (the docs quote 100% on CDs 21594 and 2952, which are not local), ROAD-0039 (the OSM comparison on 21734 was not re-run).
 - GEO-0013 (CF=1 prologue bounding boxes through the Rust decoder, `--cf1-rust`, not run).
 
 ## Table
