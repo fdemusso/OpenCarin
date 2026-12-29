@@ -94,6 +94,14 @@ With the first version of the catalog the census flagged:
 
 After adding them the census names no column on DVD 21708 or DVD 21734.
 
+On DVD 21730 it names none either; on 21729 and 21735 it names one column each, and both are chance hits across two known fields
+(ARCH-0104, partial): `0x00` S4 `+0x0E` on 21729 (the two bearing bytes, the class byte and `+0x11`), `0x11` S0 `+0x02` on 21735
+(low half of the BLOCK_ID, the letter and the leaf flag, against the long runs of one-sector `0x09` blocks).
+Read against the block table of the other disc the same columns hit about as often (0.21% and 0.96% of the words, against 0.24% and
+1.14% on their own disc), so the hits do not depend on the disc the records belong to.
+
+The pointers of the three discs: 451,154,624, 364,895,464 and 394,133,874, 0 bad (ARCH-0103).
+
 ## Results (`discverify lint`, whole disc)
 
 | | DVD 21708 | DVD 21734 |
@@ -122,3 +130,7 @@ Facts that came out of the run, not in the documents before:
 - **The census is statistical.** It finds a pointer column that is present in at least 0.2% of the records, names one block type and holds many
   distinct values. A pointer field used in a handful of records of a few blocks would not show. The corruption self-test
   (`lint --selftest`: one pointer of each of 44 classes altered in memory, the matching check must report it in the right block; passes on both DVDs) covers the classes of this table.
+- **A wrong pointer to a block that fits.** A BLOCK_ID that is off but names an existing block of an allowed type and the right length
+  passes the pointer check. On DVDs 21730 and 21735 the self-test misses its `0x09` S1 alteration (+1 sector) for this reason: the
+  next sector starts another one-sector `0x06` tile. Of the S1 entries 6.1% (21729), 7.4% (21730) and 7.6% (21735) have such a neighbour.
+  The self-test passes on 21729.

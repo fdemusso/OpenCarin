@@ -49,6 +49,7 @@ pub fn run(path: &str) -> i32 {
     let px = cd.as_deref().and_then(crate::profile::poi_for);
     r.ok("P", px.is_some(), format!("an expected-value profile exists for CD-ID {}", cd.as_deref().unwrap_or("?")));
     let px = px.unwrap_or(&crate::profile::POI_21708);
+    let sx = crate::profile::system_for(cd.as_deref());
 
     let mut tmap: HashMap<u32, u16> = HashMap::new();
     disc.walk_loose(|v, h| {
@@ -88,7 +89,7 @@ pub fn run(path: &str) -> i32 {
     let (t, cf, d) = block(&disc, 0x304);
     r.ok("", t == 7 && cf == 0, "0x07 at sector 3 (plain, 4 sectors)");
     let d6: Vec<u16> = (0..6).map(|i| be16(&d, 8 + 2 * i)).collect();
-    r.ok("", d6 == [0x174, 40, 0x264, 13, 0x382, 43], "0x07 descriptors {0x174,40} {0x264,13} {0x382,43}");
+    r.ok("", d6 == [0x174, 40, 0x264, 13, 0x382, sx.s2_records], format!("0x07 descriptors {{0x174,40}} {{0x264,13}} {{0x382,{}}}", sx.s2_records));
     let mut sq: BTreeSet<[i32; 4]> = BTreeSet::new();
     let mut nz = 0;
     for i in 0..12 {
@@ -153,21 +154,21 @@ pub fn run(path: &str) -> i32 {
     for bid in [0x701u32, 0x801] {
         let (t, _, d) = block(&disc, bid);
         r.ok("", t == 0x0B, format!("0x0B at {}", bid >> 8));
-        r.ok("", (be16(&d, 8), be16(&d, 10)) == (0x0C, 18), "0x0B descriptor {0x0C, 18}");
-        for i in 0..18 {
+        r.ok("", (be16(&d, 8), be16(&d, 10)) == (0x0C, sx.letters), format!("0x0B descriptor {{0x0C, {}}}", sx.letters));
+        for i in 0..sx.letters as usize {
             let o = 0x0C + 12 * i;
             letters.push((d[o + 4], d[o + 5], be16(&d, o + 10), btype(be32(&d, o))));
         }
     }
     r.ok(
         "",
-        letters.iter().all(|x| x.1 == 1 && x.2 == 0 && x.3 == Some(0x0A)) && letters.len() == 36,
-        "0x0B: all 36 records are leaf = 1, align = 0 and name a 0x0A block",
+        letters.iter().all(|x| x.1 == 1 && x.2 == 0 && x.3 == Some(0x0A)) && letters.len() == 2 * sx.letters as usize,
+        format!("0x0B: all {} records are leaf = 1, align = 0 and name a 0x0A block", 2 * sx.letters),
     );
 
     // ---- 0x0A
     let mut countries: BTreeMap<(u32, String), Country> = BTreeMap::new();
-    for bid in [0x904u32, 0xd04] {
+    for bid in sx.country_blocks {
         let (t, _, d) = block(&disc, bid);
         r.ok("", t == 0x0A, format!("0x0A block {bid:#x}"));
         let (o0, n0) = (be16(&d, 8) as usize, be16(&d, 10) as usize);
@@ -228,7 +229,7 @@ pub fn run(path: &str) -> i32 {
     );
     let mut flag26: Vec<&str> = real.values().filter(|v| v.unk26 != 0).map(|v| v.iso.as_str()).collect();
     flag26.sort_unstable();
-    let mut want26: Vec<&str> = "be cz de gi li lu me nl at ch sk rs".split(' ').collect();
+    let mut want26: Vec<&str> = sx.flag26.split(' ').collect();
     want26.sort_unstable();
     r.ok("", flag26 == want26, format!("0x0A +0x26 is non-zero exactly for {flag26:?}"));
     let cid: HashMap<&str, u16> = real.values().map(|v| (v.iso.as_str(), v.cid)).collect();

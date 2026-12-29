@@ -261,3 +261,12 @@ Evidence that the ports agree with the Python (all on DVD 21708 unless stated):
 | claim | file | previous cmd | cmd now |
 |---|---|---|---|
 | CODEC-0018 | codec.toml | `uv run --with numpy python tools/verify/check_tile00_relayout.py dataset/NAV_DB_21708.ISO --n 40` | `cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- tile00-relayout dataset/NAV_DB_21708.ISO --n 40` |
+
+## DVDs 21729, 21730 and 21735
+
+The claims for these three discs were written with the Rust commands from the start; there is no previous Python `cmd` to
+replace. `arch_dvd_layout.py`, `arch_system_blocks.py` and `geo_frame_poi.py` have the numbers of 21708 as literals
+and fail on them. `check_tmc_index.py` reads `0x0A` at sectors 9 and 13 and stops on 21730 and 21735.
+
+`poi-patch` has no Python reference. `--expect-fail` and `lint --pointers` have no Python counterpart either; without them
+the ported commands behave as before.

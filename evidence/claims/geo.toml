@@ -712,3 +712,149 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 900
+
+# ---- DVDs 21729, 21730 and 21735 (karpilin) ----
+
+[[claim]]
+id = "GEO-0040"
+statement = "CARiN coordinates follow the frame of 21708 (longitude origin -30 deg) on DVDs 21729, 21730 and 21735: 19, 14 and 15 well-known cities found as named points in the plain 0x16 blocks land within 5 km of their published centre (max 4.12, 4.08 and 4.08 km; rms 1.96, 1.77 and 1.82 km); with the origin at 0 the nearest is 1,647 km off."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7", "docs/carindb/02-geo.md#7.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Counterpart of GEO-0001 and GEO-0002. The city list is the one made for 21708. The check asserts at least 8 cities, 5 km, rms 3 km and 100 km."
+[claim.scope]
+discs = ["21729", "21730", "21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21729.ISO"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21730.ISO"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/HIGH_2019_13092018_POI_20210715.iso"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0041"
+statement = "On DVDs 21729 and 21730 the plain 0x06 blocks hold 2,274,231 records in 2,858 blocks and 2,486,980 records in 7,511 blocks; every record points at a plain 0x10 block with the same position and POI_ID, none has a zero link, and records are sorted by LOCAL_X."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Counterpart of GEO-0022 and GEO-0023."
+[claim.scope]
+discs = ["21729", "21730"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21729.ISO"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/NAV_DB_21730.ISO"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0042"
+statement = "On the changed image of DVD 21735 the plain 0x06 blocks hold 5,645,790 records in 18,278 blocks, which is 2 x 2,806,167 + 33,456; the 33,456 records have a zero link instead of the BLOCK_ID of a 0x10 block and every other record points at a plain 0x10 block with the same position and POI_ID."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#8.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Same form as GEO-0037 on 21734. The old and the added layer are counted together, see ARCH-0105."
+[claim.scope]
+discs = ["21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- frame-poi dataset/HIGH_2019_13092018_POI_20210715.iso"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- poi-patch dataset/HIGH_2019_13092018_POI_20210715.iso --expect patched"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0043"
+statement = "On DVD 21729 the spatial index has 118 0x08 grid blocks and 14,409 0x09 nodes over 136,069 tiles, every rule of the index check holds, every tile is reached from the 0x07 directory and found at its centre, and no 0x09 node or grid is unreferenced."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Counterpart of GEO-0009 to GEO-0011 and GEO-0039. The 0x06 layer is the 22-block 512 x 512 grid of 21708 (1,483 non-empty cells, 2,858 tiles)."
+[claim.scope]
+discs = ["21729"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- spatial-index dataset/NAV_DB_21729.ISO"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0044"
+statement = "On DVD 21730 the spatial index has 101 0x08 blocks and 30,708 0x09 nodes over 167,196 tiles, all reached from the 0x07 directory and found at their centre; every rule holds except that two 0x09 nodes of the 0x03 layer (0x57BA5501 and 0x57BA7201) store an item side of 1,572,864 where the smallest tile side and the gcd of the tile edges are 3,145,728."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "So 'the item side is the coarsest that fits' (02-geo 7.3) is not a rule on this disc: these two nodes are twice as fine as needed. The lookup is not affected. Why is not explained. --expect-fail pins exactly these two failures. The 0x06 layer is a 256 x 256 grid of 6 blocks."
+[claim.scope]
+discs = ["21730"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- spatial-index dataset/NAV_DB_21730.ISO --expect-fail \"0x09 item side != gcd of clipped tile edges=2\" --expect-fail \"0x09 item side != min clipped tile side=2\""
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0045"
+statement = "On the changed image of DVD 21735 the spatial index has 144 0x08 blocks and 38,174 0x09 nodes over 185,380 tiles; the 0x07 directory reaches 177,473 tiles, each found at its centre, and the other 7,907 (type 0x06) with 2,114 0x09 nodes hang on a 6-block 256 x 256 grid at 0x26B2EB60 that the directory does not name; one 0x09 node of the 0x03 layer stores a finer item side than its tiles need."
+status = "verified"
+docs = ["docs/carindb/02-geo.md#7.3", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Same picture as GEO-0034 on 21734, here with a known cause (ARCH-0105). The added 0x06 layer is a 512 x 512 grid of 43 blocks. The node with the finer item side is 0x5D90D001 (cell 26,58, the cell of the second node of 21730); 21730 has two such nodes, so it does not come from the change."
+[claim.scope]
+discs = ["21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- spatial-index dataset/HIGH_2019_13092018_POI_20210715.iso --expect-fail \"0x09 item side != gcd of clipped tile edges=1\" --expect-fail \"0x09 item side != min clipped tile side=1\""
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+
+[[claim]]
+id = "GEO-0046"
+statement = "The 33,456 records of category 28 added to the image of DVD 21735 are speed cameras."
+status = "partial"
+docs = ["docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Inferred from position only: the TPD tree of the image has the category SPEEDCAM with a table of 10,390 points (ENG/TABLES/0/0010.URL, CARiN units), and 6,978 of them lie within 50 m of a category 28 record, 38 when the table is shifted by 0.01 degrees in both axes. The table of 2,237 MOBILCAM points does not match (35 within 50 m). The other two thirds of the records have no counterpart on the disc. Partial: a one-off script, no check attached."
+[claim.scope]
+discs = ["21735"]
+db_rel = [34]
+units = []

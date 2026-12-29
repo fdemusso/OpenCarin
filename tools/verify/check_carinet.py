@@ -2,12 +2,12 @@
 Check the layout of the CARINET file (RDS-TMC event texts) against the disc.
 
 Claims tested (01-architecture.md §4.5):
-  1. Root block 0x66 at sector 0 (2 sectors): S0 = (BLOCK_ID, last event code) of the 0x64 chain
-     plus a terminator {0, 0x07FF}; S1 = (BLOCK_ID, last event code `limit`, text set) of every
+  1. Root block 0x66 at sector 0 (2 sectors of 512 bytes, or 1 of 2048): S0 = (BLOCK_ID, last event
+     code) of the 0x64 chain plus a terminator {0, 0x07FF}; S1 = (BLOCK_ID, last event code `limit`, text set) of every
      0x65 block, in chain order.
-  2. Every BLOCK_ID in the file is (sector << 8) | length in 512-byte sectors and matches the
-     block it points to; the 0x64 chain starts at sector 2, the 0x65 blocks follow it without a
-     gap and end with the file; next / previous pointers (+0x0C / +0x10) link the 0x65 blocks in
+  2. Every BLOCK_ID in the file is (sector << 8) | length in sectors (512 bytes, 2048 on the 2013/14
+     CDs: carinet.unit_of) and matches the block it points to; the 0x64 chain starts right after the
+     root, the 0x65 blocks follow it without a gap and end with the file; next / previous pointers (+0x0C / +0x10) link the 0x65 blocks in
      S1 order, the +0x14 high byte of a 0x65 block is its text set.
   3. 0x65: records (event code, phrase offset) ascend by code, the last code is `limit`, every
      offset is a NUL-terminated string inside the block.
@@ -20,14 +20,16 @@ Reported, not failed: codes missing from a text set; events with an attribute-wo
 text sets without a language in the `0x0A` country records of --carindb.
 
 Usage:
-    python tools/verify/check_carinet.py PATH [--carindb PATH [--sector-size 512]]
+    python tools/verify/check_carinet.py PATH [--carindb PATH [--sector-size 512]] [--unit 2048] [--sha256 HEX]
 
-PATH is the CARINET file, or an ISO image that holds /CARINET.
+PATH is the CARINET file, or an ISO or raw CD image that holds /CARINET. --unit and --sha256 make
+another sector unit or another file a failure.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import struct
 import sys
 from collections import Counter
@@ -36,8 +38,8 @@ from typing import Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from carin.parser.carinet import (EVENT_TYPE, ROOT_TYPE, TEXT_TYPE, UNIT, parse_events, parse_texts,
-                                  read_carinet)
+from carin.parser.carinet import (EVENT_TYPE, ROOT_TYPE, TEXT_TYPE, parse_events, parse_texts,
+                                  read_carinet, unit_of)
 from carin.parser.iso import CarinVolume, IsoImage, open_image
 
 
@@ -59,19 +61,19 @@ def check(data: bytes) -> Tuple[Counter, dict]:
     s0, n0 = struct.unpack_from(">HH", data, 8)
 
     # 2. layout of the file
-    fail["root BLOCK_ID != 2"] += struct.unpack_from(">I", data, 0)[0] != 2
-    sector = 2
+    unit = unit_of(data)
+    sector = struct.unpack_from(">I", data, 0)[0]          # root: sector 0, so BLOCK_ID = its length
     ev_blocks = []
     block_id = struct.unpack_from(">I", data, s0)[0]
     while block_id:
         fail["0x64 block does not follow the previous one"] += (block_id >> 8) != sector
         sector = (block_id >> 8) + (block_id & 0xFF)
         ev_blocks.append(block_id)
-        block_id = struct.unpack_from(">I", data, (block_id >> 8) * UNIT + 0x0C)[0]
+        block_id = struct.unpack_from(">I", data, (block_id >> 8) * unit + 0x0C)[0]
     fail["0x65 blocks do not start after the 0x64 chain"] += c.blocks[0].block_id >> 8 != sector
     end = sector
     for i, b in enumerate(c.blocks):
-        start, size = (b.block_id >> 8) * UNIT, (b.block_id & 0xFF) * UNIT
+        start, size = (b.block_id >> 8) * unit, (b.block_id & 0xFF) * unit
         blk = data[start:start + size]
         fail["0x65 blocks not contiguous"] += (b.block_id >> 8) != end
         end = (b.block_id >> 8) + (b.block_id & 0xFF)
@@ -87,14 +89,14 @@ def check(data: bytes) -> Tuple[Counter, dict]:
         fail["0x65 codes not strictly ascending"] += codes != sorted(set(codes))
         fail["0x65 last code != limit"] += codes[-1] != b.limit
         parse_texts(blk)                         # every offset is a NUL-terminated string
-    fail["0x65 blocks do not end with the file"] += end * UNIT != len(data)
+    fail["0x65 blocks do not end with the file"] += end * unit != len(data)
 
     # 1. root S0 over the 0x64 chain
     recs = [struct.unpack_from(">IHH", data, s0 + 8 * k) for k in range(n0 + 1)]
     fail["S0 is not the 0x64 chain + terminator"] += [r[0] for r in recs[:-1]] != ev_blocks or recs[-1][:2] != (0, 0x7FF)
     codes64 = []
     for r in recs[:-1]:
-        blk = data[(r[0] >> 8) * UNIT:((r[0] >> 8) + (r[0] & 0xFF)) * UNIT]
+        blk = data[(r[0] >> 8) * unit:((r[0] >> 8) + (r[0] & 0xFF)) * unit]
         fail["0x64 header != (BLOCK_ID, type)"] += struct.unpack_from(">IH", blk, 0) != (r[0], EVENT_TYPE)
         ev = parse_events(blk)
         fail["0x64 codes not ascending"] += [e.code for e in ev] != sorted(e.code for e in ev)
@@ -109,7 +111,8 @@ def check(data: bytes) -> Tuple[Counter, dict]:
     fail["root type"] += struct.unpack_from(">H", data, 4)[0] != ROOT_TYPE
 
     # reported
-    report = {"events": len(c.events), "blocks": len(c.blocks), "sets": {}}
+    content = repr((sorted(c.events.items()), [(g, sorted(t.items())) for g, t in sorted(c.texts.items())]))
+    report = {"unit": unit, "content": hashlib.sha256(content.encode()).hexdigest(), "events": len(c.events), "blocks": len(c.blocks), "sets": {}}
     for g, t in sorted(c.texts.items()):
         noq = [k for k, e in c.events.items() if e.quantifier is not None and k in t and "Q" not in t[k]]
         report["sets"][g] = {"codes": len(t), "missing": len(union - set(t)), "quantifier_without_Q": len(noq)}
@@ -126,9 +129,17 @@ def main() -> int:
     ap.add_argument("path")
     ap.add_argument("--carindb", help="also list the LANGUAGE ids of the 0x0A country records")
     ap.add_argument("--sector-size", type=int, default=None)
+    ap.add_argument("--unit", type=int, help="expected sector unit of the file")
+    ap.add_argument("--sha256", help="expected SHA-256 of the file")
     args = ap.parse_args()
 
-    fail, rep = check(load(args.path))
+    data = load(args.path)
+    fail, rep = check(data)
+    digest = hashlib.sha256(data).hexdigest()
+    print(f"{len(data)} bytes, {rep['unit']}-byte sectors, SHA-256 {digest}")
+    print(f"SHA-256 of the decoded events and phrases (independent of the unit): {rep['content']}")
+    fail["sector unit != --unit"] += args.unit is not None and rep["unit"] != args.unit
+    fail["SHA-256 != --sha256"] += args.sha256 is not None and digest != args.sha256.lower()
     print(f"{rep['events']} events, {rep['blocks']} text blocks, {len(rep['sets'])} text sets")
     for g, s in rep["sets"].items():
         print(f"  set {g:2}: {s['codes']} codes, {s['missing']} missing, "

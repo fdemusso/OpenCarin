@@ -5,7 +5,9 @@
 > (`architecture.toml`, `tmc.toml`, `geo.toml`); a registry ID in parentheses names the claim.
 > What is not `verified` there is marked in the text as partial, open or disputed. The checks ran
 > on DVD 21708 (DB-REL 34, subrel 9) only: statements about DVD 21734, the CDs and the
-> contributor discs are `partial` or `external` evidence, and the open points are listed in
+> contributor discs are `partial` or `external` evidence, except the eleven CDs of the 2013/14 set
+> (DB-REL 34, subrel 8), which were checked from images (ARCH-0077..ARCH-0087), and DVDs 21729, 21730 and 21735
+> (DB-REL 34, subrel 9; ARCH-0088..ARCH-0107); the open points are listed in
 > [`evidence/AUDIT-architecture-geo-codec.md`](../../evidence/AUDIT-architecture-geo-codec.md).
 > Big-Endian throughout. Filesystem, generic block layout, the superblock/schema, system blocks
 > and text encoding.
@@ -50,9 +52,11 @@ Created         : 2015-08-04 16:09:55
 >
 > `BLOCK_ID >> 8` counts 2048-byte sectors and `UNCOMPRESSED_SIZE` counts 2048-byte sectors too. With that unit, the block chain covers 100% of the file with no gaps on both CDs; with 512 it breaks after the first block.
 >
-> (The CD statements in this box come from contributors and synthetic tests, none of the CDs is local: registry ARCH-0016, partial.)
+> (The CD statements in this box come from contributors and synthetic tests, neither CD is local: registry ARCH-0016, partial.)
+> The eleven CDs of the 2013/14 set (CD-IDs 21425..21486, DB-REL 34, [`09-known-discs.md`](09-known-discs.md)) have the same
+> layout, checked on their images: single `/carindb`, unit 2048, `carinet16s2048`, chain without a gap (ARCH-0078, verified).
 >
-> **Not every CD counts in 2048-byte sectors.** A third CD, a Master CD from about 2007 with DB-REL 34 (single `/carindb` of 392,500,224 bytes, ABSTRACT `Event Texts: carinet16s512.20041130`), counts `BLOCK_ID >> 8` in **512-byte** sectors: the chain covers the file with 766,602 sectors and 76,863 blocks (24,989 of type `0x00`), while with 2048 it finds only three chance hits. As on the DVDs, the ABSTRACT names the unit, but reading it is not needed: `CarinVolume.probe_sector_size` counts the block headers in the first 4 MiB under each unit and takes 512 only when it finds clearly more (at least 8 and more than twice as many as with 2048); otherwise it keeps 2048. Pass `sector_size=` to override. A bare `carindb` file extracted from a disc opens with `carin.parser.iso.open_image` / `RawImage`.
+> **Not every CD counts in 2048-byte sectors.** A third CD, a Master CD from about 2007 with DB-REL 34 (single `/carindb` of 392,500,224 bytes, ABSTRACT `Event Texts: carinet16s512.20041130`), counts `BLOCK_ID >> 8` in **512-byte** sectors: the chain covers the file with 766,602 sectors and 76,863 blocks (24,989 of type `0x00`), while with 2048 it finds only three chance hits. As on the DVDs, the ABSTRACT names the unit, but reading it is not needed: `CarinVolume.probe_sector_size` counts the block headers in the first 4 MiB under each unit and takes 512 only when it finds clearly more (at least 8 and more than twice as many as with 2048); otherwise it keeps 2048. Pass `sector_size=` to override. A bare `carindb` file extracted from a disc opens with `carin.parser.iso.open_image` / `RawImage`. A raw CD image (2352-byte sectors, Mode 1 or Mode 2 Form 1, e.g. the `.img` of a CloneCD set) opens directly with `IsoImage`; it is read only (`volume_edit.write_block` refuses it, since every changed sector needs new EDC/ECC).
 
 > **CD-i Bridge, and burning a modified CD** (CD-ID 2952, the disc the Renault CNI1 takes;
 > tested on the unit 2026-09-28/29).
@@ -84,6 +88,9 @@ Created         : 2015-08-04 16:09:55
 >   CNI1 with a copied `0x00` tile appended to `carindb`).
 > - The CC-93 firmware in the repo runs on OS-9/68K, the system CD-i's CD-RTOS is built on, so
 >   CD-i Bridge discs are plausibly the CARiN CD format in general; only the CNI1 was tested.
+>   The images of the eleven 2013/14 CDs (DB-REL 34) speak against "in general": every sector is Mode 2
+>   Form 1, but the PVD system identifier is `CD_<CD-ID>_5001` and there is no `CDI` directory (ARCH-0077).
+>   The images are copies of unknown origin, so this says nothing certain about the pressed discs.
 
 ### 1.1 Virtual Address Space `DB_0` + `DB_1`
 
@@ -101,7 +108,7 @@ byte_offset_in_file = local_sector * 512
 | *(hole)* | `0x3FFF97` .. `0x3FFFFF` (105 sectors) | **does not exist on disc**: 2 GiB alignment padding |
 | `DB_1` | `0x400000` .. `0x6306BA` (4,194,304..6,489,786) | first block: `BLOCK_ID = 0x4000002B` |
 
-(registry ARCH-0001, verified on DVD 21708.) Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
+(registry ARCH-0001, verified on DVD 21708; the same rule on 21729, 21730 and 21735, ARCH-0088..ARCH-0090.) Proof: first sector of `DB_1` declares `BLOCK_ID.sector = 0x400000`. All block
 pointers (e.g. `0x6273EC01` in block 3) resolve correctly only under this rule.
 
 ### 1.2 Physical Layout by Block Type
@@ -176,7 +183,8 @@ pointer within the block, is **relative to the start of the *decompressed* block
 | `2` | **zlib / RFC 1950** (`78 DA`) | 193,856 | `zlib.decompress(raw[8:])` yields exactly `us*512 - 8` bytes (ARCH-0006) |
 
 For `cf==2` the zlib stream starts **immediately after the 8-byte header**; the
-section descriptor is *inside* the compressed payload.
+section descriptor is *inside* the compressed payload. The 2013/14 CDs have no `cf==2` block at all,
+only 0 and 1 (ARCH-0078).
 
 ### 2.2 Compiler Write Constraint
 
@@ -271,7 +279,9 @@ database *schema*.
                       (CONFLICTS C2), no registry claim covers either reading
 00000028: 00A6        offset (0xA6) -> **Hijacked by `rpmod` as RST Start Offset!**
 0000002A: 005D        count  (0x5D) -> **Hijacked by `rpmod` as RST Entry Count!**
-0000002C: 0200 0001   BLOCK_ID  -> sector 512, length 1
+0000002C: 0200 0001   BLOCK_ID  -> sector 512, length 1; or u16 0x0200 = 512 = the sector unit in bytes, then u16 1:
+                      it is 0x0800 on the eleven 2013/14 CDs, whose unit is 2048 (ARCH-0085, partial: the values are
+                      measured, the meaning is inferred, no firmware reader known)
 00000030: 0000        offset (0)
 00000032: 0000        count  (0)
 00000034: 0063 5FAC   COVERAGE_A  SW longitude  \  bounding box in CARiN units
@@ -300,6 +310,7 @@ database *schema*.
 00000066: 0000        UNKNOWN (u16)
 00000068: 0000 0001 .. 001E   BLOCK_TYPE_LIST: 30 x u16, block types present in DB
                               (0x00..0x1E, with 0x05 ABSENT)  -> 0x0068..0x00A3
+                              (on the DVDs; ten of the eleven 2013/14 CDs list 0x19..0x1B and have none: ARCH-0083)
 000000A4: 0000        terminator / padding (u16)
 000000A6: [ u16 section_type, u16 record_size ] * 93   RECORD_SIZE_TABLE -> 0x00A6..0x0219
                               IDs 0x01..0x5A contiguous, then 0x8A, 0x97, 0x9D
@@ -313,19 +324,25 @@ The superblock **spans sectors 0 and 1** (1024 bytes) despite declaring `length 
 Sector 1 (`0x200`) is the tail of `RECORD_SIZE_TABLE` and the `BLOCK_MAP`, and has no header
 of its own. **This is the only observed exception to the chaining rule** — when reading the
 root, pass ≥1024 bytes and do NOT truncate to `length*512`. The `BLOCK_MAP` entry for type
-`0x12` gives the root as `0x00000002` (sector 0, length 2), which matches.
+`0x12` gives the root as `0x00000002` (sector 0, length 2), which matches. (512-byte unit. On the
+2013/14 CDs the root is one sector of 2048 bytes and the chain needs no exception, ARCH-0078.)
 
 **Coverage boxes and block map** (PR #37, lugovskovp; checked on DVDs 21708 and 21734,
 2026-10-07). `+0x34` and `+0x50` are not BLOCK_IDs but two bounding boxes, `u32` SW lon,
 SW lat, NE lon, NE lat in CARiN units. Values above are DVD 21708; on DVD 21734 box A ends at
-149.99 E and box B at 18.86 E, same SW corner. The two boxes are not always equal: they differ
+149.99 E and box B at 18.86 E, same SW corner (21729 has the same ends, ARCH-0088). The Eastern Europe DVDs 21730 and
+21735 have A = -9.16..150.00 E, 34.81..80.62 N and B = 4.59..150.00 E with the same latitudes, so there the SW corners differ
+(ARCH-0089, ARCH-0090). The two boxes are not always equal: they differ
 on both DVDs and on CD-ID 21425 (BNL_13_14) and CD-ID 19629 (Russia); on lugovskovp's DB-REL 30
-Russian disc they are absent. What the firmware uses them for is not traced.
+Russian disc they are absent. Of the eleven 2013/14 CDs, 21429 (Germany) and 21430 (Greece, Italy)
+have A = B and the other nine do not (ARCH-0086). What the firmware uses them for is not traced.
 
 `BLOCK_MAP` has 16-byte entries, 25 of them on DVD 21708 (descriptor `{0x21C, 25}`, ARCH-0012; PR #37 reports 25 on 21734 too).
-Disputed (CONFLICTS C3): §1.2 lists 30 block types on the disc, so "one entry per type present" cannot be
-literally true; which 5 types have no entry is not recorded in the registry. Every pointer was checked
-against the type of the block it names:
+CONFLICTS C3: §1.2 lists 30 block types on the disc, so "one entry per type present" cannot be
+literally true. The types without an entry are `0x08`, `0x09`, `0x19`, `0x1A` and `0x1B`: measured on DVDs
+21729 and 21730 and on the 2013/14 CDs, where every other type present has its entry (ARCH-0084, verified);
+on 21708 the count fits (30 - 5), the types were not read. On CD-ID 21435 the entry of `0x04` is 0 / 0 although the disc
+has 26,562 such blocks (not explained). Every pointer was checked against the type of the block it names:
 
 | Offset | Size | Field |
 |---|---|---|
@@ -577,6 +594,10 @@ descriptors; section 0 = `1, 26, 0x38, 9, 0x41, 15`, so that field tracks DB-REL
 back to DB-REL 26 / 2002. The text (481 bytes) includes `conditional access: false`,
 `gdf version 3.0` and `rds/tmc included`.
 
+**2013/14 CDs** (DB-REL 34, 2048-byte unit): also **sector 1, CF = 0**, with the layout above and the same constant;
+`0x07`, `0x0B` and `0x0A` follow at sectors 2, 3 and 4, one block of one sector each (ARCH-0079). So the place goes
+with the 2048-byte unit, not with DB-REL (the 2007 CD, unit 512, has the block at sector 2 like the DVDs).
+
 Start of the build-info text on DVD 21708:
 
 ```
@@ -632,8 +653,13 @@ the categories used by the disc's POIs and city ranges, no more, no less:
 | CD-ID 21594 | 44 | 11–16, 20–26, 29–33, 35–59 (except 34), 61 |
 | DVD 21708 | 40 | 12–16, 20–22, 24–26, 29–32, 35, 37–45, 47–61 |
 | DVD 21734 | 40 | as 21708, but 28 instead of 48 at position 26 (so not ascending there) |
+| DVD 21729, DVD 21730 | 40 | as 21708 (ARCH-0098) |
+| DVD 21735, changed image | 40 | as 21734 (ARCH-0099) |
 
-On DVD 21708 the code set equals the set of categories used by the disc's `0x06` records, and every name is empty (registry ARCH-0021, verified); DVD 21734 is not checked here. Names for some codes,
+On DVD 21708 the code set equals the set of categories used by the disc's `0x06` records, and every name is empty (registry ARCH-0021, verified); DVD 21734 is not checked here.
+The same holds on 21729 and 21730 (ARCH-0098). On 21735 the `0x06` records use the 40 listed categories **plus 48**, which the list lacks (ARCH-0099): that
+image got a POI layer after mastering, with 33,456 records of category 28 (ARCH-0105), most probably speed cameras (GEO-0046, partial). Whether the
+28 of 21734 has the same cause is open (ARCH-0107, hypothesis; [`09-known-discs.md`](09-known-discs.md)). Names for some codes,
 from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations, 13 car rental,
 14 parking, 16 motorway services, 21 hotels, 22 restaurants, 31 tourist information, 32 museums,
 35 sports centres, 37 landmarks, 39 parks, 41 hospitals, 47 shopping, 48 towns (city centres),
@@ -641,7 +667,7 @@ from the POIs filed under them (CD-ID 21594, read on a CNI1): 12 petrol stations
 and coach stations, 56 colleges and universities, 57 casinos and leisure.
 
 **SECTION_2 is a compact copy of four fields of the `0x0A` country records** (ARCH-0063, ARCH-0064, DVDs 21708 and 21734, DB-REL 34;
-the layout and the comparison are re-run by `discverify country-s2`). 43 records of 22 bytes end exactly at the first SECTION_0 name
+the layout and the comparison are re-run by `discverify country-s2`; the same on the 2013/14 CDs with one record per country, ARCH-0082). 43 records of 22 bytes end exactly at the first SECTION_0 name
 offset (`0x734`):
 
 ```
@@ -656,11 +682,13 @@ offset (`0x734`):
 Between the 2015 DVD (21708) and the 2019 DVD (21734) the 43 records have identical values and only their **order** changes, in all
 43 positions, by a rule that is not known (ARCH-0065; it is not ascending ID, alphabetical ISO code or the `0x0A` name order).
 No RR firmware reader of S2 exists in `rpmod` (FW-0064, FW-0065), so what a unit does with it is open; for writing a disc the section
-can be derived from the `0x0A` records.
+can be derived from the `0x0A` records. On DVDs 21729, 21730 and 21735 the section has 43, 42 and 42 records and repeats the `0x0A` fields
+in the same way (ARCH-0097).
 
 ### 4.3 `0x0B` — Alphabetical Index (sectors 7 and 8, 1 sector each)
 
-(Registry ARCH-0023 for the layout, ARCH-0024 for the leaf rule below; both verified on DVD 21708.)
+(Registry ARCH-0023 for the layout, ARCH-0024 for the leaf rule below; both verified on DVD 21708. The two
+blocks have 18 letters each on 21708 and 21729 and 17 on the Eastern Europe DVDs 21730 and 21735: ARCH-0095, ARCH-0096.)
 
 ```
 +0x08 SECTION_DESCRIPTOR[1] = {0x000C, 18}
@@ -695,7 +723,9 @@ The `COUNTRY_ID` to ISO code table is `carin.parser.countries.COUNTRY_IDS` (`par
 |---|---|---|---|
 | CD-ID 2952 (DB-REL 22) | 1 (sector 5, plain) | 19 (England, Scotland and Wales are separate entries, all with country ID `0xDF`) | 44 B |
 | CD-ID 21594 (DB-REL 34) | 1 (sector 4, plain) | 2 (Ireland, United Kingdom) | 56 B |
-| DVD 21708, DVD 21734 | 2 (sectors 9 and 13, zlib → 5120 B) | 44 entries in the first block, 43 in the second; the 44 include the pseudo-country `europe` (ID `0x400`, code `eu`), which is in the first block only (ARCH-0025); the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
+| 2013/14 CDs, CD-IDs 21425..21486 (DB-REL 34) | 1 (sector 4, plain; ARCH-0079) | 1 to 24, 68 records in all, no `europe` | 56 B (ARCH-0080) |
+| DVD 21730, DVD 21735 (Eastern Europe) | 2 (sectors 9 and **14**: the first block is 5 sectors long) | 42 and `europe`, no Gibraltar (ARCH-0096) | 56 B |
+| DVD 21708, DVD 21734, DVD 21729 (ARCH-0095) | 2 (sectors 9 and 13, zlib → 5120 B) | 44 entries in the first block, 43 in the second; the 44 include the pseudo-country `europe` (ID `0x400`, code `eu`), which is in the first block only (ARCH-0025); the `0x0D` counts differ between the two blocks (meaning unknown) | 56 B |
 
 ```
 +0x08 SECTION_DESCRIPTOR[4] = {S0,n}, {S1,n}, {0,0}, {S3,m}      (DVD 21708: {0x30,44},{0x190,44},{0,0},{0xB30,128})
@@ -737,7 +767,8 @@ The `0x0B` block indexes S0 by initial letter (§4.3).
             differ per country (lugovskovp, issue #1: 30 / 60 / 70 mph = 48 / 96 / 112 km/h in
             the UK against 50 / 90 / 120 elsewhere). Probably a constant of the converter
  0x24   2   LEFT_HAND     1 only for Ireland and the United Kingdom (England, Scotland, Wales
-                          on CD-ID 2952). Gibraltar, which drives on the right, has 0
+                          on CD-ID 2952). Gibraltar, which drives on the right, has 0 (checked on
+                          CD-IDs 21475 and 21486, ARCH-0081)
  0x26   2   UNKNOWN       1 for be, cz, de, gi, li, lu, me, nl, at, ch, sk, rs; else 0
  0x28   2   COUNTRY_ID    unique per country on DVD 21708 (ARCH-0028, ARCH-0053). Said to be the country's
                           position in the English-name order of ISO 3166 (only six values were
@@ -753,10 +784,12 @@ The `0x0B` block indexes S0 by initial letter (§4.3).
  --- DB-REL 34 only ---
  0x2C   2   COVERAGE      3 full, 1 reduced (by, md, al; ua and gi on DVD 21708 only), 0 `europe`.
                           On a 2007 BeNeLux CD (Tintom1, issue #26): 2 on 20 countries, 0 on
-                          gi, ie and lu; what 2 means is not known
+                          gi, ie and lu; what 2 means is not known. 0 on all 68 records of the
+                          2013/14 CDs (ARCH-0080), so 0 is not special to `europe`
  0x2E   2   ISO_CC        ISO 3166-1 alpha-2 ("de", "at", "ie", "gb", "me")
  0x30   2   0
- 0x32   2   REGION        "eu" on the DVDs, "--" on CD-ID 21594
+ 0x32   2   REGION        "eu" on the DVDs, "--" on CD-ID 21594; "---" and a NUL on the 2013/14 CDs
+                          (ARCH-0080), so the field may be 4 characters wide (then +0x34 is 2 bytes)
  0x34   4   0
 ```
 
@@ -984,7 +1017,7 @@ Rules a writer must keep:
 
 `CARINET` is the RDS-TMC (ALERT-C, ISO 14819) event list: for every event code the phrase in 11 text
 sets, plus an attribute word per event. It is a CARIN block space of its own: the 512-byte unit
-(`carinet16s512` in the ABSTRACT), `BLOCK_ID = (sector << 8) | length in sectors`, and the 8-byte block
+(`carinet16s512` in the ABSTRACT; 2048 on the 2013/14 CDs, below), `BLOCK_ID = (sector << 8) | length in sectors`, and the 8-byte block
 header of `carindb`. Decoded in full on a 2007 CD (DB-REL 34, 750,592 bytes = 1,466 sectors); 0 failures in
 `tools/verify/check_carinet.py`, reader `carin/parser/carinet.py`. The structure below is
 verified on the DVD 21708 `/CARINET` file (registry ARCH-0034, TMC-0026); the comparison with the
@@ -995,6 +1028,11 @@ sector 0-1       root, BLOCK_TYPE 0x66
 sector 2-36      0x64 event table, a chain of 2 blocks (sector 2 + 32 sectors, sector 0x22 + 3)
 sector 37-1465   49 blocks 0x65, one chain over all text sets (1,429 sectors, to the end of the file)
 ```
+
+The 2013/14 CDs carry one and the same 757,760-byte file with the **2048-byte unit** (`carinet16s2048`): the root is
+one sector with `BLOCK_ID` `0x00000001`, the `0x64` chain starts at sector 1, the rest is as below, 0 failures (ARCH-0087).
+The decoded events and phrases are those of the DVD file (`check_carinet.py` prints the same content hash for
+CD-ID 21462 and DVD 21729). `carin.parser.carinet.unit_of` takes the unit from the root `BLOCK_ID`.
 
 **Root (`0x66`).**
 
@@ -1062,8 +1100,9 @@ event side is this file.
 
 * The text set is the `LANGUAGE` of the country: a country's `0x0A` record names the language, and sets
   1-7, 10, 12 and 15 carry the numbers of Dutch … Portuguese in the `0x0A` list. The `0x0A` list also has
-  languages without a set (Catalan 11, Norwegian 14, Polish 18 …). `check_carinet.py --carindb` prints both sides for a disc; not
-  run on one yet.
+  languages without a set (Catalan 11, Norwegian 14, Polish 18 …). `check_carinet.py --carindb` prints both sides for a disc.
+  On CD-ID 21475 (24 countries) the languages without a set are 11, 14, 19 (Czech) and 20 (Slovak), and set 17 is the only
+  one no country uses; on CD-ID 21435 (eastern Europe) no country has a set (18, 19, 20, 23, 24, 26, 27 and 255).
 * The event code of a message is the key into every text set and into the `0x64` table.
 * The TMC table of a country (`0x18`, `TABLE = (LTN << 4) | CC`) carries the country, so country → language → text set
   → phrase for the event, and `0x17` → name and place for the location.
@@ -1098,7 +1137,8 @@ These three types are one-level sorted indexes over the two TMC block chains: `0
 block of DVD 21708 **and** DVD 21734 (`tools/verify/check_tmc_index.py [--geometry]`,
 0 failures on both). Only DVD 21708 is available for a re-run: there it passes and the layout is
 verified (registry TMC-0001..TMC-0009, TMC-0011, TMC-0012, ARCH-0036, ARCH-0037, ARCH-0040..ARCH-0042);
-the 21734 result is a contributor's. No firmware reader has been found (see "Firmware" below;
+the 21734 result is a contributor's. The layout also holds on DVDs 21729, 21730 and 21735 (`discverify tmc-index [--geometry]`,
+ARCH-0100..ARCH-0102, TMC-0035). No firmware reader has been found (see "Firmware" below;
 ARCH-0044 unknown, negative result only); the
 evidence is the disc data, the linked `0x00` geometry and a published TMC table list (the list is
 not in the repo, so its comparison is partial: ARCH-0043, TMC-0020).
@@ -1120,7 +1160,7 @@ Santa Rosa, 38.4274° N 122.7690° W), and the five other coordinate pairs of DB
 `+0x28`..`+0x37` are not decoded (the last two u16 look like string pointers). Area names are US
 regions ("SAN FRANCISCO METRO", "CENTRAL CALIFORNIA"). The record size therefore depends on the
 DB-REL (`RECORD_SIZE_TABLE[0x46]`); `carin/parser/tmc.py` now reads it from the superblock (100 if
-absent). The X of the location is `0x587D790F`, i.e. 237.23° in the `(lon + 30)` frame: American
+absent). It is 100 B on the ten 2013/14 CDs with TMC tables too (TMC-0031, TMC-0032). The X of the location is `0x587D790F`, i.e. 237.23° in the `(lon + 30)` frame: American
 longitudes wrap past 180°, and the reader folds them back (here to 122.77° W).
 
 ```
@@ -1229,7 +1269,8 @@ The low nibble is the RDS country code of the country `0x07` gives for the table
 13 cases. The published TMC table list (the `TMCINFO.ini` quoted in
 [redsea issue #97](https://github.com/windytan/redsea/issues/97), file names
 `country_CC_LTN_…`) gives the same CC and LTN for 12 of the 13; for the UK it lists LTN 7,
-the disc LTN 10 (its first code also differs between the two DVDs: 32000 / 1). The same
+the disc LTN 10 (its first code also differs between the two DVDs: 32000 / 1; it is 32000 on 21729 and 21730
+and 1 on 21735, ARCH-0100, so it goes with the edition and not with the region). The same
 list gives Germany's table the extent 47.387..55.017° N, the range of the `0x19` keys.
 
 **Tables on the 2007 CD.** The `0x18` blocks list 14 tables: the DVD list without gb and with two more,
@@ -1281,7 +1322,7 @@ x = round(R · (λ − λ0) · cos φ / 100)        R ≈ 6,371 km (mean Earth r
 
 Fitted on every record with a tile, against the midpoint of its linked `0x00` segment
 (`--geometry`): R = 6,370,947 / 6,370,957 m (y / x, DVD 21708), 6,370,932 / 6,370,954 m
-(DVD 21734), ±~35 m (2σ); intercept +0.01..+0.02 steps; residual sd 1.2 steps.
+(DVD 21734), 6,370,932..6,370,933 / 6,370,954..6,370,958 m (DVDs 21729, 21730, 21735, ARCH-0102), ±~35 m (2σ); intercept +0.01..+0.02 steps; residual sd 1.2 steps.
 `cos φ0` instead of `cos φ` leaves a residual of 93 steps. The mean residual is within
 ±0.04 step for negative and for positive keys on both axes and both DVDs; truncation would
 give −0.5 / +0.5, so the key is rounded to nearest. The fit does not separate

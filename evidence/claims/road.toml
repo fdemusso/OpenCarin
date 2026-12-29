@@ -10,7 +10,7 @@ statement = "In a 0x00 street tile, S4 record +0x00 / +0x02 (start / end node) a
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
-notes = "Sampled: 115 tiles (stride 800), 55,572 segments, 0 failures. The doc states 100% on 21594, 2952, 21708, 21734; 21708 and 21734 re-run here (21734: 125 tiles, 55,560 segments, 0 failures)."
+notes = "Sampled: 115 tiles (stride 800), 55,572 segments, 0 failures. The doc states 100% on 21594, 2952, 21708, 21734; 21708 and 21734 re-run here (21734: 125 tiles, 55,560 segments, 0 failures). CD counterpart: ROAD-0056."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -441,7 +441,7 @@ statement = "A 0x0E S2 record (24 B) links a street entry to a run of 0x00 segme
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics"]
 source = "PR #10"
-notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures), all CF kinds. Doc: 100% on four discs; 21708 and 21734 re-run (21734: 40 blocks, 32,192 S2 links, 0 failures)."
+notes = "Sampled every 2000th 0x0E block of 21708 (38 blocks, 28,946 S2 links, 30,680 S0 names, 0 failures), all CF kinds. Doc: 100% on four discs; 21708 and 21734 re-run (21734: 40 blocks, 32,192 S2 links, 0 failures). CD counterpart: ROAD-0057."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -536,7 +536,7 @@ statement = "Every 0x04 block's +0x0C is the BLOCK_ID of a 0x00 tile, no tile ha
 status = "verified"
 docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28"]
 source = "own"
-notes = "Full scan of the 80,825 0x04 blocks of 21708 for the link and duplicate rule, 200 sampled tiles for the record count (the script samples). Doc also states CD 21594, not re-run. 21734: all 88,325 0x04 blocks name a 0x00 tile with no duplicate, 200 sampled tiles agree on the record count."
+notes = "Full scan of the 80,825 0x04 blocks of 21708 for the link and duplicate rule, 200 sampled tiles for the record count (the script samples). Doc also states CD 21594, not re-run. 21734: all 88,325 0x04 blocks name a 0x00 tile with no duplicate, 200 sampled tiles agree on the record count. CD counterpart: ROAD-0058."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -671,3 +671,134 @@ status = "partial"
 docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28"]
 source = "own"
 notes = "2007 CD and OSM / OSRM 2026 data, not local. tests/test_export_routable.py and tests/test_export_layers.py pass on synthetic tiles (31 passed in this run with the tmc / house number tests), which tests the code, not the disc."
+
+[[claim]]
+id = "ROAD-0056"
+statement = "On CDs 21462 and 21486 (DB-REL 34, subrel 8, 2048-byte unit) the 0x00 S4 record is the one of ROAD-0001: start / end node are offsets of a section 5 or section 6 record, with 0 failures."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#67-types-0x000x03--road-graph-routing-2026-09-28", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "CD counterpart of ROAD-0001. Every 200th tile: 128 tiles, 21,969 segments on 21462 and 249 tiles, 39,455 segments on 21486. The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
+[claim.scope]
+discs = ["21462", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/road_s4_graph.py dataset/GBR_IR_13_14.img --stride 200"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/road_s4_graph.py dataset/SPA_POR_13_14.img --stride 200"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ROAD-0057"
+statement = "On CDs 21462 and 21486 a 0x0E S2 record links to a run of 0x00 segments as in ROAD-0038 (+16 BLOCK_ID of a 0x00 tile, +20 a section 4 record, +22 run length inside the section), with 0 failures."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#631-type-0x0e-cf1-decoder--semantics", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "CD counterpart of ROAD-0038. Every 200th 0x0E block: 47 blocks, 15,398 links on 21462 and 80 blocks, 22,106 links on 21486. The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
+[claim.scope]
+discs = ["21462", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/road_0e_links.py dataset/GBR_IR_13_14.img --stride 200"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/road_0e_links.py dataset/SPA_POR_13_14.img --stride 200"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ROAD-0058"
+statement = "On CDs 21462 and 21486 every 0x04 block names a 0x00 tile at +0x0C, no tile has two, and the record count equals the S4 count of the tile, as in ROAD-0045."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md#64-type-0x04-80825-blocks--per-segment-house-numbers--verified-on-disc-2026-09-28", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "CD counterpart of ROAD-0045. 23,421 and 39,868 blocks for the link and duplicate rule, 200 sampled tiles each for the record count; the 0x0E even / odd ranges equal the 0x04 envelope on 9,584 of 9,647 (99.3%) and 11,519 of 11,667 (98.7%) sampled links (the check asks for 98%). The same command passes on the other nine CDs of the set (numbers in 09-known-discs.md)."
+[claim.scope]
+discs = ["21462", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/assert_house_numbers.py dataset/GBR_IR_13_14.img"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/assert_house_numbers.py dataset/SPA_POR_13_14.img"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+# ---- DVDs 21729, 21730 and 21735 (karpilin) ----
+
+[[claim]]
+id = "ROAD-0059"
+statement = "On DVDs 21729, 21730 and 21735 every sampled 0x0E S2 record links to an existing 0x00 tile, a record boundary of its section 4 and a run inside it, with ordered house-number ranges of the right parity, and every S0 name pointer names a NUL-terminated string."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "Every 2,000th 0x0E block: 39, 26 and 27 blocks with 28,064, 20,934 and 24,897 links. Counterpart of the 21708 / 21734 checks of ROAD-0037, ROAD-0038 and ROAD-0039."
+[claim.scope]
+discs = ["21729", "21730", "21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21729.ISO --stride 2000"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/NAV_DB_21730.ISO --stride 2000"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- road-0e-links dataset/HIGH_2019_13092018_POI_20210715.iso --stride 2000"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900
+
+[[claim]]
+id = "ROAD-0060"
+statement = "On DVDs 21729, 21730 and 21735 every 0x04 block (86,139, 85,147 and 89,383) names a 0x00 tile, no tile has two, and the 0x0E ranges equal the envelope of the 0x04 ranges on 98.9%, 98.8% and 99.1% of the sampled links with numbers."
+status = "verified"
+docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
+source = "PR #55"
+notes = "28,815 of 29,135, 32,893 of 33,285 and 33,355 of 33,644 links of 60 sampled 0x0E blocks. Counterpart of the 21708 / 21734 checks of ROAD-0045, ROAD-0046 and ROAD-0048 (98.8% on 21708)."
+[claim.scope]
+discs = ["21729", "21730", "21735"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21729.ISO"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/NAV_DB_21730.ISO"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+timeout_s = 900
+[[claim.evidence]]
+kind = "check"
+cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -- house-numbers dataset/HIGH_2019_13092018_POI_20210715.iso"
+needs = ["HIGH_2019_13092018_POI_20210715.iso"]
+disc = "21735"
+timeout_s = 900

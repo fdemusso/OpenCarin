@@ -8,6 +8,7 @@ mod countryspace;
 mod disc;
 mod editions;
 mod enc00;
+mod expect;
 mod framepoi;
 mod house;
 mod iso;
@@ -21,6 +22,7 @@ mod osmdata;
 mod osmdelta;
 mod oracle_scale;
 mod oracle_type00;
+mod poipatch;
 mod profile;
 mod road0e;
 mod pyrandom;
@@ -139,6 +141,9 @@ enum Cmd {
         /// accepted for compatibility with the Python (worker count); this port is single threaded
         #[arg(short = 'j', long)]
         jobs: Option<usize>,
+        /// pass only if exactly these checks fail, on exactly N blocks each: `s3_geo=2` (repeatable)
+        #[arg(long, value_name = "NAME=N")]
+        expect_fail: Vec<String>,
     },
     /// TMC location records 0x17 and their section 12 references (tools/verify/check_tmc_locations.py)
     #[command(name = "tmc-locations")]
@@ -153,6 +158,9 @@ enum Cmd {
         /// with --s12: every N-th 0x00 tile
         #[arg(long, default_value_t = 10)]
         stride: usize,
+        /// pass only if exactly these failures are found: `code not in table=1726` (repeatable)
+        #[arg(long, value_name = "NAME=N")]
+        expect_fail: Vec<String>,
     },
     /// Tile model round trip: parse -> build, forced section shifts, CF=1 re-encode (tools/verify/check_tile00_relayout.py)
     #[command(name = "tile00-relayout")]
@@ -253,7 +261,20 @@ enum Cmd {
     },
     /// spatial index 0x07 -> 0x08 -> 0x09 -> tiles against every block (tools/verify/check_spatial_index.py, 02-geo.md 7.3)
     #[command(name = "spatial-index")]
-    SpatialIndex { iso: String },
+    SpatialIndex {
+        iso: String,
+        /// pass only if exactly these failures are found, each N times (repeatable)
+        #[arg(long, value_name = "NAME=N")]
+        expect_fail: Vec<String>,
+    },
+    /// was the 0x06 POI layer changed after mastering? the layer 0x07 names against the one BLOCK_MAP names (no Python reference)
+    #[command(name = "poi-patch")]
+    PoiPatch {
+        iso: String,
+        /// `patched`: fail unless all three signs are there; `original`: fail if one is
+        #[arg(long, value_parser = ["patched", "original"])]
+        expect: Option<String>,
+    },
     /// every place that holds a BLOCK_ID (or `--dump`: the decoded bytes of a block), read only
     Xref {
         iso: String,
@@ -273,6 +294,10 @@ enum Cmd {
         /// the disc this image was made from: unreachable blocks it already had are not errors
         #[arg(long)]
         baseline: Option<String>,
+        /// judge the block chain, the pointers and the reachability only: the census is printed but not judged, the other
+        /// subcommands are not run
+        #[arg(long)]
+        pointers: bool,
     },
     /// what an OpenStreetMap extract holds: highway ways, addresses, places, POIs, restrictions, years of the last edit (read only)
     #[command(name = "osm-stats")]
@@ -324,6 +349,17 @@ enum Cmd {
     },
 }
 
+/// Run a check with its `--expect-fail` arguments parsed; a malformed one is a usage error.
+fn with_expected(args: &[String], f: impl FnOnce(expect::Counts) -> i32) -> i32 {
+    match expect::parse(args) {
+        Ok(v) => f(v),
+        Err(e) => {
+            eprintln!("{e}");
+            2
+        }
+    }
+}
+
 fn main() {
     disc::install_panic_hook();
     let cli = Cli::parse();
@@ -348,7 +384,7 @@ fn main() {
             let isos = if iso.is_empty() { oracle_type00::DISCS.iter().map(|s| s.to_string()).collect() } else { iso };
             oracle_type00::run(&oracle_type00::Opts { isos, cfs, subrel, sample, seed, pad_zero, examples })
         }
-        Cmd::OracleScaleLayers { iso, cf, types, subrel, candidate: _, legacy_eu, examples, jobs: _ } => {
+        Cmd::OracleScaleLayers { iso, cf, types, subrel, candidate: _, legacy_eu, examples, jobs: _, expect_fail } => {
             let parsed = oracle_type00::parse_cfs(&cf).and_then(|c| oracle_scale::parse_types(&types).map(|t| (c, t)));
             let (cfs, types) = match parsed {
                 Ok(v) => v,
@@ -358,14 +394,14 @@ fn main() {
                 }
             };
             let isos = if iso.is_empty() { oracle_scale::DISCS.iter().map(|s| s.to_string()).collect() } else { iso };
-            oracle_scale::run(&oracle_scale::Opts { isos, cfs, types, subrel, legacy: legacy_eu, examples })
+            with_expected(&expect_fail, |expect| oracle_scale::run(&oracle_scale::Opts { isos, cfs, types, subrel, legacy: legacy_eu, examples, expect }))
         }
-        Cmd::TmcLocations { path, sector_size, s12, stride } => {
+        Cmd::TmcLocations { path, sector_size, s12, stride, expect_fail } => {
             if sector_size.is_some_and(|s| s != 512) || stride == 0 {
                 eprintln!("tmc-locations reads 512-byte-sector DVD images and needs --stride >= 1");
                 return 2;
             }
-            tmcloc::run(&tmcloc::Opts { path, s12, stride })
+            with_expected(&expect_fail, |expect| tmcloc::run(&tmcloc::Opts { path, s12, stride, expect }))
         }
         Cmd::Tile00Relayout { iso, n, coarse, sector, index } => {
             if coarse > 0 || index.is_some() {
@@ -415,9 +451,10 @@ fn main() {
                 .collect::<Vec<_>>(),
         ),
         Cmd::Repack { iso, types, jobs } => repack::run(&iso, &types.split(',').map(|t| u16::from_str_radix(t, 16).expect("hex block type")).collect::<Vec<_>>(), jobs),
-        Cmd::SpatialIndex { iso } => spatial::run(&iso),
+        Cmd::SpatialIndex { iso, expect_fail } => with_expected(&expect_fail, |expect| spatial::run(&iso, &expect)),
+        Cmd::PoiPatch { iso, expect } => poipatch::run(&iso, expect.map(|e| e == "patched")),
         Cmd::Xref { iso, ids, dump } => xref::run(&iso, &ids, dump),
-        Cmd::Lint { iso, no_spatial, selftest, baseline } => lint::run(&iso, !no_spatial, selftest, baseline.as_deref()),
+        Cmd::Lint { iso, no_spatial, selftest, baseline, pointers } => lint::run(&iso, !no_spatial, selftest, baseline.as_deref(), pointers),
         Cmd::OsmStats { pbf, cache, jobs } => osmdelta::run_stats(&pbf, cache.as_deref(), jobs),
         Cmd::OsmDelta { iso, pbf, cache, keep, cell, csv, jobs } => osmdelta::run_delta(&iso, &pbf, cache.as_deref(), &keep, cell, csv.as_deref(), jobs),
         Cmd::CountrySpace { iso, csv, jobs } => countryspace::run(&iso, csv.as_deref(), jobs),

@@ -57,6 +57,11 @@ records, 0x07 layer parameters, 0x00 / 0x0E / scale-layer decoders pass their or
 10. Registry bookkeeping found on the way: the 46,215 scale-layer blocks quoted in ARCH-0046 / GEO-0027 matches neither disc
     (the layout check counts 21,216 on 21708 and 22,999 on 21734).
 
+Note on 3, 4 and 5 (2026-12-29): these three may not be differences between the editions. An image of DVD 21735, the
+Eastern Europe disc of the same release, shows the same three and is known to have been changed after mastering
+(ARCH-0105). For 21734 this is a hypothesis (ARCH-0107); `discverify poi-patch dataset/High_2019_WE_SC_SL.bin` decides it.
+See "DVDs 21729, 21730 and 21735" at the end of this file.
+
 Tool fixes needed to run on 21734 (no semantic change on 21708): `discverify frame-poi` panicked on a 0x06 link whose BLOCK_ID lies outside the file (`Disc::decode` now returns no data for it,
 and the zero links are counted separately); `tools/verify/oracle_type0e.py` always tested the hard-coded 21708 sector 2252227,
 which is not a block on 21734, so it now tests that sector only when it names a block.
@@ -70,15 +75,32 @@ registry takes longer than about 21 s.
 
 ## Checks that need CDs or other discs
 
+Eleven CDs with DB-REL 34 (the 2013/14 set, CD-IDs 21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475,
+21486) were checked from raw images by karpilin on 2026-12-29. The claims are per-disc counterparts of the DVD claims, whose
+scope is unchanged; without the images (hashes in `docs/carindb/09-known-discs.md`) their checks are skipped.
+
+| CD claim | DVD counterpart | what |
+|---|---|---|
+| ARCH-0077 | none | raw image: Mode 2 Form 1, not CD-i Bridge |
+| ARCH-0078 | ARCH-0002, ARCH-0005 | single `/carindb`, unit 2048, chain, block counts, no CF=2 |
+| ARCH-0079 | ARCH-0017, ARCH-0018 | system blocks at sectors 0..4, plain `0x13` |
+| ARCH-0080, -0081 | ARCH-0026, -0028, -0053 | `0x0A` country records; Gibraltar `LEFT_HAND` = 0 |
+| ARCH-0082 | ARCH-0063, -0064 | `0x07` SECTION_2 |
+| ARCH-0083, -0084, -0086 | ARCH-0010..-0013 | superblock lists, `BLOCK_MAP` (also DVDs 21729, 21730), coverage boxes |
+| ARCH-0085 (partial) | none | superblock `+0x2C` = sector unit |
+| ARCH-0087 | ARCH-0034 | `CARINET` with the 2048-byte unit |
+| CODEC-0031..-0033 | CODEC-0011, -0012, -0025 | subrel 8: 14-bit section 6 field, 13-bit `0x0E` `val1` (21435 has no packed `0x0E`) |
+| ROAD-0056..-0058 | ROAD-0001, -0038, -0045 | registered for 21462 and 21486; the commands pass on all eleven |
+| TMC-0031, -0032 | TMC-0011 | 100-byte `0x17` record; 21462 has no TMC |
+
 The following statements cannot be extended with the discs available here; they stay as stated in their notes
 (contributor reports or CD-era data, no local image of the named disc):
 
-- ARCH-0026 (the same four u16 on every disc, issue #25), ARCH-0028 (Gibraltar `LEFT_HAND = 0`, CD-ID 21486),
-  ARCH-0053 (CDs 2952, 21594, 5944 and the 2007 BeNeLux CD), ARCH-0031 (20-byte 0x0C record of DB-REL 22),
+- ARCH-0026 (the same four u16 on every disc, issue #25; CD-IDs 2952, 21594 and 5944 stay contributor-level), ARCH-0053 (CDs 2952, 21594, 5944 and the 2007 BeNeLux CD), ARCH-0031 (20-byte 0x0C record of DB-REL 22),
   ARCH-0013 (other CD-IDs), ARCH-0024 (whole-disc scan of 0x0F / 0x11 not run on either DVD).
-- CODEC-0011 (the subrel < 9 side, 14 / 13-bit widths, is on CDs).
+- CODEC-0013 (which of sub-revision and sector unit selects the widths: they go together on every disc seen).
 - TMC-0011 (2007 CD and the 56-byte DB-REL 26 record), TMC-0015 (UK ids and the 0.04% figure are CD data).
-- ROAD-0001, ROAD-0038, ROAD-0045 (the docs quote 100% on CDs 21594 and 2952), ROAD-0039 (the OSM comparison on 21734 was not re-run).
+- ROAD-0001, ROAD-0038, ROAD-0045 (the docs quote 100% on CDs 21594 and 2952, which are not local), ROAD-0039 (the OSM comparison on 21734 was not re-run).
 - GEO-0013 (CF=1 prologue bounding boxes through the Rust decoder, `--cf1-rust`, not run).
 
 ## Table
@@ -185,3 +207,78 @@ The following statements cannot be extended with the discs available here; they 
 | TMC-0016 | both |  |
 | TMC-0026 | both |  |
 | TMC-0030 | 21734 only (new) | per-disc claim, see counterpart in its notes |
+
+## DVDs 21729, 21730 and 21735
+
+Three more BMW HIGH DVDs, DB-REL 34, checked by karpilin on 2026-12-29. The images are not at the maintainer's, and 21708
+and 21734 were not at hand here: every claim of this section was run on the new discs only, and nothing of the older
+claims was re-run.
+
+| CD-ID | image | content | DB_0 / DB_1 bytes |
+|---|---|---|---|
+| 21729 | `dataset/NAV_DB_21729.ISO` | Western Europe, `weu_hw_her_bmw_2016_q4_20170125b` | 2,147,446,272 / 1,357,813,760 |
+| 21730 | `dataset/NAV_DB_21730.ISO` | Eastern Europe, `eeu_hw_her_bmw_2016_q4_20170120b` | 2,147,436,032 / 1,138,488,832 |
+| 21735 | `dataset/HIGH_2019_13092018_POI_20210715.iso` | Eastern Europe, `eeu_hw_her_bmw_2017_q4_20180430b`; **changed after mastering** | 2,147,436,544 / 1,432,054,784 |
+
+SHA-256 of the images: `docs/carindb/09-known-discs.md`. Claims: ARCH-0088..ARCH-0107, GEO-0040..GEO-0046,
+CODEC-0034..CODEC-0038, TMC-0033..TMC-0035, ROAD-0059, ROAD-0060. All are verified except ARCH-0104 and GEO-0046 (partial) and ARCH-0107
+(hypothesis).
+
+### What is the same and what differs
+
+The structure is that of 21708: superblock, RECORD_SIZE_TABLE, 30 block types, CF=1 codec with subrel 9, POI links, TMC
+chains, the `0x19` frame. New against 21708 and 21734:
+
+1. **The Eastern Europe discs have another country block** (ARCH-0096): 42 countries (no Gibraltar), 17 letters per `0x0B` block,
+   42 S2 records, and the second `0x0A` block at sector 14 instead of 13. Coverage box B is the eastern one (ARCH-0089).
+2. **The image of 21735 is a changed one** (ARCH-0105): a POI layer was appended and `0x07` redirected to it. Its zero
+   links, its category list (28 in place of 48) and its unreferenced grid come from there. 21729 and 21730 have none of
+   this (ARCH-0106).
+3. **The UK TMC table** starts at code 32000 on 21729 and 21730 as on 21708, at 1 on 21735 as on 21734 (ARCH-0100).
+4. **Norwegian TMC codes missing on the 2016 Q4 discs** (TMC-0034): road tiles name codes above 20362 of table `0x31F`, which
+   ends there. 2.1% of the sampled triples on 21730, so its `--s12` check fails the 1% limit; 0.25% of all triples on
+   21729, inside the limit; 5 of 8,682,742 on 21735.
+5. **Two shape points outside their tile** (CODEC-0036), the same two on 21730 and 21735.
+6. **`0x09` nodes with a finer item side than needed** (GEO-0044, GEO-0045): two on 21730, one on 21735.
+
+### Result of every `discverify` command
+
+| command | 21729 | 21730 | 21735 |
+|---|---|---|---|
+| `layout`, `system-blocks`, `frame-poi` | pass | pass | pass (values of the changed image) |
+| `subrel --expect 9`, `oracle-type00` | pass | pass | pass |
+| `oracle-scale-layers` | pass | fails on 2 of 29,844 blocks | fails on 2 of 29,967 blocks |
+| `tmc-index`, `--geometry` | pass | pass | pass |
+| `tmc-locations` | pass | pass | pass |
+| `tmc-locations --s12 --stride 100` | pass | fails: 1,726 of 82,500 | pass |
+| `country-s2` | pass | pass | pass |
+| `spatial-index` | pass | fails on 2 nodes | fails on 1 node |
+| `road-0e-links`, `house-numbers` | pass | pass | pass |
+| `tile00-relayout --n 40` | 40 / 40 | 37 / 40 | 35 / 40 |
+| `country-space`, `block-refs --cf 1` | pass | pass | pass |
+| `write-image --mode copy` | pass | pass | pass |
+| `repack` (8 types) | pass | pass | pass |
+| `poi-patch` | original | original | patched |
+| `lint --pointers` | pass | pass | pass (against itself as baseline) |
+| `lint --selftest` | pass | misses 1 of 44 classes | misses 1 of 44 classes |
+| `lint` | fails: census | fails: scale layers, TMC, spatial index | fails: census, 10,024 unreachable blocks, scale layers, spatial index |
+
+`editions` and `country-s2 --vs` assert the differences between 21708 and 21734 and are not meant for other pairs. `closure` needs
+a choice of countries and was not run. The failures of `oracle-scale-layers`, `tmc-locations --s12` and `spatial-index` are pinned with
+`--expect-fail` in CODEC-0036, TMC-0034, GEO-0044 and GEO-0045.
+
+`lint --selftest` misses the altered `0x09` S1 pointer on 21730 and 21735: one sector further there is another valid tile, so the wrong
+BLOCK_ID looks right (`docs/carindb/13-pointer-catalog.md`).
+
+`tile00-relayout` (no claim here; CODEC-0018 is for 21708): `Tile00::parse` stops with "S2[1] +6: 4 is not a record boundary of
+S14". The first records of S2 hold 4 there instead of an offset into S14. In a sample of every 150th tile this is so in 2 of
+646 tiles on 21729, 85 of 771 on 21730 and 102 of 818 on 21735, with every compression flag, and those tiles pass
+`oracle-type00`. The scale layers use 4 as "no entry" in the same way (`NULL_E5`), so 4 is probably a null value; the
+parser was not changed. The same tiles are the "tiles not parsed" of `tmc-locations --s12`.
+
+### Not done
+
+- No unmodified image of 21735 was available: which of its other bytes were changed is not known.
+- The 33,456 added points (19.93..158.68 E, 42.01..69.51 N) are most probably speed cameras: a camera table in the TPD tree of the
+  image matches them (GEO-0046, partial, no check in the registry).
+- The Python references were not run on these discs.

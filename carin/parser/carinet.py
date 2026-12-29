@@ -2,10 +2,11 @@
 
 Layout and evidence: docs/carindb/01-architecture.md §4.5. Checked on a 2007 CD (DB-REL 34,
 750,592 bytes): 49 text blocks in 11 text sets, 1,493 event codes, `limit` = last code in 49 / 49
-blocks (`tools/verify/check_carinet.py`). `CARINET` is a CARIN block space of its own: the
-512-byte unit, BLOCK_ID = (sector << 8) | length in sectors, the same header as `carindb` blocks.
+blocks (`tools/verify/check_carinet.py`). `CARINET` is a CARIN block space of its own:
+BLOCK_ID = (sector << 8) | length in sectors, the same header as `carindb` blocks. The sector unit is
+512 bytes there and on the DVDs, 2048 on the 2013/14 CDs; the root BLOCK_ID tells them apart (`unit_of`).
 
-    0x66 root (sector 0, 2 sectors)   S0: index over the 0x64 chain; S1: the 0x65 blocks
+    0x66 root (sector 0, 1024 or 2048 bytes)   S0: index over the 0x64 chain; S1: the 0x65 blocks
     0x64 event table (a chain)        one record per event code: key, attribute word, short tag
     0x65 text blocks (one chain)      per text set (language): (event code, offset) -> phrase
 
@@ -20,6 +21,7 @@ import struct
 from typing import Dict, List, NamedTuple, Optional
 
 UNIT = 512
+ROOT_UNITS = {2: UNIT, 1: 2048}     # root BLOCK_ID (= its length in sectors) -> sector unit in bytes
 ROOT_TYPE, EVENT_TYPE, TEXT_TYPE = 0x66, 0x64, 0x65
 NO_QUANTIFIER = 0xF
 NATURE = {0: "event", 1: "forecast", 2: "silent"}
@@ -82,8 +84,16 @@ class Carinet(NamedTuple):
         return self.texts.get(group, {}).get(code)
 
 
-def _block(data: bytes, block_id: int, expect_type: int) -> bytes:
-    start, size = (block_id >> 8) * UNIT, (block_id & 0xFF) * UNIT
+def unit_of(data: bytes) -> int:
+    """Sector unit of a CARINET file, from its root block. Raises ValueError when there is none."""
+    block_id, block_type = struct.unpack_from(">IH", data, 0)
+    if block_type != ROOT_TYPE or block_id not in ROOT_UNITS:
+        raise ValueError("not a CARINET root block")
+    return ROOT_UNITS[block_id]
+
+
+def _block(data: bytes, block_id: int, expect_type: int, unit: int = UNIT) -> bytes:
+    start, size = (block_id >> 8) * unit, (block_id & 0xFF) * unit
     blk = data[start:start + size]
     if len(blk) != size or struct.unpack_from(">IH", blk, 0) != (block_id, expect_type):
         raise ValueError("block %#x is not a %#x block" % (block_id, expect_type))
@@ -117,8 +127,7 @@ def parse_texts(blk: bytes) -> Dict[int, str]:
 
 def read_carinet(data: bytes) -> Carinet:
     """Decode a whole CARINET file. Raises ValueError when the structure does not hold."""
-    if struct.unpack_from(">IH", data, 0) != (2, ROOT_TYPE):
-        raise ValueError("not a CARINET root block")
+    unit = unit_of(data)
     (s0, n0), (s1, n1) = struct.unpack_from(">HH", data, 8), struct.unpack_from(">HH", data, 12)
     blocks = []
     for i in range(n1):
@@ -128,12 +137,12 @@ def read_carinet(data: bytes) -> Carinet:
     events: Dict[int, Event] = {}
     block_id = struct.unpack_from(">I", data, s0)[0]        # S0[0]: the first 0x64 block
     while block_id:
-        blk = _block(data, block_id, EVENT_TYPE)
+        blk = _block(data, block_id, EVENT_TYPE, unit)
         for ev in parse_events(blk):
             events[ev.code] = ev
         block_id = struct.unpack_from(">I", blk, 0x0C)[0]    # +0x0C: next block of the chain
 
     texts: Dict[int, Dict[int, str]] = {}
     for b in blocks:
-        texts.setdefault(b.group, {}).update(parse_texts(_block(data, b.block_id, TEXT_TYPE)))
+        texts.setdefault(b.group, {}).update(parse_texts(_block(data, b.block_id, TEXT_TYPE, unit)))
     return Carinet(blocks, events, texts)

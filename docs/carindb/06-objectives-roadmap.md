@@ -15,7 +15,8 @@
 
 Discs used for evidence: DVD 21708 and 21734 (DB-REL 34, in `dataset/`); contributors added
 CDs 2952 (DB-REL 22), 21594 and a 2007 BeNeLux CD (DB-REL 34), and a North America CD 5944
-(DB-REL 26). All are listed in [`09-known-discs.md`](09-known-discs.md). Firmware: see
+(DB-REL 26), the eleven CDs of the 2013/14 set (DB-REL 34, CD-IDs 21425..21486), and DVDs 21729, 21730 and 21735
+(DB-REL 34; the image of 21735 was changed after mastering, ARCH-0105). All are listed in [`09-known-discs.md`](09-known-discs.md). Firmware: see
 [`../fw/03-firmware-provenance.md`](../fw/03-firmware-provenance.md).
 
 ## Evidence rules
@@ -106,7 +107,9 @@ Every block is readable except one group:
    (2026-09-29): RR reader found (`dbq` `0x21270`, `rpmod` `0x7490c`); param 0 = highest road
    class on the road layers (partial, GEO-0015). Left open: param 0 on area layers, the unit of the param-1
    scale, params 2–3 (not read by the RR code found), the meaning of the `0x07 +0x164`
-   trailer fields, whether the firmware reads the unreferenced `0x08` grid on 21734, DB-REL < 34.
+   trailer fields, whether the firmware reads the unreferenced `0x08` grid on 21734 (it may be left over from a change after
+   mastering, as on the image of 21735: ARCH-0107, hypothesis, decided by `discverify poi-patch`), why three `0x09` nodes on 21730 and 21735
+   store a finer item side than needed (GEO-0044, GEO-0045), DB-REL < 34.
 4. **Retire superseded code**: `decode_s2_links` (tile link, segment run, house numbers) replaces
    `decode_s2_coords` (kept, marked superseded); remove it with `oracle_s2_coords.py` and any
    script that treats `0x0E` as geometry.
@@ -164,7 +167,7 @@ Every block is readable except one group:
    Data side, first point 2026-11-05 (daglitch, CD-ID 5944, DB-REL 26): `+0x22` = 8 and
    `calibrate()` picks subrel 8 (51/60 vs 5/60 name hits), so `+0x22` is the sub-revision and not an
    offset (`04-cf1-codec.md`). Done 2026-11-23: `CarinVolume.subrel` reads `+0x22`, `calibrate()` stays
-   as a cross-check (`subrel_mismatch`); note that on the DVDs `+0x22` is 0x60 (96) while `calibrate()` returns 9 (FW-0038), so the two numbers are not the same quantity (CONFLICTS C12). Still to test on CD-IDs 2952 / 21594; the 20407 superblock has `+0x22` = `0x0060` (`09-known-discs.md`).
+   as a cross-check (`subrel_mismatch`); note that on the DVDs `+0x22` is 0x60 (96) while `calibrate()` returns 9 (FW-0038), so the two numbers are not the same quantity (CONFLICTS C12). Done on images 2026-12-29: eleven DB-REL 34 CDs have `+0x22` = 8 and need subrel 8 (CODEC-0031..CODEC-0033, `09-known-discs.md`). Still to test on CD-IDs 2952 / 21594, and on a disc where the sector unit and `+0x22` do not go together (unit 512 with `+0x22` < 9, or 2048 with 9 or more); the 20407 superblock has `+0x22` = `0x0060` (`09-known-discs.md`).
 10. **RR vs Mk3 `db_pub`**: diff the CF=1 decoders (the listings in `docs/fw/` are Mk3).
     Done for `0x00` (§9.11.12) and `0x14`–`0x1E` (§9.11.11); `0x0E` and `0x29` remain.
 

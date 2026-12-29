@@ -11,7 +11,7 @@
 
 | File | Function |
 |---|---|
-| `carin/parser/iso.py` | ISO 9660 reader (no mount), `CarinVolume` over `DB_0+DB_1` (DVD, 512-byte unit) or a single `/carindb` (CD, 2048-byte unit), `calibrate()` (detects `subrel`), `CarinBlock`, `find_bbox` (superseded: 98,304 rule, see `02-geo.md` §7.4), `to_wgs84`/`to_carin` |
+| `carin/parser/iso.py` | ISO 9660 reader (no mount; plain 2048-byte images and raw 2352-byte CD images, Mode 1 or Mode 2 Form 1), `CarinVolume` over `DB_0+DB_1` (DVD, 512-byte unit) or a single `/carindb` (CD, 2048-byte unit), `calibrate()` (detects `subrel`), `CarinBlock`, `find_bbox` (superseded: 98,304 rule, see `02-geo.md` §7.4), `to_wgs84`/`to_carin` |
 | `carin/parser/calibration.py` | `GeographicCalibrator` (Levenberg-Marquardt + grid search) |
 | `carin/parser/compression.py` | `CompressionAnalyzer`, `LzssSweep`, `sweep_lzss`, `decode_lzw`, `decode_lz4_block`, `entropy`, `plain_prefix`, `score_output` |
 | `carin/parser/cf1/` | **CF=1 bit-packing codec** — `decode_block(raw, table, dbrel, subrel, sector_size)` for `0x00`, `0x0E`, `0x14`–`0x16`, `0x1C`–`0x1E`; `decode_ctx` (same, returns the context for oracles); `encode_type0E`; `decode_s2_links` (`0x0E` S2 → `0x00` tile, segment run, house numbers); `probe.py` (per-disc `subrel` detection); parameterized by `RECORD_SIZE_TABLE` — see [`04-cf1-codec.md`](04-cf1-codec.md) |
@@ -19,7 +19,7 @@
 | `carin/parser/geometry.py` | `road_segments(data, table)`: WGS84 road segments of a decoded `0x00` tile with name, locality, display class; `tile_frame`, `header_bounds` — see [`02-geo.md`](02-geo.md) §8.3 |
 | `carin/parser/house_numbers.py` | `segment_house_numbers(data)`: per-segment house numbers of a `0x04` block (two sides, scheme), `tile_block_id`, `run_envelope` = the `0x0E` S2 even/odd summary — see [`03-road-network.md`](03-road-network.md) §6.4 |
 | `carin/parser/tmc.py` | TMC locations: `parse_0x17(payload, record_size)` (100 B on DB-REL 34, 56 B on DB-REL 26, read from `RECORD_SIZE_TABLE[0x46]`), `parse_0x18`, `decode_s12` (section 12 triples), `read_locations(vol)`; American longitudes folded to -180..180 |
-| `carin/parser/carinet.py` | `CARINET` (own block space): `read_carinet`, `parse_events` (`0x64`), `parse_texts` (`0x65`), `Event.quantifier` / `.update_class` |
+| `carin/parser/carinet.py` | `CARINET` (own block space): `read_carinet`, `unit_of` (512 or 2048-byte sectors, from the root block), `parse_events` (`0x64`), `parse_texts` (`0x65`), `Event.quantifier` / `.update_class` |
 
 | `carin/export/` | **routable export** of the street-level graph (`0x00`) and its layers: `tiles.parse_tile` (nodes, segments, S10 bans, S11 signposts, S13 marks of one decoded tile; coarse tiles with `level=`), `levels` (coarse segments and the street paths they are made of), `graph.build_graph` (joins tiles through the S6 twins, `components`), `cost.CostModel` (travel time: default speed for category 0, divisor per road type, junction delay), `router.Router` (edge-based Dijkstra with turn bans, for validation), `writers` (GeoPackage, CSV, OSM XML), `readers.read_gpkg` — see [`03-road-network.md`](03-road-network.md) §6.7. Stdlib only |
 
@@ -87,6 +87,20 @@ The disc scans the evidence registry runs are Rust subcommands (fast, low memory
 | `oracle-type00`, `oracle-scale-layers` | `oracle_type00.py`, `oracle_scale_layers.py` |
 | `tile00-relayout` | `check_tile00_relayout.py` (`Tile00` parse/build/check and the CF=1 encoder, `tile00.rs` / `enc00.rs`; no coarse tiles) |
 | `road-0e-links`, `house-numbers` | `road_0e_links.py`, `assert_house_numbers.py` + `check_house_numbers.py` |
+| `poi-patch` | none; was the `0x06` layer of an image changed after mastering (ARCH-0105..ARCH-0107) |
+
+`layout`, `system-blocks` and `frame-poi` need a profile of the disc (`src/profile.rs`: 21708, 21734, 21729, 21730, 21735). `--expect-fail NAME=N` pins a measured exception of one disc without loosening the rule for the others (`tools/discverify/README.md`).
+
+### Registry checks on CDs (Python, `evidence/checks/`)
+`discverify` has no raw-image reader and no profile for a CD, so the CD claims (ARCH-0077..0087, CODEC-0031..0033, ROAD-0056..0058, TMC-0031, TMC-0032) run Python scripts. All take the `.img` of a CloneCD set as it is, e.g. `uv run python evidence/checks/cd_layout.py dataset/GBR_IR_13_14.img --cd-id 21462`.
+
+| Script | Function |
+|---|---|
+| `cd_layout.py` | raw sector mode, PVD / `BIBLIOGR` / `ABSTRACT` identity, sector unit, block chain, system blocks at sectors 0..4, `0x13` |
+| `cd_countries.py` | `0x0A` country records and their copy in `0x07` SECTION_2 |
+| `sb_lists.py` | superblock lists against the blocks on the disc: `RECORD_SIZE_TABLE`, `BLOCK_TYPE_LIST`, `BLOCK_MAP`, `+0x2C`, coverage boxes; CD or DVD |
+| `subrel_links.py` | the CF=1 sub-revision, decided by the section 6 neighbour references of `0x00` and the S2 links of `0x0E` under subrel 8 and 9; CD or DVD |
+| `road_s4_graph.py`, `road_0e_links.py`, `assert_house_numbers.py`, `tmc_record_size.py`, `tools/verify/check_carinet.py` | the DVD checks, unchanged for DVDs |
 
 Two ignored `cargo test` cases replay Python results on byte-mutated blocks and tiles (`tools/discverify/tests/*_fixture.py`) so the failure branches are compared too.
 

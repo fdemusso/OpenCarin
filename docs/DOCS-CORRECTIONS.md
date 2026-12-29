@@ -108,11 +108,11 @@ Appended section "Resolved in the source docs" with the outcome for C1..C16.
 | Item | Why it stays open | Where marked |
 |---|---|---|
 | Superblock `+0x24` is a `{0x68, 31}` descriptor or a BLOCK_ID (C2) | no registry claim covers either reading | 01 §3.1 |
-| BLOCK_MAP has 25 entries but 30 types are present (C3) | the registry says 25 (ARCH-0012) and does not say which 5 types are missing | 01 §3.1 |
+| BLOCK_MAP has 25 entries but 30 types are present (C3) | settled 2026-12-29: `0x08`, `0x09`, `0x19`, `0x1A`, `0x1B` have no entry (ARCH-0084) | 01 §3.1 |
 | `0x00` S3 holds level groups (C7) | semantics in 03 §6.7 have no claim | 06 section 2 table |
 | `0x10` S1 record size 20 vs 40 B | GEO-0025 partial, no check of the record size alone | 01 §4.4.1, 3.2.1 |
 | COUNTRY_ID "ISO 3166 English-name order" | only six values compared; UN-list hypothesis (issue #26) | 01 §4.4 |
-| 13-bit vs 15-bit `val1` on CDs; which of subrel / sector unit selects the width | sub-revision and unit always change together on the four discs | 04 §9.11.7 (unchanged text) |
+| 13-bit vs 15-bit `val1` on CDs; which of subrel / sector unit selects the width | sub-revision and unit always change together on the four discs; the widths on DB-REL 34 CDs are now verified (CODEC-0032, CODEC-0033), the question stays open there too | 04 §9.11.7 |
 | Mk3 vs RR decoder for `0x0E`, `0x29` | CODEC-0022 unknown | 04 banner, 06 item 10 |
 | Everything resting on CDs, DVD 21734, 2007 CD, CD-ID 5944 | CDs and contributor discs are not local; DVD 21734 is (`dataset/High_2019_WE_SC_SL.bin`, see `evidence/DISC-COVERAGE.md`); claims partial / external | all files, per claim |
 | Layer parameters 1-3, `+0x164` trailer, category codes | GEO-0016..-0018, -0028 | 02 §7.3, §8.4 |

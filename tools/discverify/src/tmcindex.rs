@@ -69,7 +69,8 @@ pub fn chain(heads: &HashMap<u32, (u32, u32)>) -> Vec<u32> {
 
 pub fn countries(disc: &Disc) -> HashMap<u16, String> {
     let mut out = HashMap::new();
-    for sector in [9u32, 13] {
+    let cd = crate::profile::cd_id(disc);
+    for sector in crate::profile::system_for(cd.as_deref()).country_blocks.map(|b| b >> 8) {
         let ln = be32(disc.raw(sector as usize, 1), 0) & 0xFF;
         let p = payload(disc, sector, ln);
         let (off, cnt) = (be16(&p, 0x0C) as usize, be16(&p, 0x0E) as usize);
