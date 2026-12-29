@@ -4,6 +4,12 @@ Every disc that a finding in these docs rests on, with what is established about
 from the issues and PRs so that nothing has to be looked up there (2026-11-23). "Who" is the
 contributor who checked it; the images themselves are not in the repo except where `dataset/` says.
 
+Rows marked **local 2026-12-29** were read by karpilin from own images (the eleven CDs of the
+BMW HIGH 2013/14 set and three BMW HIGH DVDs), with `carin/parser` in a container over read-only
+images. The numbers are measured unless a line says "inferred". The measuring scripts are not in
+the repo and no registry claim covers these rows yet. Details per disc are in the sections below
+the table.
+
 | CD-ID | Media | DB-REL | Unit | Content / build | Checked by | Notes |
 |---|---|---|---|---|---|---|
 | 21708 | DVD (`DB_0` + `DB_1`) | 34 | 512 | `eur_hw_her_bmw_14q4_20150721a_w`, Navteq, BMW, Europe | repo | the reference disc; superblock `+0x22` = `0x0060` (96), `calibrate()` returns subrel 9 (FW-0038); `0x13` text 589 B |
@@ -13,8 +19,20 @@ contributor who checked it; the images themselves are not in the repo except whe
 | (2007 Master CD) | CD, 392,500,224 B | 34 | 512 | `bnl_hw_ta_audi_0701_20070726p`, TeleAtlas, Audi, BeNeLux; conversion tool `prince_1.1_20070711` | Tintom1 | `0x13` at sector 2 (CF 2); `0x17`/`0x18` TMC tables (14); `CARINET` 750,592 B; `COVERAGE` 2 |
 | 5944 | CD, single `/carindb` | **26** | 2048 | `us1-10_hw_nt_ald_02I_20021105b`, Navtech 2002, North America, Range Rover P38 | daglitch | superblock `+0x22` = 8; `0x13` at sector 1 (CF 0); 44-byte country record, US = `0xE0`; 56-byte `0x17` record; no `0x19`/`0x1A`/`0x1B` |
 | 20407 | unofficial map of Russia, BMW 2010 | 34 | 512 | not decoded | lugovskovp | superblock below: `+0x22` = `0x0060` |
-| 21462 | official map `GBR_IR_13_14` | 34 | ? | UK / Ireland | lugovskovp | only the speed constants (issue #1) |
-| 21486 | official map `SPA_POR_13_14` | 34 | ? | Spain / Portugal | lugovskovp | Gibraltar `LEFT_HAND` = 0 (issue #25) |
+| 21462 | CD, single `/carindb`, official map `GBR_IR_13_14` | 34 | 2048 | `gbr_nok_nok_12Q4_20130418p`; ie, gb | lugovskovp; karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; speed constants 500/300/1000/500 (issue #1); no `0x17`/`0x18` (no TMC); `0x13` text 467 B |
+| 21486 | CD, single `/carindb`, official map `SPA_POR_13_14` | 34 | 2048 | `sppo_nok_nok_12Q4r_20130502p` (path `/test/`); es, gi, pt | lugovskovp; karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; Gibraltar `LEFT_HAND` = 0 confirmed (issue #25); `0x13` text 524 B |
+| 21425 | CD, `BNL_13_14` | 34 | 2048 | `bnl_nok_nok_12Q4_20130128p`; be, lu, nl | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; coverage boxes A and B differ; `0x13` text 502 B |
+| 21426 | CD, `CE_13_14` | 34 | 2048 | `ceu_nok_nok_12Q4_20130301p`; de, fr, it, li, at, ch | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; `0x13` text 515 B |
+| 21429 | CD, `GER_13_14` | 34 | 2048 | `deu_nok_nok_12Q4_20130205p`; de | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; the only CD of the set with `0x19`/`0x1A`/`0x1B` (274 / 1 / 1); boxes A = B; `0x13` text 589 B |
+| 21430 | CD, `GRE_IT_13_14` | 34 | 2048 | `ita_nok_nok_12Q4_20130301p`; gr, it, sm, va | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; boxes A = B; `0x13` text 500 B |
+| 21431 | CD, `SCA_13_14` | 34 | 2048 | `scn_nok_nok_12Q4_20130205p`; dk, no, fi, se | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; `0x13` text 510 B |
+| 21435 | CD, `EE_13_14` | 34 | 2048 | `eeu_nok_nok_12Q4_20130205p` (`.reduced_hnr.cpr`); bg, cz, ee, hr, lv, lt, hu, pl, ro, si, sk | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; `BLOCK_MAP` entry for `0x04` is 0 / 0 although 26,562 such blocks exist; all `0x0E` blocks CF 0; `0x13` text 508 B |
+| 21440 | CD, `N_FR_13_14` | 34 | 2048 | `fra_nok_nok_12Q4_20130411p-n`; ad, es, fr, mc, ch | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; `0x13` text 502 B |
+| 21441 | CD, `S_FR_13_14` | 34 | 2048 | `fra_nok_nok_12Q4_20130411p-s`; ad, es, fr, mc, ch | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; same countries as 21440, only the `-n` / `-s` suffix tells them apart; `0x13` text 502 B |
+| 21475 | CD, `MRE_13_14` | 34 | 2048 | `eurl_nok_nok_12Q4_20130418p` ("europe-light"); 24 countries | karpilin (local 2026-12-29) | `+0x22` = 8, `calibrate()` 8; `0x0A` has no section 3; `0x07` category list is only [48]; most TMC of the set (2,689 `0x17` blocks); `0x13` text 513 B |
+| 21729 | DVD (`DB_0` + `DB_1`) | 34 | 512 | `weu_hw_her_bmw_2016_q4_20170125b`, navteq, BMW, Western Europe; 43 countries | karpilin (local 2026-12-29) | `+0x22` = `0x0060`, `calibrate()` 9; `0x13` text 610 B; 333,513 blocks |
+| 21730 | DVD (`DB_0` + `DB_1`) | 34 | 512 | `eeu_hw_her_bmw_2016_q4_20170120b`, navteq, BMW, Eastern Europe; 42 countries (no gi) | karpilin (local 2026-12-29) | `+0x22` = `0x0060`, `calibrate()` 9; `0x13` text 610 B; 354,851 blocks; `0x0A` at sectors 9 and 14 |
+| 21735 | DVD (`DB_0` + `DB_1`), image `HIGH_2019_13092018_POI_20210715.iso` | 34 | 512 | `eeu_hw_her_bmw_2017_q4_20180430b`, navteq, BMW, Eastern Europe; 42 countries (no gi) | karpilin (local 2026-12-29) | Eastern Europe sister of 21734, **not** 21734; `+0x22` = `0x0060`, `calibrate()` 9; `0x13` text 608 B; 388,659 blocks; the image is a **modified** copy (POI layer added 2021-07-15, see below) |
 | (a DB-REL 30 disc) | ? | 30 | ? | ? | lugovskovp | `0x13` 16-byte constant seen on it |
 
 ## Superblock of CD-ID 20407 (screenshot, lugovskovp, issue #6)
@@ -39,5 +57,258 @@ Sector 0, 512-byte unit, read from a hex editor:
   `0x13` constant (111,111,111 × 1..4) they are not a simple pattern; meaning unknown. Not compared
   with the other discs yet.
 - Before this disc was seen, the 16-bit width could only be inferred for it. It is the data
-  point the roadmap (item 9) asked for, but it does not test the `< 9` branch; that needs CD-ID
-  21594 (needs subrel 8, DB-REL 34) or CD-ID 2952.
+  point the roadmap (item 9) asked for, but it does not test the `< 9` branch. That branch is now
+  tested on the eleven 2013/14 CDs (next section). The superblocks of CD-ID 21594 and CD-ID 2952
+  themselves are still not read.
+
+## BMW HIGH 2013/14 CD set (CD-IDs 21425..21486, local 2026-12-29)
+
+Eleven CloneCD images (`.ccd` / `.cue` / `.img` / `.sub`), folder "BMW HIGH Navigation CD 2013-2014 -
+VDO Dayton". A second copy of `GBR_IR_13_14` from another source is byte-identical (`.img`, `.sub`,
+`.ccd`, `.cue`).
+
+### The `< 9` branch of `+0x22`
+
+All eleven are DB-REL 34 with superblock `+0x22` = `0x0008`, and the data needs subrel 8:
+
+```
+0x20  00010008 0068001F 00A6005D 08000001      every CD of the set
+0x20  00010060 0068001F 00A6005D 02000001      the DVDs (21708, 20407, 21729, 21730, 21735)
+```
+
+- `calibrate()` returns 8 with `subrel_mismatch` False on all eleven (name-pointer score 1.000 at
+  subrel 8, 0.02..0.17 at subrel 9, 42..48 tiles sampled per disc).
+- Every type `0x00` tile of every disc was decoded and run through `check()` of
+  `tools/verify/oracle_type00.py`: CF=0 21,174 / 21,174; CF=1 at subrel 8 393,241 / 393,241; CF=1 at
+  subrel 9 7,498 (1.9%).
+- The 1.9% are not correct decodes. The oracle does not look at the section 6 neighbour
+  references. With a check added that S6 `+8` names an existing `0x00` block and `+12` a record of
+  its S6, on 16,807 evenly spaced tiles: every reference is good at subrel 8, none at subrel 9
+  (GBR_IR: 40,017 / 40,017 against 0 / 40,017).
+- `0x0E` S2 links (13-bit against 15-bit `val1`), all blocks: CF=1 at subrel 8 28,792,548 /
+  28,792,548 links good in 93,899 / 93,899 blocks; at subrel 9 1.1% of links and no block fully
+  good; CF=0 9,081,297 / 9,081,297.
+- So a DB-REL 34 disc with `+0x22` < 9 exists and takes the 14 / 13-bit widths (the case CODEC-0013
+  lists as untested). **Still open:** on every one of these CDs subrel 8 comes with the 2048-byte
+  unit, so the data cannot say which of the two selects the widths. That needs a disc with 512 and
+  < 9, or 2048 and >= 9.
+- `+0x2C` (u16) is `0x0800` on all eleven CDs and `0x0200` on every 512-unit superblock seen
+  (21708, 20407, 21729, 21730, 21735). It looks like the sector unit in bytes, not the
+  "BLOCK_ID -> sector 512, length 1" of `01-architecture.md` §3.1. Inferred from the data; no
+  firmware reader is known. To check: the 2007 Master CD (expected `0x0200`), 21594 and 2952
+  (expected `0x0800`).
+
+### Identity and format
+
+| CD-ID | Disc | `/carindb` bytes (2048-byte sectors) | Blocks | `0x00` tiles (CF=1) | CF 0 / 1 | PVD created (2013) |
+|---|---|---|---|---|---|---|
+| 21425 | BNL | 204,085,248 (99,651) | 35,063 | 12,542 (12,289) | 17,372 / 17,691 | 04-08 |
+| 21426 | CE | 659,111,936 (321,832) | 116,070 | 42,475 (40,940) | 58,554 / 57,516 | 04-08 |
+| 21429 | GER | 658,794,496 (321,677) | 113,595 | 40,393 (38,315) | 60,272 / 53,323 | 04-08 |
+| 21430 | GRE_IT | 637,528,064 (311,293) | 119,118 | 50,112 (45,187) | 57,229 / 61,889 | 04-08 |
+| 21431 | SCA | 623,865,856 (304,622) | 120,612 | 44,044 (42,355) | 68,826 / 51,786 | 04-08 |
+| 21435 | EE | 733,470,720 (358,140) | 112,752 | 49,032 (47,791) | 59,448 / 53,304 | 04-08 |
+| 21440 | N_FR | 530,937,856 (259,247) | 96,686 | 35,403 (34,632) | 44,611 / 52,075 | 04-12 |
+| 21441 | S_FR | 620,869,632 (303,159) | 113,566 | 43,116 (42,264) | 50,158 / 63,408 | 04-12 |
+| 21462 | GBR_IR | 430,526,464 (210,218) | 72,065 | 25,627 (24,558) | 38,083 / 33,982 | 04-18 |
+| 21475 | MRE | 549,552,128 (268,336) | 82,035 | 20,296 (17,266) | 45,499 / 36,536 | 04-26 |
+| 21486 | SPA_POR | 734,840,832 (358,809) | 134,108 | 51,375 (47,644) | 78,135 / 55,973 | 05-03 |
+
+The same on all eleven:
+
+- **Not CD-i Bridge.** PVD system id `CD_<CD-ID>_5001` (not `CD-RTOS CD-BRIDGE`), volume `NAV_DB`,
+  set `CARIN`, publisher `MapScape B.V.`, preparer `Digital Maps`, no `CDI` directory. Every sector
+  is Mode 2 Form 1 (user data at +24), submode `0x08`, file / channel 0 / 0, no `0x88` end-of-file
+  submode, no Form 2 sector. These are CloneCD images of unknown origin, so whether this is how the
+  discs were pressed could not be determined.
+- Root files: `BIBLIOGR` (LBA 22, 144 B), `COPYRIGH` (622 B, ©2013 Continental Automotive GmbH),
+  `ABSTRACT` (645..657 B), `CARINET` (757,760 B), `carindb` (LBA 395).
+- `BIBLIOGR`: `DB-REL 34`, `BSW-REL 91.0 91.1 92.5 92.7 92.8 93.0 93.1 93.3 93.6 94.0 94.3 95.3 95.6
+  95.7 95.8 96.0 96.1 96.2 97.0 98 10 11`.
+- `ABSTRACT`: `Tool :5001`, `Medium :Master CD`, `Type :non C-IQ`, `Event Texts
+  :carinet16s2048.20080318`. The probed unit (2048) agrees with it.
+- `CARINET` is byte-identical on all eleven (SHA-256 `563ace5e…2549322`) and counts in 2048-byte
+  sectors with root BLOCK_ID `0x00000001`; `carin/parser/carinet.py` hard-codes 512 and root id 2
+  and rejects it. With both overridden it parses to 1,493 events in 11 sets, 49 blocks.
+- The block chain covers `/carindb` with no gap. **No CF=2 (zlib) block on any disc**; the longest
+  block is 8 sectors.
+- System blocks `0x12`, `0x13`, `0x07`, `0x0B`, `0x0A` at sectors 0..4, one sector each, CF 0. So
+  `0x13` is at **sector 1, plain**, as on CD-ID 5944 (DB-REL 26), and not at sector 2 zlib as on the
+  DVDs. Its 16-byte constant is 111,111,111 × 1..4.
+- `RECORD_SIZE_TABLE` `{0xA6, 93}`, every value equal to the DVD table (`T[0x46]` = 100).
+- `0x13` text: `oem: nok` on every disc; BMW is named nowhere on the discs, only in the folder
+  name. `supplier: navteq` is filled in only on GBR_IR, SPA_POR and MRE and blank on the other
+  eight. Conversion tool `prod_<date>/nok2012q2`. Only GBR_IR lacks the line "rds/tmc included".
+
+### Country records (`0x0A`, one plain block at sector 4, 56-byte records)
+
+- 68 records over the eleven discs. `LEFT_HAND` (`+0x24`) is 1 only for ie and gb (GBR_IR and
+  MRE). **Gibraltar is 0** on SPA_POR and on MRE (issue #25, ARCH-0028).
+- The four u16 at `+0x1C` ("speed constants", issue #1) are 500, 300, 1000, 500 in all 68 records;
+  the four u32 at `+0x08` are 11, 22, 33, 44. There is no `europe` record.
+- Every `COUNTRY_ID` matches the repo table. `0x07` SECTION_2 matches the `0x0A` fields on all 68.
+- `COVERAGE` (`+0x2C`) is 0 on every record, a third pattern next to the DVDs (3 / 1) and the
+  2007 CD (2 / 0). REGION is `---` (`2D 2D 2D 00` at `+0x32`), three characters, not `--`.
+
+### Superblock lists
+
+- Coverage boxes A (`+0x34`) and B (`+0x50`) differ on nine discs and are **equal** on GER and
+  GRE_IT. N_FR and S_FR have almost the same boxes, so the box does not tell north from south.
+- `BLOCK_TYPE_LIST` `{0x68, 31}` is not "the types present": ten discs list `0x19` / `0x1A` / `0x1B`
+  and hold no such block (only GER does). GBR_IR omits `0x17` / `0x18`, which it lacks.
+- `BLOCK_MAP` is `{0x21C, 25}` (23 on GBR_IR). The types that never get an entry are `0x08`, `0x09`,
+  `0x19`, `0x1A`, `0x1B`, also where they exist (GER, DVD 21735). On a disc with 30 types that is
+  the 5 missing entries of CONFLICTS C3; for 21708 this is inferred, not read.
+
+### TMC and POI
+
+| Disc | `0x17` / `0x18` blocks | TMC tables | Location records | `0x06` blocks / records |
+|---|---|---|---|---|
+| BNL | 145 / 2 | be, nl | 16,739 | 619 / 195,687 |
+| CE | 1,118 / 4 | at, ch, de, it | 117,245 | 1,583 / 514,405 |
+| EE | 142 / 1 | cz | 17,324 | 2,646 / 698,399 |
+| N_FR | 234 / 2 | fr, ad | 24,895 | 1,215 / 312,807 |
+| S_FR | 234 / 2 | fr, ad | 24,895 | 1,332 / 359,226 |
+| GBR_IR | 0 / 0 | none | 0 | 1,657 / 466,364 |
+| GER | 396 / 1 | de | 45,865 | 1,520 / 505,722 |
+| GRE_IT | 457 / 1 | it | 41,416 | 1,502 / 410,698 |
+| SCA | 751 / 4 | dk, fi, no, se | 86,314 | 1,908 / 226,271 |
+| SPA_POR | 299 / 1 | es | 26,200 | 1,287 / 322,460 |
+| MRE | 2,689 / 14 | ad at be ch cz de dk es fi it nl no se fr | 288,717 | 2,084 / 302,531 |
+
+MRE road tiles reference TMC table `0x0AC` (UK), which the disc does not carry (2,210 of 43,272
+sampled triples). The `0x07` category list has 44 codes on ten discs and only [48] on MRE.
+
+### Repo checks run on 21462 and 21486
+
+Through a wrapper that lets the Python checks open a bare `carindb` (subrel 8, unit 2048):
+
+| Check | GBR_IR (21462) | SPA_POR (21486) |
+|---|---|---|
+| `road_s4_graph` (ROAD-0001), stride 100 | 256 tiles, 42,723 segments, 0 bad nodes | 502 tiles, 78,012 segments, 0 bad |
+| `road_0e_links` (ROAD-0038), stride 100 | 93 blocks, 30,088 links, 0 bad | 160 blocks, 45,009 links, 0 bad |
+| `check_house_numbers` (ROAD-0045): tile link | 23,421 / 23,421 | 39,868 / 39,868 |
+| same: `0x0E` range inside the `0x04` envelope | 9,584 / 9,647 = 99.3% | 11,519 / 11,667 = 98.7% |
+| `oracle_type0e`, 300 blocks | 300 / 300 | 300 / 300 |
+| `oracle_scale_layers`, all blocks | 2,822 / 2,830 | 6,600 / 6,600 |
+| `check_tmc_locations --s12`, stride 100 | no TMC on the disc | 9,330 / 9,330 triples resolved |
+
+Not explained:
+
+- 22 `0x1D` blocks fail the scale-layer `s1_xy` rule (GBR_IR 8, SCA 10, BNL 2, N_FR 1, S_FR 1), CF=0
+  ones included. The examples printed all hold the same point X, Y = 1888006299, 424957971.
+- `Tile00.parse` rejects some valid tiles (10 of 514 sampled on SPA_POR: "S2[1] +6: 4 is not a
+  record boundary of S14").
+- `check_spatial_index.py` and `check_tmc_index.py` do not run on CDs (hard-coded sector numbers),
+  so GER's `0x19`..`0x1B` blocks are unchecked. `discverify` was not tried on the CDs.
+
+### Image hashes (SHA-256 of the `.img`, raw 2352-byte sectors)
+
+| CD-ID | `.img` bytes | SHA-256 |
+|---|---|---|
+| 21425 | 235,388,160 | `6b3c9aeca28a16262b518af3173a62c743b86cabd53bcfb560798ebd6d19094b` |
+| 21426 | 757,983,744 | `aa8a1062321fe632a75ae7b342374c1ce14970b6875dba8c7dd906f9bd3de6ac` |
+| 21429 | 757,607,424 | `1b0fbe7cfb18659e089049d9a499becc81179b461e775ce081044880155d537a` |
+| 21430 | 733,184,256 | `733702d8674199b837704edc414735594dc8cc799ed33f1b3235a428d389df3b` |
+| 21431 | 717,491,712 | `526df09f685528ccd2b34ef8baa5697ad8a146f31406b6845a4b73cbd697cae0` |
+| 21435 | 843,370,752 | `ac85b0f5f7ff6653b0f4e50a9bb7cc76770f0c002b5f80292084d218c5196ac2` |
+| 21440 | 610,767,360 | `3f8912939a8a619fbca0de4508bb7f8231db4bd8f6eae052f57af0396a3bb5a2` |
+| 21441 | 714,067,200 | `b781eab1f965e7ffa23a6786de42a3889cdc7370d45cfc6d88d63aa6b7b70208` |
+| 21462 | 495,462,912 | `526369a76d4231351634b01f3c35f07a3cc4b3d991d4d1b780baf2b8e54f3899` |
+| 21475 | 632,142,336 | `7e52e04312fba29a6a3d2619efdfef7dfaadda9996f22138b09bb0d67b2d445d` |
+| 21486 | 844,951,296 | `a3ece467b6ca5e563642e9d2fb0af045d49a815101b1e6b42b501cbdb29dc02a` |
+
+## DVDs 21729, 21730 and 21735 (local 2026-12-29)
+
+All three: `DB_0` + `DB_1`, DB-REL 34, unit 512, `BSW-REL 10 11`, `+0x22` = `0x0060`, `calibrate()` 9,
+`carinet16s512.20080318` with the same 750,592-byte `CARINET`, RST `{0xA6, 93}` equal to the 21708
+table, `BLOCK_MAP` `{0x21C, 25}`, S0 = `0x304`, types `0x00`..`0x1E` without `0x05`, block chain
+without gaps, `LEFT_HAND` set only for ie and gb. 21729 and 21730 sit in a folder labelled
+"DVD 2018" but carry 2016 Q4 data mastered on 2017-02-10.
+
+| | 21729 | 21730 | 21735 |
+|---|---|---|---|
+| Image | `NAV_DB_21729.ISO`, 4,689,526,784 B | `NAV_DB_21730.ISO`, 4,703,387,648 B | `HIGH_2019_13092018_POI_20210715.iso`, 4,629,286,912 B |
+| SHA-256 | `5a63c9f81488c090e6f26f670d4db9c72bfdf830ad887bbdab176754c1dc4467` | `32a52d20d58e61931b13c53795186a8dfc4bdce70fe237e830e04a08a2c1d313` | `671bd71c89c0c5107f7e3eb115e3183703c1d5bd07073daa839becbffcc6cf45` |
+| PVD system id / created | `DVD9_21729_5001` / 2017-02-10 | `DVD9_21730_5001` / 2017-02-10 | `DVD9_21735_5001` / **2021-07-15** |
+| Build | `weu_hw_her_bmw_2016_q4_20170125b` | `eeu_hw_her_bmw_2016_q4_20170120b` | `eeu_hw_her_bmw_2017_q4_20180430b` |
+| Conversion tool | `bladerunner_20170106_1` | `bladerunner_20170106_1` | `bladerunner_20180330` |
+| `DB_0` bytes (sectors) | 2,147,446,272 (4,194,231) | 2,147,436,032 (4,194,211) | 2,147,436,544 (4,194,212) |
+| `DB_1` bytes (sectors) | 1,357,813,760 (2,651,980) | 1,138,488,832 (2,223,611) | 1,432,054,784 (2,796,982) |
+| `DB_1` first BLOCK_ID | `0x40000023` | `0x40000032` | `0x4000001D` |
+| Blocks | 333,513 | 354,851 | 388,659 |
+| CF 0 / 1 / 2 | 23,069 / 105,181 / 205,263 | 47,602 / 124,768 / 182,481 | 65,113 / 131,249 / 192,297 |
+| `0x00` tiles (CF=1) | 96,782 (90,331) | 115,599 (106,800) | 122,631 (113,125) |
+| Coverage box A | -28.83, 27.64 .. 149.99 E, 70.48 N | -9.16, 34.81 .. 150.00 E, 80.62 N | as 21730 |
+| Coverage box B | -28.83, 27.64 .. 18.86 E, 60.83 N | 4.59, 34.81 .. 150.00 E, 80.62 N | as 21730 |
+| `0x13` (sector 2, CF 2) text | 610 B | 610 B | 608 B |
+| Countries (`0x0A`) | 43 + `europe`; blocks at sectors 9, 13 | 42 + `europe` (no gi); sectors 9, 14 | as 21730 |
+| `0x06` blocks / records | 2,858 / 2,274,231 | 7,511 / 2,486,980 | 18,278 / 5,645,790 |
+| `0x07` category list (40 codes) | ascending, as 21708 | ascending | code 28 where 48 should be, as on 21734 |
+| `0x17` blocks / location records | 958 / 308,330 | 958 / 308,330 | 1,076 / 347,938 (as 21734) |
+| `0x19` records / blocks | 92,320 / 279 | 92,326 / 279 | 93,199 / 282 |
+| TPD directory | `NCCBEUFNM_EUW_20170209` | `NCCBEUFNM_EUE_20170209` | `NCCBEUFNM_EUE_20180508` |
+
+Superblock, first `0x60` bytes (21730 and 21735 are identical up to `0x21F`; only `BLOCK_MAP`
+pointers differ after that):
+
+```
+21729  00000001 00120000 00600001 00000801   000C0012 00000201 00010022 0000000C
+       00010060 0068001F 00A6005D 02000001   00000000 00636970 0926F69C 3B99D4FE
+       17569F41 00000701 000C0012 021C0019   00636970 0926F69C 102D9618 1424A443
+21730  00000001 00120000 00600001 00000801   000C0011 00000201 00010022 0000000C
+       00010060 0068001F 00A6005D 02000001   00000000 06E679AA 0B86DA30 3B9A7ACA
+       1AB2A3C0 00000701 000C0011 021C0019   0B746788 0B86DA30 3B9A7ACA 1AB2A3C0
+```
+
+### 21735: a remastered image with an added POI layer
+
+`HIGH_2019_13092018_POI_20210715.iso` is CD-ID 21735 (`BIBLIOGR`, `ABSTRACT`, PVD), the Eastern
+Europe disc of the release whose Western Europe disc is 21734 (`weu_…_2017_q4_20180430b`). It is not
+the image as mastered:
+
+- The PVD carries an UltraISO signature and the date 2021-07-15; `DB_0` and `DB_1` are dated
+  2021-07-15, the other root files 2018-05-09. Publisher and preparer are in upper case.
+- After the last `0x19` block (sector 6,817,926), where 21729 and 21730 end, come 43 `0x08`, 6,427
+  `0x09` and 10,371 `0x06` blocks (173,359 sectors, 88,759,808 B).
+- The `0x07` directory's POI layer points at the new grid (`0x68088730`); `BLOCK_MAP` still names
+  the old one (`0x26B2EB60`), which stays on the disc unreferenced (6 `0x08`, 2,114 `0x09`, 7,907
+  `0x06` blocks; `discverify lint` counts 10,024 unreachable blocks, 0 on the other two DVDs).
+- The new layer repeats all 2,806,167 original POI records (the 4 bytes at `+0x0C` differ on 293,914
+  of them) and adds 33,456 records of category 28 with zero link and zero POI_ID, between 19.9 and
+  158.7 E, 42.0 and 69.5 N, densest near 35..40 E, 55..60 N. What they are could not be
+  determined: they have no name or detail record.
+- No unmodified 21735 is available, so other in-place edits cannot be ruled out; the structural
+  checks show none.
+
+**Consequence for 21734 (inferred; that image was not at hand for this check).**
+`dataset/High_2019_WE_SC_SL.bin` shows the same three signs: category 28 in place of 48, zero-link
+`0x06` records, and an unreferenced old `0x06` grid (`evidence/DISC-COVERAGE.md` differences 3 to 5,
+`02-geo.md` §7.3). Its count fits "every original record twice, plus the additions":
+(5,118,481 - 68,353) / 2 = 2,525,064 exactly. Those differences from 21708 may therefore be a later
+patch and not the edition. To check on 21734: whether the PVD holds "ULTRAISO", whether `0x06`
+blocks follow the last `0x19` block, and whether `BLOCK_MAP`'s `0x06` index is still `0x32F1E060`.
+
+### `discverify` on the three DVDs
+
+| Check | 21729 | 21730 | 21735 |
+|---|---|---|---|
+| `subrel --expect 9` | pass | pass | pass |
+| `oracle-type00`, all tiles | pass | pass | pass |
+| `oracle-scale-layers` | pass | 2 of 13,827 fail (`0x16`, CF=1) | 2 of 13,958 fail |
+| `tmc-locations` | pass | pass | pass |
+| `tmc-locations --s12 --stride 100` | pass | fail: 1,726 of 82,500 codes not in their table (limit 1%) | pass |
+| `tmc-index`, `--geometry` | pass | crash; pass with the sector fix | crash; pass with the sector fix |
+| `country-s2` | pass | pass | pass |
+| `spatial-index` | pass | 2 nodes fail | 1 node fails |
+| `lint`: bad pointers | 0 of 451,154,624 | 0 of 364,895,464 | 0 of 394,133,874 |
+
+- `layout`, `system-blocks` and `frame-poi` fail on all three because `src/profile.rs` has no
+  profile for these CD-IDs; no structural failure was found behind those.
+- The crashes: `discverify` assumes `0x0A` at sectors 9 and 13. The Eastern Europe discs have it at
+  9 and 14, with 17 letters per `0x0B` block (not 18) and 42 `0x07` S2 records (not 43). With those
+  three constants changed in a scratch copy the checks run.
+- The scale-layer and spatial-index failures are on both Eastern Europe discs, so the POI patch did
+  not cause them. The scale-layer case looked at is a point one 64-unit step outside its tile near
+  29.5 E, 50.3 N. Not explained.
+- The UK TMC table starts at code 32000 on 21729 and 21730, and at 1 on 21735.
