@@ -66,8 +66,7 @@ Sector 0, 512-byte unit, read from a hex editor:
 ## BMW HIGH 2013/14 CD set (CD-IDs 21425..21486, local 2026-12-29)
 
 Eleven CloneCD images (`.ccd` / `.cue` / `.img` / `.sub`), folder "BMW HIGH Navigation CD 2013-2014 -
-VDO Dayton". A second copy of `GBR_IR_13_14` from another source is byte-identical (`.img`, `.sub`,
-`.ccd`, `.cue`).
+VDO Dayton".
 
 ### The `< 9` branch of `+0x22`
 
