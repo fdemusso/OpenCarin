@@ -114,6 +114,75 @@ def test_raw_carindb_opens_and_walks_with_a_512_byte_unit(tmp_path):
     assert vol.block(starts[3][0]).type == 0x04
 
 
+def _iso_with(carindb):
+    """A plain ISO 9660 image (2048-byte sectors): PVD at LBA 16, root directory at 17, /carindb from 18."""
+    def record(name, lba, size, flags=0):
+        r = bytearray(33 + len(name) + (len(name) + 1) % 2)
+        r[0], r[25], r[32] = len(r), flags, len(name)
+        struct.pack_into("<I", r, 2, lba)
+        struct.pack_into("<I", r, 10, size)
+        r[33:33 + len(name)] = name
+        return bytes(r)
+
+    pvd = bytearray(2048)
+    pvd[:6] = b"\x01CD001"
+    pvd[8:40], pvd[40:72] = b"CD_99999_5001".ljust(32), b"NAV_DB".ljust(32)
+    pvd[156:190] = record(b"\0", 17, 2048, 2)
+    root = record(b"\0", 17, 2048, 2) + record(b"\1", 17, 2048, 2) + record(b"carindb;1", 18, len(carindb))
+    return bytes(16 * 2048) + bytes(pvd) + root.ljust(2048, b"\0") + carindb.ljust(-(-len(carindb) // 2048) * 2048, b"\0")
+
+
+def _raw_cd(iso, mode):
+    """The same image as raw 2352-byte sectors, with sync, address, mode byte and 0xEE for the EDC/ECC."""
+    out = bytearray()
+    for i in range(0, len(iso), 2048):
+        subheader = b"\x00\x00\x08\x00" * 2 if mode == 2 else b""
+        sector = b"\x00" + b"\xff" * 10 + b"\x00" + b"\x00\x02\x00" + bytes([mode]) + subheader + iso[i:i + 2048]
+        out += sector.ljust(2352, b"\xee")
+    return bytes(out)
+
+
+@pytest.mark.parametrize("mode", [1, 2])
+def test_raw_cd_image_reads_like_the_plain_iso(tmp_path, mode):
+    from carin.parser.iso import IsoImage, open_image
+    db = tmp_path / "carindb"
+    starts = _chain_file(db, 2048)
+    carindb = db.read_bytes()
+    plain, raw = tmp_path / "disc.iso", tmp_path / "disc.img"
+    plain.write_bytes(_iso_with(carindb))
+    raw.write_bytes(_raw_cd(plain.read_bytes(), mode))
+    a, b = IsoImage(str(plain)), open_image(str(raw))
+    assert (a.raw_mode, b.raw_mode) == (None, mode)
+    assert (b.system_id, b.volume_id) == ("CD_99999_5001", "NAV_DB") == (a.system_id, a.volume_id)
+    assert a.files == b.files
+    f = b.files["/carindb"]
+    for offset, length in [(0, 8), (2040, 16), (2048, 2048), (100, 9000), (f.size - 5, 100), (f.size, 1)]:
+        assert b.read(f, offset, length) == a.read(f, offset, length) == carindb[offset:offset + length]
+    vol = CarinVolume(b)
+    assert vol.sector_size == 2048
+    assert [(x.sector, x.length) for x in vol.walk()] == starts
+
+
+def test_raw_cd_image_with_another_mode_is_refused(tmp_path):
+    from carin.parser.iso import IsoImage
+    f = tmp_path / "disc.img"
+    f.write_bytes(_raw_cd(_iso_with(bytes(4096)), 0))
+    with pytest.raises(ValueError, match="mode 0"):
+        IsoImage(str(f))
+
+
+def test_write_block_refuses_a_raw_cd_image(tmp_path):
+    from carin.parser.iso import IsoImage
+    from carin.parser.volume_edit import write_block
+    db, img = tmp_path / "carindb", tmp_path / "disc.img"
+    _chain_file(db, 2048)
+    img.write_bytes(_raw_cd(_iso_with(db.read_bytes()), 2))
+    before = img.read_bytes()
+    with pytest.raises(ValueError, match="EDC/ECC"):
+        write_block(CarinVolume(IsoImage(str(img))), str(img), 0, bytes(2048))
+    assert img.read_bytes() == before
+
+
 def test_explicit_sector_size_overrides_the_probe(tmp_path):
     from carin.parser.iso import RawImage
     f = tmp_path / "carindb"
