@@ -40,6 +40,8 @@ def pack(vol: CarinVolume, blk: CarinBlock, payload: bytes) -> bytes:
 
 def write_block(vol: CarinVolume, image_path: str, sector: int, raw: bytes) -> None:
     """Overwrite the sectors of block `sector` (virtual CARINdb address) in the image file."""
+    if getattr(vol.image, "raw_mode", None):
+        raise ValueError("raw CD image: writing needs new EDC/ECC per sector, which is not implemented")
     idx, local = divmod(sector, CARIN_WINDOW)
     off = vol.parts[idx].offset + local * vol.sector_size
     with open(image_path, "r+b") as f:

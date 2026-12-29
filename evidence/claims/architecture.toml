@@ -229,7 +229,7 @@ statement = "The BLOCK_MAP at superblock +0x21C (descriptor at +0x4C/+0x4E = {0x
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#3.1"]
 source = "PR #37"
-notes = "Checked on 21708 and 21734 (PR #37 reported 21734 as well)."
+notes = "Checked on 21708 and 21734 (PR #37 reported 21734 as well). Which present types have no entry: ARCH-0084 (CDs 2013/14 and DVDs 21729, 21730)."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -252,7 +252,7 @@ statement = "The two coverage boxes at superblock +0x34 and +0x50 are u32 SW lon
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#3.1"]
 source = "PR #37"
-notes = "That the two boxes differ on 21734, CD-ID 21425 and CD-ID 19629 and are absent on a DB-REL 30 disc is contributor-reported. What the firmware uses them for is not known. 21734 counterpart: ARCH-0058 (box A reaches 149.99 E there, confirmed locally)."
+notes = "That the two boxes differ on 21734, CD-ID 21425 and CD-ID 19629 and are absent on a DB-REL 30 disc is contributor-reported. What the firmware uses them for is not known. 21734 counterpart: ARCH-0058 (box A reaches 149.99 E there, confirmed locally). CD counterpart: ARCH-0086 (equal on 21429 and 21430, so the boxes do not differ on every disc)."
 [claim.scope]
 discs = ["21708"]
 db_rel = [34]
@@ -315,7 +315,7 @@ statement = "CD-ID 5944 (DB-REL 26, North America) carries its 0x13 block at sec
 status = "partial"
 docs = ["docs/carindb/01-architecture.md#1", "docs/carindb/01-architecture.md#4.1"]
 source = "own"
-notes = "The pytest evidence is synthetic (probe_sector_size on generated images), not a disc; none of these discs is available locally."
+notes = "The pytest evidence is synthetic (probe_sector_size on generated images), not a disc; none of these discs is available locally. The same CD layout (single /carindb, 2048-byte unit, plain 0x13 at sector 1) is verified on the eleven 2013/14 CDs with DB-REL 34: ARCH-0078, ARCH-0079."
 [claim.scope]
 discs = []
 db_rel = [26, 22, 34]
@@ -366,7 +366,7 @@ statement = "The 16 bytes at the start of 0x13 section 1 read as four u32 are 11
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.1"]
 source = "own"
-notes = "Both discs re-run. What it means is a separate unknown claim."
+notes = "Both discs re-run. What it means is a separate unknown claim. CD counterpart: ARCH-0079."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -549,7 +549,7 @@ statement = "In every 0x0A country record of DVDs 21708 and 21734 the four u32 a
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.4"]
 source = "own"
-notes = "The same four u16 on every disc is contributor-reported (issue #25); that the firmware multiplies them by 100 is firmware text. Their meaning is unknown."
+notes = "The same four u16 on every disc is contributor-reported (issue #25); that the firmware multiplies them by 100 is firmware text. Their meaning is unknown. CD counterpart: ARCH-0080 (same constants, REGION '---')."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -597,7 +597,7 @@ statement = "0x0A LEFT_HAND (+0x24) is 1 only for Ireland and the United Kingdom
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.4"]
 source = "PR #13"
-notes = "That COUNTRY_ID follows the English-name order of ISO 3166 is checked only through these six samples. Gibraltar's LEFT_HAND = 0 (issue #25) is on 21486, not run."
+notes = "That COUNTRY_ID follows the English-name order of ISO 3166 is checked only through these six samples. CD counterpart: ARCH-0081 (also Gibraltar's LEFT_HAND = 0 on 21486, issue #25)."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -725,7 +725,7 @@ statement = "CARINET (/CARINET on DVDs 21708 and 21734, 750,592 bytes on both) i
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.5"]
 source = "own"
-notes = "Doc says it was decoded on a 2007 CD; the DVD's file passes the same check. The comparison with the published ALERT-C list (8,951 of 8,952) needs an external list and was not re-run. Both DVDs: 1,493 events, 49 text blocks, 11 text sets, 0 failures."
+notes = "Doc says it was decoded on a 2007 CD; the DVD's file passes the same check. The comparison with the published ALERT-C list (8,951 of 8,952) needs an external list and was not re-run. Both DVDs: 1,493 events, 49 text blocks, 11 text sets, 0 failures. CD counterpart: ARCH-0087 (2048-byte unit)."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -1067,7 +1067,7 @@ statement = "On DVDs 21708 and 21734 every country record of the two 0x0A blocks
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#44-0x0a--country-table"]
 source = "issue #26"
-notes = "Verified on both DVDs (87 records each, 0 failures). CD discs 2952, 21594, the 2007 BeNeLux CD and CD-ID 5944 (us = 0xE0, a 44-byte record without an ISO field) are contributor observations of the same ISO-ordered numbering. The table is observed, not a vendor table: a code that is not listed is not an error."
+notes = "Verified on both DVDs (87 records each, 0 failures). CD discs 2952, 21594, the 2007 BeNeLux CD and CD-ID 5944 (us = 0xE0, a 44-byte record without an ISO field) are contributor observations of the same ISO-ordered numbering. The table is observed, not a vendor table: a code that is not listed is not an error. CD counterpart: ARCH-0081."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -1265,7 +1265,7 @@ statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block (descriptor ent
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed"]
 source = "own"
-notes = "The record size is read from the disc's own RECORD_SIZE_TABLE (type 0x9D; the table lists three types above 0x5A: 0x8A, 0x97 and 0x9D); the exact fit with the name offsets confirms it. DB-REL 22 and 26 discs and the CDs are not checked here. The 0x07 BLOCK_ID is read from superblock S0 (+0x60). No RR firmware reader of this section exists in rpmod (FW-0064, FW-0065)."
+notes = "The record size is read from the disc's own RECORD_SIZE_TABLE (type 0x9D; the table lists three types above 0x5A: 0x8A, 0x97 and 0x9D); the exact fit with the name offsets confirms it. DB-REL 22 and 26 discs are not checked here; CD counterpart: ARCH-0082. The 0x07 BLOCK_ID is read from superblock S0 (+0x60). No RR firmware reader of this section exists in rpmod (FW-0064, FW-0065)."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -1286,7 +1286,7 @@ statement = "On DVDs 21708 and 21734 SECTION_2 of the 0x07 block repeats four fi
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed", "docs/carindb/01-architecture.md#44-0x0a--country-table"]
 source = "own"
-notes = "Each of the 43 countries is listed in both 0x0A blocks (87 records = 44 + 43, europe in the first only), hence 86 pairs. LEFT_HAND is 1 only for 0xDF (gb) and 0x67 (ie); the field +0x26 is the one §4.4 calls UNKNOWN. That S2 is a compact copy of these fields is a reading of the data: no firmware reads S2 (FW-0064, FW-0065), so what a unit does with it is not established. The byte swap of the fourth constant is unexplained."
+notes = "Each of the 43 countries is listed in both 0x0A blocks (87 records = 44 + 43, europe in the first only), hence 86 pairs. LEFT_HAND is 1 only for 0xDF (gb) and 0x67 (ie); the field +0x26 is the one §4.4 calls UNKNOWN. That S2 is a compact copy of these fields is a reading of the data: no firmware reads S2 (FW-0064, FW-0065), so what a unit does with it is not established. The byte swap of the fourth constant is unexplained. CD counterpart: ARCH-0082."
 [claim.scope]
 discs = ["21708", "21734"]
 db_rel = [34]
@@ -1572,3 +1572,715 @@ cmd = "cargo run --release --quiet --manifest-path tools/discverify/Cargo.toml -
 needs = ["High_2019_WE_SC_SL.bin"]
 disc = "21734"
 timeout_s = 1800
+
+[[claim]]
+id = "ARCH-0077"
+statement = "The images of the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) are raw 2352-byte sectors, all Mode 2 Form 1, with PVD system id CD_<CD-ID>_5001, volume id NAV_DB and no CDI directory: they are not CD-i Bridge discs."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "BIBLIOGR gives the CD-ID and DB-REL 34. Every sector has file 0, channel 0, submode 0x08. The images are CloneCD copies of unknown origin: the claim is about the images, not about how the discs were pressed. Contrast: CD-ID 2952 is CD-i Bridge and 21594 is reported as Mode 1 (01-architecture section 1, contributor-level)."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/BNL_13_14.img --cd-id 21425 --blocks 35063"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/CE_13_14.img --cd-id 21426 --blocks 116070"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GER_13_14.img --cd-id 21429 --blocks 113595"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GRE_IT_13_14.img --cd-id 21430 --blocks 119118"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SCA_13_14.img --cd-id 21431 --blocks 120612"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/EE_13_14.img --cd-id 21435 --blocks 112752"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/N_FR_13_14.img --cd-id 21440 --blocks 96686"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/S_FR_13_14.img --cd-id 21441 --blocks 113566"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GBR_IR_13_14.img --cd-id 21462 --blocks 72065"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/MRE_13_14.img --cd-id 21475 --blocks 82035"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SPA_POR_13_14.img --cd-id 21486 --blocks 134108"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0078"
+statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) the database is a single /carindb counted in 2048-byte sectors (the unit CarinVolume probes and ABSTRACT names, carinet16s2048), its block chain covers the file without a gap with 35,063, 116,070, 113,595, 119,118, 120,612, 112,752, 96,686, 113,566, 72,065, 82,035, 134,108 blocks in that order, and no block has COMPRESSION_FLAG 2."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#1", "docs/carindb/01-architecture.md#2.1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "CD side of ARCH-0002 / ARCH-0055 (DVDs). Unlike on the DVDs the root block is one sector (2048 bytes), so the chaining rule needs no exception. The longest block is 8 sectors on every disc. The per-disc CF counts are printed by the check and listed in 09-known-discs.md."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/BNL_13_14.img --cd-id 21425 --blocks 35063"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/CE_13_14.img --cd-id 21426 --blocks 116070"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GER_13_14.img --cd-id 21429 --blocks 113595"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GRE_IT_13_14.img --cd-id 21430 --blocks 119118"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SCA_13_14.img --cd-id 21431 --blocks 120612"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/EE_13_14.img --cd-id 21435 --blocks 112752"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/N_FR_13_14.img --cd-id 21440 --blocks 96686"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/S_FR_13_14.img --cd-id 21441 --blocks 113566"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GBR_IR_13_14.img --cd-id 21462 --blocks 72065"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/MRE_13_14.img --cd-id 21475 --blocks 82035"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SPA_POR_13_14.img --cd-id 21486 --blocks 134108"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0079"
+statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) the system blocks 0x12, 0x13, 0x07, 0x0B, 0x0A are one-sector CF=0 blocks at sectors 0, 1, 2, 3, 4, the only ones of their types, and the 0x13 block has the layout of ARCH-0017 with the constant 111,111,111 x 1..4."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "DVD counterparts: ARCH-0017, ARCH-0018 (0x13 at sector 2, CF=2). Same position as contributor-reported for CD-ID 5944 (DB-REL 26, ARCH-0016). The build text is 467 to 589 bytes long."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/BNL_13_14.img --cd-id 21425 --blocks 35063"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/CE_13_14.img --cd-id 21426 --blocks 116070"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GER_13_14.img --cd-id 21429 --blocks 113595"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GRE_IT_13_14.img --cd-id 21430 --blocks 119118"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SCA_13_14.img --cd-id 21431 --blocks 120612"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/EE_13_14.img --cd-id 21435 --blocks 112752"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/N_FR_13_14.img --cd-id 21440 --blocks 96686"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/S_FR_13_14.img --cd-id 21441 --blocks 113566"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/GBR_IR_13_14.img --cd-id 21462 --blocks 72065"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/MRE_13_14.img --cd-id 21475 --blocks 82035"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_layout.py dataset/SPA_POR_13_14.img --cd-id 21486 --blocks 134108"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0080"
+statement = "In every 0x0A country record of the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) (68 records of 56 bytes) the four u32 at +0x08 are 11, 22, 33, 44, the four u16 at +0x1C are 500, 300, 1000, 500, COVERAGE (+0x2C) is 0 and +0x32 holds '---' NUL."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "DVD counterpart: ARCH-0026 ('eu' at +0x32, COVERAGE 3 or 1). There is no pseudo-country europe on these discs. What COVERAGE and the constants mean is not known."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/BNL_13_14.img --left none"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/CE_13_14.img --left none"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GER_13_14.img --left none"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GRE_IT_13_14.img --left none"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SCA_13_14.img --left none"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/EE_13_14.img --left none"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/N_FR_13_14.img --left none"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/S_FR_13_14.img --left none"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GBR_IR_13_14.img --left ie,gb"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/MRE_13_14.img --left ie,gb"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SPA_POR_13_14.img --left none"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0081"
+statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) 0x0A LEFT_HAND (+0x24) is 1 only for ie and gb (on 21462 and 21475) and 0 for gi (on 21475 and 21486), +0x26 is 1 exactly for the countries ARCH-0028 lists, and every COUNTRY_ID (+0x28) is the one carin.parser.countries.COUNTRY_IDS gives for the ISO code (+0x2E)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.4", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "DVD counterparts: ARCH-0028, ARCH-0053. 68 records, 34 different countries. Gibraltar = 0 was reported in issue #25 for 21486."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/BNL_13_14.img --left none"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/CE_13_14.img --left none"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GER_13_14.img --left none"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GRE_IT_13_14.img --left none"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SCA_13_14.img --left none"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/EE_13_14.img --left none"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/N_FR_13_14.img --left none"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/S_FR_13_14.img --left none"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GBR_IR_13_14.img --left ie,gb"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/MRE_13_14.img --left ie,gb"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SPA_POR_13_14.img --left none"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0082"
+statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) SECTION_2 of the 0x07 block has one 22-byte record per 0x0A country and repeats its fields as on the DVDs: +0x02..+0x06 = 0x0A +0x1C..+0x20, +0x08 = byte swap of +0x22, +0x0A = LEFT_HAND, +0x0C = +0x26, +0x0E = 0xFFFF."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.2", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "CD counterpart of ARCH-0063 and ARCH-0064 (DVDs). 68 records, 0 differences. The order of the records (ARCH-0065) is not checked."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/BNL_13_14.img --left none"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/CE_13_14.img --left none"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GER_13_14.img --left none"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GRE_IT_13_14.img --left none"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SCA_13_14.img --left none"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/EE_13_14.img --left none"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/N_FR_13_14.img --left none"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/S_FR_13_14.img --left none"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/GBR_IR_13_14.img --left ie,gb"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/MRE_13_14.img --left ie,gb"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/cd_countries.py dataset/SPA_POR_13_14.img --left none"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0083"
+statement = "On the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) the BLOCK_TYPE_LIST (superblock +0x24 = {0x68, 31}) names every block type of the disc but is not the list of the types present: all but 21429 list 0x19, 0x1A and 0x1B and have no such block."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "21462 has no 0x17 / 0x18 blocks and does not list them; its list is 28 types and three zeros, the others 30 types and one zero. The same command also compares the RECORD_SIZE_TABLE with the 93 values of the DVDs (ARCH-0010): equal on all eleven. On the DVDs list and content agree (ARCH-0011)."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/BNL_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/CE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GER_13_14.img --boxes equal"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GRE_IT_13_14.img --boxes equal --listed-absent 19,1a,1b"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SCA_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/EE_13_14.img --boxes differ --listed-absent 19,1a,1b --empty-entry 4"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/N_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/S_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GBR_IR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/MRE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SPA_POR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0084"
+statement = "The BLOCK_MAP has one entry for every block type on the disc except 0x08, 0x09, 0x19, 0x1A and 0x1B, which have none also where such blocks exist (21429 and DVDs 21729 and 21730); that gives 25 entries (23 on 21462, which has no 0x17 / 0x18)."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/site/CONFLICTS.md", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "Settles CONFLICTS C3 for these discs: 30 types minus 5. 21708 and 21734 also have 30 types and 25 entries (ARCH-0012), but which types lack an entry was not read there. First / last are the first and the last block of the type on every disc, with one exception: on 21435 the 0x04 entry is 0 / 0 although the disc has 26,562 such blocks (--empty-entry 4 in its command; not explained). The index field follows ARCH-0012."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486", "21729", "21730"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/BNL_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/CE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GER_13_14.img --boxes equal"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GRE_IT_13_14.img --boxes equal --listed-absent 19,1a,1b"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SCA_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/EE_13_14.img --boxes differ --listed-absent 19,1a,1b --empty-entry 4"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/N_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/S_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GBR_IR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/MRE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SPA_POR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/NAV_DB_21729.ISO --boxes differ"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/NAV_DB_21730.ISO --boxes differ"
+needs = ["NAV_DB_21730.ISO"]
+disc = "21730"
+
+
+[[claim]]
+id = "ARCH-0085"
+statement = "The u16 at superblock +0x2C equals the sector unit of the disc in bytes: 0x0800 on the eleven 2013/14 CDs (unit 2048), 0x0200 on DVDs 21729 and 21730 (unit 512)."
+status = "partial"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "The equality is measured (the lists check asserts it on every disc of ARCH-0083 and ARCH-0084; one CD and one DVD are listed here). That the field is meant as the sector unit is inferred: no firmware reader is known, and the alternative reading of 01-architecture section 3.1 was a BLOCK_ID (sector 512, length 1). 21708 and 20407 also show 0x0200 in the dumps of the docs. A disc that would test it further: the 2007 Master CD (single /carindb, unit 512)."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486", "21729", "21730"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GBR_IR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/NAV_DB_21729.ISO --boxes differ"
+needs = ["NAV_DB_21729.ISO"]
+disc = "21729"
+
+
+[[claim]]
+id = "ARCH-0086"
+statement = "The coverage boxes at superblock +0x34 and +0x50 are equal on 21429 and 21430 and differ on the other nine 2013/14 CDs."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "DVD counterparts: ARCH-0013, ARCH-0058 (they differ). 21440 and 21441 (France north and south) have nearly the same boxes, so the boxes do not tell the two discs apart. What the firmware uses them for is not known."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/BNL_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/CE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GER_13_14.img --boxes equal"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GRE_IT_13_14.img --boxes equal --listed-absent 19,1a,1b"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SCA_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/EE_13_14.img --boxes differ --listed-absent 19,1a,1b --empty-entry 4"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/N_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/S_FR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/GBR_IR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/MRE_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python evidence/checks/sb_lists.py dataset/SPA_POR_13_14.img --boxes differ --listed-absent 19,1a,1b"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"
+
+
+[[claim]]
+id = "ARCH-0087"
+statement = "/CARINET is the same 757,760-byte file on the eleven 2013/14 CDs (21425, 21426, 21429, 21430, 21431, 21435, 21440, 21441, 21462, 21475, 21486) (SHA-256 563ace5e...2549322); it counts in 2048-byte sectors with a one-sector root (BLOCK_ID 0x00000001) and has the structure of ARCH-0034: 1,493 events, 49 text blocks in 11 text sets, 0 failures."
+status = "verified"
+docs = ["docs/carindb/01-architecture.md#4.5", "docs/carindb/09-known-discs.md"]
+source = "PR #54"
+notes = "DVD counterpart: ARCH-0034 (512-byte unit, root BLOCK_ID 2, 750,592 bytes). The reader takes the unit from the root BLOCK_ID (carin.parser.carinet.unit_of)."
+[claim.scope]
+discs = ["21425", "21426", "21429", "21430", "21431", "21435", "21440", "21441", "21462", "21475", "21486"]
+db_rel = [34]
+units = []
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/BNL_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["BNL_13_14.img"]
+disc = "21425"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/CE_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["CE_13_14.img"]
+disc = "21426"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/GER_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["GER_13_14.img"]
+disc = "21429"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/GRE_IT_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["GRE_IT_13_14.img"]
+disc = "21430"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/SCA_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["SCA_13_14.img"]
+disc = "21431"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/EE_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["EE_13_14.img"]
+disc = "21435"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/N_FR_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["N_FR_13_14.img"]
+disc = "21440"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/S_FR_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["S_FR_13_14.img"]
+disc = "21441"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/GBR_IR_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["GBR_IR_13_14.img"]
+disc = "21462"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/MRE_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["MRE_13_14.img"]
+disc = "21475"
+[[claim.evidence]]
+kind = "check"
+cmd = "uv run python tools/verify/check_carinet.py dataset/SPA_POR_13_14.img --unit 2048 --sha256 563ace5e22a4472a45f308d348bd5a4b37782e779b5c65d87f006aebb2549322"
+needs = ["SPA_POR_13_14.img"]
+disc = "21486"

@@ -313,8 +313,13 @@ Superblock `+0x22` is that sub-revision (RR `db_bh_read` loads it and stores it 
 disc: CD-ID 5944 has `+0x22` = `0x0008` and `calibrate()` independently picks subrel 8 (daglitch,
 issue #6); the DVDs 21708 / 21734 have `0x0060`, which is >= 9 (16 bits). The value is a version number,
 not an offset: read as an offset `0x0008` would point into the block header, and the `{offset, count}`
-pairs only start at `+0x24` (`{0x3C, 31}` on CD-ID 5944, `{0x68, 31}` on the DVDs). Still untested: a
-disc with `+0x22` < 9 and DB-REL 34 (CD-ID 21594). CD-ID 20407 (lugovskovp's screenshot) has `0x0060` like the DVDs, so it takes 16 bits and does not test the `< 9` branch (`09-known-discs.md`).
+pairs only start at `+0x24` (`{0x3C, 31}` on CD-ID 5944, `{0x68, 31}` on the DVDs).
+
+A disc with `+0x22` < 9 and DB-REL 34 is now tested: the eleven 2013/14 CDs have `+0x22` = `0x0008`, `calibrate()`
+picks subrel 8 on each (CODEC-0031), and the section 6 field is 14 bits wide (CODEC-0032, verified). The proof is
+the section 6 neighbour references: with 14 bits every reference names an existing `0x00` tile and a section 6 record
+of it, with 16 bits none of the sampled ones does (over all tiles of CD-ID 21462, 1 of 643,834, by chance). The structural oracle alone is weaker, because it does not look at them: 0.5% to 7.2% of the sampled
+tiles pass it with the wrong width (`evidence/checks/subrel_links.py` counts both). The superblock of CD-ID 21594 itself has not been read. CD-ID 20407 (lugovskovp's screenshot) has `0x0060` like the DVDs, so it takes 16 bits and does not test the `< 9` branch (`09-known-discs.md`).
 
 The type `0x0E` decoder has a second sub-revision dependent width: the S2 `val1`
 field (a SECTION_4 byte offset in the linked `0x00` tile, stored `>> 1`) is
@@ -323,8 +328,9 @@ field (a SECTION_4 byte offset in the linked `0x00` tile, stored `>> 1`) is
 33,364, which 13 bits cannot hold: with 13 bits the `CF=1` `0x0E` blocks lose sync
 at S2 (76% valid tile links, 16% valid house-number pairs over 15 blocks); with 15,
 both are 100% on CD-IDs 21708 and 21734 (40 blocks each), while the CDs stay at
-100% with 13. On these four discs sub-revision and sector unit always change
-together, so the data alone does not say which of the two selects the width; the
+100% with 13. The 2013/14 CDs agree: all sampled S2 links are good with 13 bits, under 2% with 15 (CODEC-0033;
+CD-ID 21435 has only plain `0x0E` blocks). On all of these discs sub-revision and sector unit always change
+together (8 with 2048 bytes, 9 or more with 512), so the data alone does not say which of the two selects the width; the
 decoder ties it to the sub-revision, like the section 6 field.
 
 The same discs also differ in the sector unit: CD images keep the database in a

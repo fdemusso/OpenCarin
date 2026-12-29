@@ -2,17 +2,17 @@
   "areas": {
     "ARCH": {
       "hypothesis": 1,
-      "partial": 15,
+      "partial": 16,
       "refuted": 2,
       "unknown": 3,
-      "verified": 55
+      "verified": 65
     },
     "CODEC": {
       "hypothesis": 0,
       "partial": 15,
       "refuted": 1,
       "unknown": 3,
-      "verified": 11
+      "verified": 14
     },
     "FW": {
       "hypothesis": 1,
@@ -33,14 +33,14 @@
       "partial": 29,
       "refuted": 8,
       "unknown": 2,
-      "verified": 13
+      "verified": 16
     },
     "TMC": {
       "hypothesis": 1,
       "partial": 7,
       "refuted": 2,
       "unknown": 5,
-      "verified": 15
+      "verified": 17
     }
   },
   "claims": [
@@ -748,6 +748,219 @@
       "status": "verified"
     },
     {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0077",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0078",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0079",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0080",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0081",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0082",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0083",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486",
+        "21729",
+        "21730"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0084",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486",
+        "21729",
+        "21730"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0085",
+      "status": "partial"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0086",
+      "status": "verified"
+    },
+    {
+      "area": "ARCH",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ARCH-0087",
+      "status": "verified"
+    },
+    {
       "area": "CODEC",
       "discs": [
         "21708"
@@ -1008,6 +1221,62 @@
       "has_proof": true,
       "id": "CODEC-0030",
       "status": "partial"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0031",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0032",
+      "status": "verified"
+    },
+    {
+      "area": "CODEC",
+      "discs": [
+        "21425",
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21440",
+        "21441",
+        "21462",
+        "21475",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "CODEC-0033",
+      "status": "verified"
     },
     {
       "area": "FW",
@@ -2307,6 +2576,36 @@
       "status": "partial"
     },
     {
+      "area": "ROAD",
+      "discs": [
+        "21462",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0056",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21462",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0057",
+      "status": "verified"
+    },
+    {
+      "area": "ROAD",
+      "discs": [
+        "21462",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "ROAD-0058",
+      "status": "verified"
+    },
+    {
       "area": "TMC",
       "discs": [
         "21708",
@@ -2563,6 +2862,32 @@
       ],
       "has_proof": true,
       "id": "TMC-0030",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21426",
+        "21429",
+        "21430",
+        "21431",
+        "21435",
+        "21440",
+        "21441",
+        "21486"
+      ],
+      "has_proof": true,
+      "id": "TMC-0031",
+      "status": "verified"
+    },
+    {
+      "area": "TMC",
+      "discs": [
+        "21425",
+        "21475"
+      ],
+      "has_proof": true,
+      "id": "TMC-0032",
       "status": "verified"
     }
   ],

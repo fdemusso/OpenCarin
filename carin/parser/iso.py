@@ -19,6 +19,12 @@ ISO_SECTOR = 2048
 CARIN_SECTOR = 512
 CARIN_WINDOW = 0x400000  # CARINdb sectors covered by one DB_n file (2 GiB)
 
+# Raw CD image: 2352-byte sectors = 12-byte sync, 3-byte address, mode byte, then (Mode 2 only) an
+# 8-byte CD-ROM XA subheader, the 2048 user bytes and EDC/ECC. Mode byte -> offset of the user bytes.
+RAW_CD_SECTOR = 2352
+CD_SYNC = b"\x00" + b"\xff" * 10 + b"\x00"
+CD_USER_DATA = {1: 16, 2: 24}
+
 BLOCK_HDR = ">IHBB"
 BLOCK_HDR_SIZE = 8
 SECTION_DESC = ">HH"
@@ -35,11 +41,52 @@ class IsoFile:
         return self.lba * ISO_SECTOR
 
 
+class _RawCdFile:
+    """The user data of a raw CD image as one file of 2048-byte sectors (seek / read / close).
+
+    Mode 2 sectors are taken as Form 1 (2048 user bytes); the EDC/ECC bytes are not checked.
+    """
+
+    def __init__(self, f, user_data: int):
+        self._f = f
+        self._user_data = user_data
+        self._pos = 0
+
+    def seek(self, pos: int) -> None:
+        self._pos = pos
+
+    def read(self, length: int) -> bytes:
+        first, skip = divmod(self._pos, ISO_SECTOR)
+        count = (skip + length + ISO_SECTOR - 1) // ISO_SECTOR
+        self._f.seek(first * RAW_CD_SECTOR)
+        raw = self._f.read(count * RAW_CD_SECTOR)
+        data = b"".join(raw[i:i + ISO_SECTOR]
+                        for i in range(self._user_data, len(raw), RAW_CD_SECTOR))
+        data = data[skip:skip + length]
+        self._pos += len(data)
+        return data
+
+    def close(self) -> None:
+        self._f.close()
+
+
 class IsoImage:
-    """Just enough ISO 9660 to locate file extents by path."""
+    """Just enough ISO 9660 to locate file extents by path.
+
+    Opens a plain image (2048-byte sectors) or a raw CD image (2352-byte sectors, Mode 1 or
+    Mode 2 Form 1, e.g. the `.img` of a CloneCD set). `raw_mode` is None for a plain image, else
+    the CD mode (1 or 2); offsets and LBAs always count user data.
+    """
 
     def __init__(self, path: str):
         self._f = open(path, "rb")
+        head = self._f.read(16)
+        self.raw_mode: Optional[int] = None
+        if head[:12] == CD_SYNC:
+            self.raw_mode = head[15]
+            if self.raw_mode not in CD_USER_DATA:
+                raise ValueError(f"raw CD image with unsupported sector mode {self.raw_mode}")
+            self._f = _RawCdFile(self._f, CD_USER_DATA[self.raw_mode])
         self.files: Dict[str, IsoFile] = {}
         self._read_pvd()
 
@@ -48,6 +95,7 @@ class IsoImage:
         pvd = self._f.read(ISO_SECTOR)
         if len(pvd) < ISO_SECTOR or pvd[0] != 1 or pvd[1:6] != b"CD001":
             raise ValueError("not an ISO 9660 primary volume descriptor")
+        self.system_id = pvd[8:40].decode("latin-1").strip()
         self.volume_id = pvd[40:72].decode("latin-1").strip()
         self.publisher = pvd[318:446].decode("latin-1").strip()
         root = pvd[156:190]
@@ -120,7 +168,7 @@ class RawImage:
 
 
 def open_image(path: str):
-    """Open an ISO 9660 image, or a bare `carindb` file when `path` is not an ISO."""
+    """Open an ISO 9660 image (plain or raw CD), or a bare `carindb` file when `path` is not an ISO."""
     try:
         return IsoImage(path)
     except ValueError:
