@@ -270,7 +270,7 @@ fn superblock(disc: &Disc, blocks: &HashMap<u32, Info>, types: &BTreeMap<u16, u3
     println!("INFO coverage A {} B {}", rd(&a), rd(&b));
     let near = |u: &[f64; 4], w: [f64; 4]| u.iter().zip(w).all(|(x, y)| (x - y).abs() < 0.01);
     r.ok("S", near(&a, px.cov_a), format!("coverage box A at +0x34 = SW({}, {}) NE({}, {}) in degrees", px.cov_a[0], px.cov_a[1], px.cov_a[2], px.cov_a[3]));
-    r.ok("S", near(&b, [-28.83, 27.64, 18.86, 60.83]), "coverage box B at +0x50 = SW(-28.83, 27.64) NE(18.86, 60.83) in degrees");
+    r.ok("S", near(&b, px.cov_b), format!("coverage box B at +0x50 = SW({}, {}) NE({}, {}) in degrees", px.cov_b[0], px.cov_b[1], px.cov_b[2], px.cov_b[3]));
     r.ok("S", bm_ok && bm_types.len() == 25, "BLOCK_MAP: 25 types, first/last BLOCK_ID name blocks of that type; index field names a 0x08 block");
     r.ok("S", bm_types.iter().all(|t| types.contains_key(t)), "every BLOCK_MAP type is present on the disc");
 }

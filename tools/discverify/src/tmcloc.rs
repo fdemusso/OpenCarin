@@ -9,6 +9,8 @@ use crate::tmcindex::{payload, Fails, K};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 const RECORD_SIZE: usize = 100;
+/// name of the failure raised when more than 1% of the section 12 triples name a code their table does not hold
+const RATE: &str = "code not in table (> 1 %)";
 const RECORD_SIZE_INDEX: u16 = 0x46;
 const POINT_OFFSETS: [usize; 6] = [0x20, 0x38, 0x44, 0x4C, 0x54, 0x5C];
 const LINKS: [&str; 6] = ["parent", "road", "prev", "next", "first", "last"];
@@ -190,6 +192,8 @@ pub struct Opts {
     pub path: String,
     pub s12: bool,
     pub stride: usize,
+    /// failures that must be there (empty: none may); the rate failure counts as `code not in table` = the unresolved triples
+    pub expect: crate::expect::Counts,
 }
 
 pub fn run(o: &Opts) -> i32 {
@@ -276,6 +280,7 @@ pub fn run(o: &Opts) -> i32 {
     check_records(&locs, &mut fail);
 
     // 3. section 12
+    let mut unresolved = 0;
     if o.s12 {
         let sb_subrel = be16(disc.raw(0, 2), 0x22);
         let subrel = calibrate(&disc, &table, dbrel, sb_subrel);
@@ -304,6 +309,8 @@ pub fn run(o: &Opts) -> i32 {
         let mut dists: Vec<f64> = Vec::new();
         let mut base: Vec<f64> = Vec::new();
         let mut unknown: Vec<(u16, i64)> = Vec::new();
+        // unresolved codes per table: (count, lowest code, highest code)
+        let mut missing: BTreeMap<u16, (i64, u16, u16)> = BTreeMap::new();
         let mut directions: BTreeMap<(usize, &str), i64> = BTreeMap::new();
         let nearest = |poly: &[(f64, f64)], l: &Loc| -> f64 {
             poly.iter().flat_map(|&v| l.points.iter().flatten().map(move |&q| km(v, q))).fold(f64::INFINITY, f64::min)
@@ -341,6 +348,8 @@ pub fn run(o: &Opts) -> i32 {
                     }
                     let Some(loc) = known.get(&(tab, code)) else {
                         n.add("code not in table", 1);
+                        let m = missing.entry(tab).or_insert((0, code, code));
+                        *m = (m.0 + 1, m.1.min(code), m.2.max(code));
                         continue;
                     };
                     n.add("resolved", 1);
@@ -361,7 +370,14 @@ pub fn run(o: &Opts) -> i32 {
         by_count.sort_by(|a, b| b.1.cmp(&a.1)); // stable: ties keep insertion order, like most_common()
         let unk: Vec<(String, i64)> = by_count.iter().map(|&(t, c)| (format!("'{}'", table_label(t)), c)).collect();
         println!("  tables used but not on the disc: {}", dict_repr(&unk));
-        fail.flag("code not in table (> 1 %)", n.get("code not in table") as f64 > 0.01 * n.get("triples").max(1) as f64);
+        fail.flag(RATE, n.get("code not in table") as f64 > 0.01 * n.get("triples").max(1) as f64);
+        unresolved = n.get("code not in table");
+        if fail.get(RATE) != 0 || !o.expect.is_empty() {
+            for (t, (k, lo, hi)) in &missing {
+                let codes: Vec<u16> = locs.iter().filter(|r| r.table == *t).map(|r| r.code).collect();
+                println!("  not in table {}: {k} triples, codes {lo}..{hi}; the table holds codes {:?}..{:?}", table_label(*t), codes.iter().min().unwrap(), codes.iter().max().unwrap());
+            }
+        }
         if !dists.is_empty() {
             dists.sort_by(|a, b| a.partial_cmp(b).unwrap());
             base.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -383,7 +399,8 @@ pub fn run(o: &Opts) -> i32 {
         let txt: Vec<(String, i64)> = bad.iter().map(|(k, v)| (format!("'{k}'"), *v)).collect();
         println!("failures: {}", dict_repr(&txt));
     }
-    (!bad.is_empty()) as i32
+    let got = bad.iter().map(|(k, v)| if *k == RATE { ("code not in table".to_string(), unresolved) } else { (k.to_string(), *v) }).collect();
+    crate::expect::verdict(&got, &o.expect)
 }
 
 #[cfg(test)]

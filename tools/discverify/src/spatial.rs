@@ -113,6 +113,11 @@ impl Node {
 
 /// Returns (every check passed, one-line summary). Prints what the Python printed.
 pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> (bool, String) {
+    finish(&failures(disc, blocks, table, dbrel, subrel))
+}
+
+/// Every check by name with its number of failures (0 = passed).
+fn failures(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>, dbrel: u16, subrel: u16) -> Fail {
     let mut fail = Fail::new();
     let decode = |s: u32| quietly(|| tile_data(disc, s, table, dbrel, subrel).1).ok().flatten();
     let mut sectors: Vec<u32> = blocks.keys().copied().collect();
@@ -191,7 +196,7 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
     flag(&mut fail, "0x07 != 1 record pointing at 0x1B", layers.len() - grid_layers.len() != 1);
     let Some(&root) = roots.first() else {
         add(&mut fail, "0x07 has no 0x08 layer", 1);
-        return finish(fail);
+        return fail;
     };
 
     // 2. 0x08 grids
@@ -285,6 +290,14 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
             }
             flag(&mut fail, "0x09 item side != min clipped tile side", s != smallest);
             flag(&mut fail, "0x09 item side != gcd of clipped tile edges", s != g_);
+            if s != smallest || s != g_ {
+                println!(
+                    "  0x09 {e:#x} ({} cell {},{}): item side {s}, {q}x{q} items; smallest clipped tile side {smallest}, gcd {g_}; {c1} tiles",
+                    g.name,
+                    k as i64 / n,
+                    k as i64 % n
+                );
+            }
             if q > 0 {
                 for j in 0..c0 {
                     if let Some(tl) = node.tile(j) {
@@ -393,10 +406,10 @@ pub fn check(disc: &Disc, blocks: &HashMap<u32, Info>, table: &HashMap<u16, u16>
         println!("  {name} ({ty:#04x}): param 0 = {}, highest class per tile {got:?}", layers[*li].params[0]);
     }
     let _ = subrel;
-    finish(fail)
+    fail
 }
 
-fn finish(fail: Fail) -> (bool, String) {
+fn finish(fail: &Fail) -> (bool, String) {
     let bad: BTreeMap<&String, &i64> = fail.iter().filter(|(_, v)| **v != 0).collect();
     if bad.is_empty() {
         println!("failures: none");
@@ -408,7 +421,7 @@ fn finish(fail: Fail) -> (bool, String) {
 }
 
 /// `discverify spatial-index <iso>`
-pub fn run(path: &str) -> i32 {
+pub fn run(path: &str, expect: &crate::expect::Counts) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
         Err(e) => {
@@ -423,5 +436,7 @@ pub fn run(path: &str) -> i32 {
     }
     let (table, dbrel) = crate::tmcgeom::layout_table(&disc);
     let subrel = crate::tmcgeom::calibrate(&disc, &table, dbrel, be16(disc.raw(0, 2), 0x22));
-    (!check(&disc, &blocks, &table, dbrel, subrel).0) as i32
+    let fail = failures(&disc, &blocks, &table, dbrel, subrel);
+    finish(&fail);
+    crate::expect::verdict(&fail.into_iter().filter(|(_, n)| *n != 0).collect(), expect)
 }

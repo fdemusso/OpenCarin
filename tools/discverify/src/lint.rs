@@ -55,7 +55,37 @@ fn delegate(args: &[&str]) -> (i32, Vec<String>, String) {
     (out.status.code().unwrap_or(1), fails, last)
 }
 
-pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) -> i32 {
+/// The existing oracles, run as they are, one verdict each.
+#[allow(clippy::too_many_arguments)]
+fn delegated(
+    disc: &Disc,
+    path: &str,
+    blocks: &HashMap<u32, Info>,
+    table: &HashMap<u16, u16>,
+    dbrel: u16,
+    subrel: u16,
+    spatial: bool,
+    verdicts: &mut Vec<(String, Option<bool>, String)>,
+) {
+    let (c, fails, last) = delegate(&["layout", path, "--no-counts"]);
+    verdicts.push(("superblock, RECORD_SIZE_TABLE, BLOCK_MAP (layout --no-counts)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
+    let (c, fails, last) = delegate(&["system-blocks", path]);
+    verdicts.push(("system blocks, tries, 0x0C (system-blocks)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
+    let (c, fails, last) = delegate(&["tmc-index", "--iso", path, "--geometry"]);
+    verdicts.push(("TMC chains and indexes 0x17..0x1B, 0x19 links and geometry (tmc-index --geometry)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
+    let (c, fails, last) = delegate(&["oracle-scale-layers", "--iso", path]);
+    verdicts.push(("scale layers 0x14-0x16, 0x1C-0x1E, every block (oracle-scale-layers)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
+    let (c, fails, last) = delegate(&["tmc-locations", path, "--s12", "--stride", "1"]);
+    verdicts.push(("TMC location records 0x17 and section 12 of every tile (tmc-locations --s12 --stride 1)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
+    if spatial {
+        let (ok, msg) = crate::spatial::check(disc, blocks, table, dbrel, subrel);
+        verdicts.push(("0x07 layer directory, 0x08 grids, 0x09 cells, tiles reached, lookup at every tile centre (spatial.rs)".into(), Some(ok), msg));
+    } else {
+        verdicts.push(("0x07 layer directory and spatial index".into(), None, "skipped (--no-spatial)".into()));
+    }
+}
+
+pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>, pointers_only: bool) -> i32 {
     let disc = match Disc::open(path) {
         Ok(d) => d,
         Err(e) => {
@@ -170,7 +200,9 @@ pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) ->
         }
     }
     println!("    {pointer_like} pointer-like columns left, {noisy} columns explained as data");
-    verdicts.push(("census: no column of BLOCK_ID-like words that no check explains".into(), Some(pointer_like == 0), format!("{pointer_like} unexplained pointer-like columns ({noisy} data columns)")));
+    if !pointers_only {
+        verdicts.push(("census: no column of BLOCK_ID-like words that no check explains".into(), Some(pointer_like == 0), format!("{pointer_like} unexplained pointer-like columns ({noisy} data columns)")));
+    }
     verdicts.push((
         "every pointer of every reachable block".into(),
         Some(live_bad == 0),
@@ -193,21 +225,8 @@ pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) ->
     }
 
     // delegated oracles
-    let (c, fails, last) = delegate(&["layout", path, "--no-counts"]);
-    verdicts.push(("superblock, RECORD_SIZE_TABLE, BLOCK_MAP (layout --no-counts)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
-    let (c, fails, last) = delegate(&["system-blocks", path]);
-    verdicts.push(("system blocks, tries, 0x0C (system-blocks)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
-    let (c, fails, last) = delegate(&["tmc-index", "--iso", path, "--geometry"]);
-    verdicts.push(("TMC chains and indexes 0x17..0x1B, 0x19 links and geometry (tmc-index --geometry)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
-    let (c, fails, last) = delegate(&["oracle-scale-layers", "--iso", path]);
-    verdicts.push(("scale layers 0x14-0x16, 0x1C-0x1E, every block (oracle-scale-layers)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
-    let (c, fails, last) = delegate(&["tmc-locations", path, "--s12", "--stride", "1"]);
-    verdicts.push(("TMC location records 0x17 and section 12 of every tile (tmc-locations --s12 --stride 1)".into(), Some(c == 0), format!("{last} {}", fails.join(" | "))));
-    if spatial {
-        let (ok, msg) = crate::spatial::check(&disc, &blocks, &table, dbrel, subrel);
-        verdicts.push(("0x07 layer directory, 0x08 grids, 0x09 cells, tiles reached, lookup at every tile centre (spatial.rs)".into(), Some(ok), msg));
-    } else {
-        verdicts.push(("0x07 layer directory and spatial index".into(), None, "skipped (--no-spatial)".into()));
+    if !pointers_only {
+        delegated(&disc, path, &blocks, &table, dbrel, subrel, spatial, &mut verdicts);
     }
 
     println!();
@@ -225,6 +244,9 @@ pub fn run(path: &str, spatial: bool, selftest: bool, baseline: Option<&str>) ->
             }
         };
         println!("{tag} {name}: {msg}");
+    }
+    if pointers_only {
+        println!("(--pointers: census and the other subcommands not judged)");
     }
     println!("{}", if pass { "LINT PASS" } else { "LINT FAIL (a skipped step counts as not passed)" });
     if pass {

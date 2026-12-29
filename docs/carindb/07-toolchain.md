@@ -87,6 +87,9 @@ The disc scans the evidence registry runs are Rust subcommands (fast, low memory
 | `oracle-type00`, `oracle-scale-layers` | `oracle_type00.py`, `oracle_scale_layers.py` |
 | `tile00-relayout` | `check_tile00_relayout.py` (`Tile00` parse/build/check and the CF=1 encoder, `tile00.rs` / `enc00.rs`; no coarse tiles) |
 | `road-0e-links`, `house-numbers` | `road_0e_links.py`, `assert_house_numbers.py` + `check_house_numbers.py` |
+| `poi-patch` | none; was the `0x06` layer of an image changed after mastering (ARCH-0105..ARCH-0107) |
+
+`layout`, `system-blocks` and `frame-poi` need a profile of the disc (`src/profile.rs`: 21708, 21734, 21729, 21730, 21735). `--expect-fail NAME=N` pins a measured exception of one disc without loosening the rule for the others (`tools/discverify/README.md`).
 
 ### Registry checks on CDs (Python, `evidence/checks/`)
 `discverify` has no raw-image reader and no profile for a CD, so the CD claims (ARCH-0077..0087, CODEC-0031..0033, ROAD-0056..0058, TMC-0031, TMC-0032) run Python scripts. All take the `.img` of a CloneCD set as it is, e.g. `uv run python evidence/checks/cd_layout.py dataset/GBR_IR_13_14.img --cd-id 21462`.

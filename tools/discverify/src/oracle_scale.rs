@@ -19,6 +19,8 @@ pub struct Opts {
     pub subrel: Option<u16>,
     pub legacy: bool,
     pub examples: usize,
+    /// failures that must be there, check name -> blocks (empty: none may)
+    pub expect: crate::expect::Counts,
 }
 
 /// `0x14,0x1c` -> {0x14, 0x1c}
@@ -391,7 +393,7 @@ impl Tally {
 }
 
 pub fn run(o: &Opts) -> i32 {
-    let mut rc = 0;
+    let mut failed = crate::expect::Counts::new();
     for path in &o.isos {
         let disc = match Disc::open(path) {
             Ok(d) => d,
@@ -434,18 +436,16 @@ pub fn run(o: &Opts) -> i32 {
                 }
                 println!("{line}");
                 for (name, n) in &tl.checks {
+                    *failed.entry(name.to_string()).or_default() += *n as i64;
                     println!("        {name:<8} {n:>6} blocks");
                     for (s, off, det) in &tl.examples[name] {
                         println!("            e.g. sector {s} byte {off}: {det}");
                     }
                 }
-                if tl.fail > 0 {
-                    rc = 1;
-                }
             }
         }
     }
-    rc
+    crate::expect::verdict(&failed, &o.expect)
 }
 
 #[cfg(test)]

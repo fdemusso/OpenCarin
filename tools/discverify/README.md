@@ -21,6 +21,7 @@ Python reference and Rust output were compared line by line on DVD 21708.
     discverify tile00-relayout dataset/NAV_DB_21708.ISO [--n 40] [--sector HEX ...]      # tools/verify/check_tile00_relayout.py
     discverify country-s2    dataset/NAV_DB_21708.ISO [--vs OTHER.ISO]                   # 0x07 SECTION_2 vs the 0x0A country records (no Python reference)
     discverify editions      dataset/NAV_DB_21708.ISO dataset/High_2019_WE_SC_SL.bin     # superblock, 0x07 and block types of two editions: common vs different (no Python reference)
+    discverify poi-patch     dataset/NAV_DB_21708.ISO [--expect patched|original]        # was the 0x06 layer changed after mastering? (no Python reference)
 
 `PORTING.md` lists, per check, the claims that use the Python version and the replacement `cmd`.
 
@@ -127,4 +128,39 @@ Two ignored tests replay Python results on byte-mutated blocks, so the failure b
 
 ## Per-disc expected values
 
-layout, system-blocks and rame-poi assert disc-specific numbers (sector and block counts, the 0x07 category order, POI record counts). They read the CD-ID from the image's /ABSTRACT and take the expected values from src/profile.rs (21708 and 21734). An unknown CD-ID fails the P assertion; add a profile with the measured values to support another DVD.
+layout, system-blocks and rame-poi assert disc-specific numbers (sector and block counts, the 0x07 category order, POI record counts). They read the CD-ID from the image's /ABSTRACT and take the expected values from src/profile.rs (21708, 21734, 21729, 21730 and 21735). An unknown CD-ID fails the P assertion; add a profile with the measured values to support another DVD.
+
+The profile also holds what depends on the country list (`SystemExpect`: BLOCK_IDs of the two `0x0A` blocks, records per
+`0x0B` block, records of `0x07` SECTION_2, the countries with `+0x26` set) and coverage box B. `system-blocks` and
+`tmc-index` used to have the values of 21708 as literals and crashed on the Eastern Europe discs, whose second `0x0A`
+block is at sector 14; 21708 and 21734 keep the literals (unit test `reference_discs_keep_the_former_literals`), and a disc
+without a profile is still read with the values of 21708.
+
+The profile of 21735 describes one image, `HIGH_2019_13092018_POI_20210715.iso`, which was changed after mastering
+(ARCH-0105): `layout`, `system-blocks` and `frame-poi` pass on it with 33,456 zero links and category 48 missing from
+the `0x07` list, and would fail on an unmodified 21735.
+
+### A rule that a disc breaks in a known place: `--expect-fail`
+
+`oracle-scale-layers`, `spatial-index` and `tmc-locations` take `--expect-fail NAME=N` (repeatable). The check then passes only
+if exactly the named failures are found, each N times: one more, one less or another one fails it. Nothing changes without
+the option. The registry uses it to pin measured exceptions on 21730 and 21735:
+
+    discverify oracle-scale-layers --iso dataset/NAV_DB_21730.ISO --expect-fail s3_geo=2
+    discverify tmc-locations dataset/NAV_DB_21730.ISO --s12 --stride 100 --expect-fail "code not in table=1726"
+
+When these checks fail they also say where: the `0x09` nodes with another item side than expected, and the unresolved TMC codes
+per table.
+
+`lint --pointers` judges the block chain, the pointers and the reachability only. The census is printed but not judged and the
+other subcommands are not run; they have their own claims.
+
+### `poi-patch`
+
+Prints, for any DVD, the volume descriptor (is it by UltraISO?), the blocks after the last `0x19` block, and the two pointers to
+the `0x06` layer (BLOCK_MAP index, `0x07` layer record 1), then compares the records of the two layers they name. Three signs
+say that a POI layer was added after mastering: `0x06` blocks after the last `0x19` block, two different grids, and an added
+layer that holds every record of the old one and more. `--expect patched` or `--expect original` asserts them; the
+discs with a profile are also checked against its numbers. It was not run on 21708 and 21734 (not available to its author):
+
+    discverify poi-patch dataset/High_2019_WE_SC_SL.bin      # decides ARCH-0107
