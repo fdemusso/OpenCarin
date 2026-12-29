@@ -190,6 +190,17 @@ on the whole disc; `carindb-rs` is no longer in the repo, so this is partial, GE
 `0x07` reaches. So on 21734 the lookup reaches 28,433 of 29,909 `0x09` blocks and 144,143 of
 147,272 tiles; the rest are exactly those of this grid. Whether the firmware ever reads it ❓.
 
+> **Note (2026-12-29, not checked on 21734).** The same picture on an image of DVD 21735 has a known cause: the POI layer
+> was added after mastering. There the new `0x06` grid follows the last `0x19` block, `BLOCK_MAP` still names the
+> old one, and the new layer holds every old record plus 33,456 with a zero link (ARCH-0105). On DVDs 21729 and 21730 both
+> pointers name the same grid and nothing is unreferenced (ARCH-0106). So the finer grid of 21734 may be a later change and
+> not a property of the 2019 edition: hypothesis ARCH-0107, decided by
+> `discverify poi-patch dataset/High_2019_WE_SC_SL.bin`.
+>
+> The rule "the item side is the coarsest grid that fits" has exceptions elsewhere: two `0x09` nodes on 21730 and one on
+> 21735, all in layer 4 (`0x03`), store half the side they need (GEO-0044, GEO-0045; the lookup still finds every tile;
+> not explained). Grids of the `0x06` layer: 512² on 21729, 256² on 21730, 256² (old) and 512² (added) on 21735.
+
 **Layer parameters: the RoadRunner reader** (2026-09-29, RR `V_2_RR_0101_BMWC01S`
 `bsw2`; addresses are module offsets; Ghidra programs `RR_0101_bsw2_dbq.bin`,
 `RR_0101_bsw2_rpmod.bin`, `RR_0101_bsw2_db_bh_read.bin`). The "✅ observed in code" marks below

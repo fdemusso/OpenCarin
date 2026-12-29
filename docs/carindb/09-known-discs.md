@@ -241,6 +241,10 @@ Not explained:
 
 ## DVDs 21729, 21730 and 21735 (local 2026-12-29)
 
+Registry: the layout, block counts, country blocks, codec, POI, spatial index and TMC rows below are asserted by claims
+ARCH-0088..ARCH-0107, GEO-0040..GEO-0046, CODEC-0034..CODEC-0038, TMC-0033..TMC-0035, ROAD-0059 and ROAD-0060
+(`evidence/DISC-COVERAGE.md`). No claim covers the volume dates, the conversion tool, `CARINET`, `BSW-REL` and the TPD row.
+
 All three: `DB_0` + `DB_1`, DB-REL 34, unit 512, `BSW-REL 10 11`, `+0x22` = `0x0060`, `calibrate()` 9,
 `carinet16s512.20080318` with the same 750,592-byte `CARINET`, RST `{0xA6, 93}` equal to the 21708
 table, `BLOCK_MAP` `{0x21C, 25}`, S0 = `0x304`, types `0x00`..`0x1E` without `0x05`, block chain
@@ -290,46 +294,66 @@ the image as mastered:
 
 - The PVD carries an UltraISO signature and the date 2021-07-15; `DB_0` and `DB_1` are dated
   2021-07-15, the other root files 2018-05-09. Publisher and preparer are in upper case.
-- After the last `0x19` block (sector 6,817,926), where 21729 and 21730 end, come 43 `0x08`, 6,427
-  `0x09` and 10,371 `0x06` blocks (173,359 sectors, 88,759,808 B).
+- After the last `0x19` block (sectors 6,817,925 and 6,817,926), where 21729 and 21730 end, come 43 `0x08`, 6,427
+  `0x09` and 10,371 `0x06` blocks (173,359 sectors, 88,759,808 B), none of them compressed.
 - The `0x07` directory's POI layer points at the new grid (`0x68088730`); `BLOCK_MAP` still names
   the old one (`0x26B2EB60`), which stays on the disc unreferenced (6 `0x08`, 2,114 `0x09`, 7,907
-  `0x06` blocks; `discverify lint` counts 10,024 unreachable blocks, 0 on the other two DVDs).
+  `0x06` blocks; `discverify lint` counts 10,024 unreachable blocks, 0 on the other two DVDs, because `BLOCK_MAP`
+  still names three of the 10,027).
 - The new layer repeats all 2,806,167 original POI records (the 4 bytes at `+0x0C` differ on 293,914
   of them) and adds 33,456 records of category 28 with zero link and zero POI_ID, between 19.9 and
-  158.7 E, 42.0 and 69.5 N, densest near 35..40 E, 55..60 N. What they are could not be
-  determined: they have no name or detail record.
+  158.7 E, 42.0 and 69.5 N, densest near 35..40 E, 55..60 N. They have no name or detail record. They are most
+  probably speed cameras (GEO-0046, partial): the TPD tree of this image has a table of 10,390 "SpeedCam" points
+  (`ENG/TABLES/0/0010.URL`, coordinates in CARiN units), and 6,978 of them (67%) lie within 50 m of a category 28 record,
+  against 38 (0.4%) when the table is shifted by 0.01 degrees.
+- The TPD tree was changed too. `ENG/ENG.LSC` begins "BMW DVD ROAD MAP EUROPE HIGH 2019 DVD2 SL 13.09.2018" and lists the
+  categories `SPEEDCAM` and `MOBILCAM`, which 21730 does not have; 100 entries carry other dates than 2018-05-09
+  (2012-11-09 to 2018-11-12), among them the camera icons and tables. So the image was changed in more than one step.
 - No unmodified 21735 is available, so other in-place edits cannot be ruled out; the structural
   checks show none.
+- `discverify poi-patch` prints all of this and asserts it (ARCH-0105); on 21729 and 21730 it finds none of the signs
+  (ARCH-0106).
 
 **Consequence for 21734 (inferred; that image was not at hand for this check).**
 `dataset/High_2019_WE_SC_SL.bin` shows the same three signs: category 28 in place of 48, zero-link
 `0x06` records, and an unreferenced old `0x06` grid (`evidence/DISC-COVERAGE.md` differences 3 to 5,
 `02-geo.md` §7.3). Its count fits "every original record twice, plus the additions":
-(5,118,481 - 68,353) / 2 = 2,525,064 exactly. Those differences from 21708 may therefore be a later
-patch and not the edition. To check on 21734: whether the PVD holds "ULTRAISO", whether `0x06`
-blocks follow the last `0x19` block, and whether `BLOCK_MAP`'s `0x06` index is still `0x32F1E060`.
+(5,118,481 - 68,353) / 2 = 2,525,064 exactly. The `SL` of its file name is also in the text quoted above, and `SC` may stand
+for speed cameras. Those differences from 21708 may therefore be a later
+patch and not the edition (ARCH-0107, hypothesis). The lint of 21734 already says that `BLOCK_MAP` names blocks of the
+unreferenced grid (`13-pointer-catalog.md`), as on 21735. To decide it:
+`discverify poi-patch dataset/High_2019_WE_SC_SL.bin` prints whether the PVD holds "ULTRAISO", which blocks follow the
+last `0x19` block, `BLOCK_MAP`'s `0x06` index and the comparison of the two layers.
 
 ### `discverify` on the three DVDs
 
+With the profiles of the three discs in `src/profile.rs`. The full table is in `evidence/DISC-COVERAGE.md`.
+
 | Check | 21729 | 21730 | 21735 |
 |---|---|---|---|
+| `layout`, `system-blocks`, `frame-poi` | pass | pass | pass (values of the changed image) |
 | `subrel --expect 9` | pass | pass | pass |
 | `oracle-type00`, all tiles | pass | pass | pass |
-| `oracle-scale-layers` | pass | 2 of 13,827 fail (`0x16`, CF=1) | 2 of 13,958 fail |
+| `oracle-scale-layers` | pass | 2 of 13,827 `0x16` CF=1 blocks fail | 2 of 13,958 fail |
 | `tmc-locations` | pass | pass | pass |
 | `tmc-locations --s12 --stride 100` | pass | fail: 1,726 of 82,500 codes not in their table (limit 1%) | pass |
-| `tmc-index`, `--geometry` | pass | crash; pass with the sector fix | crash; pass with the sector fix |
+| `tmc-index`, `--geometry` | pass | pass | pass |
 | `country-s2` | pass | pass | pass |
 | `spatial-index` | pass | 2 nodes fail | 1 node fails |
+| `poi-patch` | original | original | patched |
 | `lint`: bad pointers | 0 of 451,154,624 | 0 of 364,895,464 | 0 of 394,133,874 |
 
-- `layout`, `system-blocks` and `frame-poi` fail on all three because `src/profile.rs` has no
-  profile for these CD-IDs; no structural failure was found behind those.
-- The crashes: `discverify` assumes `0x0A` at sectors 9 and 13. The Eastern Europe discs have it at
-  9 and 14, with 17 letters per `0x0B` block (not 18) and 42 `0x07` S2 records (not 43). With those
-  three constants changed in a scratch copy the checks run.
-- The scale-layer and spatial-index failures are on both Eastern Europe discs, so the POI patch did
-  not cause them. The scale-layer case looked at is a point one 64-unit step outside its tile near
-  29.5 E, 50.3 N. Not explained.
+- The Eastern Europe discs have `0x0A` at sectors 9 and 14, 17 letters per `0x0B` block (not 18) and 42 `0x07` S2 records
+  (not 43); `discverify` had the numbers of 21708 as literals and crashed there (ARCH-0096).
+- **Scale layers** (CODEC-0036): one shape point per failing block. One is a single 64-unit step past the east edge of its tile
+  at 29.755 E, 50.330 N, the other has Y = 65533, -3 as a signed number, at the south edge of its tile near 31.805 E,
+  50.186 N. Both are at the same places on 21730 and 21735, so they come from the map data or the compiler and not
+  from the POI patch; which of the two is not known.
+- **TMC** (TMC-0034): every unresolved code is in the Norwegian table `0x31F`, which ends at 20362, while the road tiles
+  of 21730 use codes up to 25240. 21729 has the same gap (28,133 of 11,441,420 triples, codes 20364 to 25239), below the limit.
+  On 21735 5 of 8,682,742 triples do not resolve. Probably the 2016 Q4 tiles refer to a newer location list than the table (inferred).
+- **Spatial index** (GEO-0044, GEO-0045): the nodes, all in the `0x03` layer, store an item side half as large as their tiles need.
+  Every tile is still found. Not explained.
+- **`lint`** as a whole fails on all three. On 21730 and 21735 it repeats the failures above; on 21729 and 21735 its census also names
+  one column that looks like a pointer and is a chance hit (ARCH-0104).
 - The UK TMC table starts at code 32000 on 21729 and 21730, and at 1 on 21735.
