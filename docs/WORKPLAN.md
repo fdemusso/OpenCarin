@@ -80,6 +80,6 @@ The A\* route-cost and heuristic pipeline (`0x156fb0`, `0x15768c`, `0x16133c`, `
 ## Known hazards (found while building the registry)
 
 - `examples/01_extract_country_network` exported wrong geometry (it relied on `decode_s2_coords`, a refuted premise). Moved to `legacy/superseded/`; `decode_s2_coords` now warns.
-- The CF=1 decoders are qualified on DB-REL 34 DVDs only; DB-REL 22 and 26 are untested for the scale layers.
+- The CF=1 decoders are qualified on DB-REL 34 only (DVDs, and since 2026-12-29 the eleven 2013/14 CDs with sub-revision 8); DB-REL 22 and 26 are untested for the scale layers.
 - Writer claims (`carin/export`, `examples/04`) are proven on disc images and one CNI1 unit, not on a DVD-reading unit.
 - `fw/04` carries 45 sections, 3 of which cite a re-runnable script. Treat it as notes until each section has registry claims.
