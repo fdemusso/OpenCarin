@@ -783,7 +783,7 @@ id = "CODEC-0034"
 statement = "On DVDs 21729, 21730 and 21735 every CF=1 type 0x00 tile (90,331, 106,800 and 113,125) decodes with subrel 9 to a block that passes the structural oracle, which also passes all CF=0 (815, 3,069 and 2,895) and CF=2 (5,636, 5,730 and 6,611) tiles of the same discs."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.12", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of CODEC-0001 and CODEC-0023."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -813,7 +813,7 @@ id = "CODEC-0035"
 statement = "On DVD 21729 every CF=1 block of types 0x14, 0x15, 0x16, 0x1C, 0x1D and 0x1E (244 / 2,268 / 11,046 / 546 / 104 / 14) decodes to a block that passes the scale-layer oracle, which also passes the 8,638 CF=0 and CF=2 blocks of these types."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of CODEC-0002 and CODEC-0024."
 [claim.scope]
 discs = ["21729"]
@@ -831,7 +831,7 @@ id = "CODEC-0036"
 statement = "On DVDs 21730 and 21735 the scale-layer oracle passes every block of the six types except two CF=1 0x16 blocks on each disc (of 13,827 and 13,958), in each of which exactly one shape point (S3) lies outside the tile box: one 64-unit step past the east edge at 29.755 E, 50.330 N, and Y = 65533 (-3 read as signed) at the south edge near 31.805 E, 50.186 N."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.11", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "The oracle rule 'every S3 point is inside the box' therefore has exceptions in the data. Both decoders of the repo (Python and Rust) give the same points, and the two editions hold the same two points in the same places, so a decoder error is unlikely; that the compiler clipped or rounded these points wrongly is inferred. The check pins the two failures per disc (--expect-fail s3_geo=2); that there is one point per block and the positions were read with carin.parser and are not asserted. Sectors: 6079378 and 6084666 on 21730, 6468862 and 6474248 on 21735."
 [claim.scope]
 discs = ["21730", "21735"]
@@ -855,7 +855,7 @@ id = "CODEC-0037"
 statement = "On DVDs 21729, 21730 and 21735 (superblock +0x22 = 0x0060) the calibration picks subrel 9 and the 16-bit section 6 width passes all 150 sampled CF=1 0x00 tiles, while the 14-bit width fails 149, 149 and 150 of them."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md#9.11.7", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of CODEC-0011 and CODEC-0025."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -885,7 +885,7 @@ id = "CODEC-0038"
 statement = "On DVDs 21729, 21730 and 21735 every CF=2 block of types 0x00, 0x0E, 0x14, 0x15, 0x16, 0x1C, 0x1D and 0x1E is reproduced bit for bit by zlib level 9, and every CF=1 0x00 tile (90,331, 106,800 and 113,125) written again by encode_type00 fits its sectors (largest fill 0.9992, 0.9995 and 0.9996) and decodes to the same payload, none bit-identical."
 status = "verified"
 docs = ["docs/carindb/04-cf1-codec.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of CODEC-0026 and CODEC-0027, with the same limits. The check asserts that no block differs, fails to fit or fails to decode; the fill and the count of bit-identical tiles are read from its output. Two to four minutes per disc."
 [claim.scope]
 discs = ["21729", "21730", "21735"]

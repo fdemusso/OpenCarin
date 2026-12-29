@@ -2293,7 +2293,7 @@ id = "ARCH-0088"
 statement = "On DVD 21729 DB_0 (2,147,446,272 bytes, 4,194,231 sectors, 73 of the window absent) and DB_1 (1,357,813,760 bytes, first BLOCK_ID 0x40000023, last virtual sector 6,846,283) form the virtual sector space of 21708, the block chain covers both without a gap with 333,513 blocks, and the superblock is DB-REL 34 with +0x22 = 0x0060 and coverage boxes A -28.83..149.99 E, 27.64..70.48 N and B -28.83..18.86 E, 27.64..60.83 N."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.1", "docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0001, ARCH-0002 and ARCH-0013. The boxes are those of 21734 (ARCH-0058)."
 [claim.scope]
 discs = ["21729"]
@@ -2311,7 +2311,7 @@ id = "ARCH-0089"
 statement = "On DVD 21730 DB_0 (2,147,436,032 bytes, 4,194,211 sectors, 93 of the window absent) and DB_1 (1,138,488,832 bytes, first BLOCK_ID 0x40000032, last virtual sector 6,417,914) form the virtual sector space of 21708, the block chain covers both without a gap with 354,851 blocks, and the superblock is DB-REL 34 with +0x22 = 0x0060 and coverage boxes A -9.16..150.00 E, 34.81..80.62 N and B 4.59..150.00 E, 34.81..80.62 N."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.1", "docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0001, ARCH-0002 and ARCH-0013. First disc here whose box B differs from that of 21708."
 [claim.scope]
 discs = ["21730"]
@@ -2329,7 +2329,7 @@ id = "ARCH-0090"
 statement = "On DVD 21735 DB_0 (2,147,436,544 bytes, 4,194,212 sectors, 92 of the window absent) and DB_1 (1,432,054,784 bytes, first BLOCK_ID 0x4000001D, last virtual sector 6,991,285) form the virtual sector space of 21708, the block chain covers both without a gap with 388,659 blocks, and the superblock is DB-REL 34 with +0x22 = 0x0060 and coverage boxes A -9.16..150.00 E, 34.81..80.62 N and B 4.59..150.00 E, 34.81..80.62 N."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.1", "docs/carindb/01-architecture.md#3.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "The image was changed after mastering (ARCH-0105), so the counts are those of the changed image, not of the edition. The unchanged part ends at sector 6,817,926. Counterpart of ARCH-0001, ARCH-0002 and ARCH-0013."
 [claim.scope]
 discs = ["21735"]
@@ -2347,7 +2347,7 @@ id = "ARCH-0091"
 statement = "DVD 21729 carries the same 30 block types as 21708, among them 96,782 type 0x00, 77,548 type 0x0E, 2,858 type 0x06, 86,139 type 0x04 and 15,810 type 0x16 blocks, and COMPRESSION_FLAG takes only the values 0, 1 and 2, on 23,069, 105,181 and 205,263 blocks respectively; every CF=2 block inflates to its UNCOMPRESSED_SIZE."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.2", "docs/carindb/01-architecture.md#2.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0003 and ARCH-0005. The full list of 30 counts is LAYOUT_21729 in tools/discverify/src/profile.rs."
 [claim.scope]
 discs = ["21729"]
@@ -2365,7 +2365,7 @@ id = "ARCH-0092"
 statement = "DVD 21730 carries the same 30 block types as 21708, among them 115,599 type 0x00, 51,256 type 0x0E, 7,511 type 0x06, 85,147 type 0x04 and 21,948 type 0x16 blocks, and COMPRESSION_FLAG takes only the values 0, 1 and 2, on 47,602, 124,768 and 182,481 blocks respectively; every CF=2 block inflates to its UNCOMPRESSED_SIZE."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.2", "docs/carindb/01-architecture.md#2.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0003 and ARCH-0005. The full list of 30 counts is LAYOUT_21730 in tools/discverify/src/profile.rs."
 [claim.scope]
 discs = ["21730"]
@@ -2383,7 +2383,7 @@ id = "ARCH-0093"
 statement = "DVD 21735 carries the same 30 block types as 21708, among them 122,631 type 0x00, 52,695 type 0x0E, 18,278 type 0x06, 89,383 type 0x04 and 22,036 type 0x16 blocks, and COMPRESSION_FLAG takes only the values 0, 1 and 2, on 65,113, 131,249 and 192,297 blocks respectively; every CF=2 block inflates to its UNCOMPRESSED_SIZE."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#1.2", "docs/carindb/01-architecture.md#2.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "The image was changed after mastering (ARCH-0105), so the counts are those of the changed image, not of the edition. 10,371 of the 0x06, 43 of the 0x08 and 6,427 of the 0x09 blocks are the added ones. Counterpart of ARCH-0003 and ARCH-0005. The full list of 30 counts is LAYOUT_21735 in tools/discverify/src/profile.rs."
 [claim.scope]
 discs = ["21735"]
@@ -2401,7 +2401,7 @@ id = "ARCH-0094"
 statement = "On DVDs 21729, 21730 and 21735 the 0x13 block is at sector 2 (CF 2, 1,024 bytes decoded) with the layout of 21708 and the constant 111,111,111 x 1..4, and its build text is 610, 610 and 608 bytes long including the NUL."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.1", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "The check asserts the layout and that the stored length equals the length of the text; the three lengths are read from its output. The first text line names the build: weu_hw_her_bmw_2016_q4_20170125b, eeu_hw_her_bmw_2016_q4_20170120b, eeu_hw_her_bmw_2017_q4_20180430b. Counterpart of ARCH-0017."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2431,7 +2431,7 @@ id = "ARCH-0095"
 statement = "On DVD 21729 the country blocks are those of 21708: two 0x0B blocks of 18 letters each, 0x0A at sectors 9 and 13 with 43 countries plus the pseudo-country europe, 43 records in 0x07 SECTION_2, +0x26 non-zero for the same 12 countries (Gibraltar among them), LEFT_HAND = 1 only for ie and gb."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.3", "docs/carindb/01-architecture.md#4.4", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 [claim.scope]
 discs = ["21729"]
 db_rel = [34]
@@ -2448,7 +2448,7 @@ id = "ARCH-0096"
 statement = "The Eastern Europe DVDs 21730 and 21735 list 42 countries plus europe: Gibraltar (gi) is missing, the two 0x0B blocks have 17 letters each, 0x07 SECTION_2 has 42 records, and the first 0x0A block is 5 sectors long, so the two 0x0A blocks are at sectors 9 and 14 (0x905, 0xE05) and not at 9 and 13; +0x26 is non-zero for the 12 countries of 21708 without Gibraltar and LEFT_HAND = 1 only for ie and gb."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.3", "docs/carindb/01-architecture.md#4.4", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "So the sectors of the 0x0A blocks are not fixed on DB-REL 34 DVDs; a reader has to take them from the 0x0B records. Both discs list the countries of the whole of Europe, not only those of the east."
 [claim.scope]
 discs = ["21730", "21735"]
@@ -2472,7 +2472,7 @@ id = "ARCH-0097"
 statement = "On DVDs 21729, 21730 and 21735 0x07 SECTION_2 (43, 42 and 42 records of 22 bytes) repeats the constants, LEFT_HAND and +0x26 of the 0x0A country records on all 86, 84 and 84 pairs, and 0x400 (europe) is the only 0x0A COUNTRY_ID it does not list."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#42-0x07--country-info-sector-3-4-sectors-uncompressed", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0063 and ARCH-0064."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2502,7 +2502,7 @@ id = "ARCH-0098"
 statement = "On DVDs 21729 and 21730 the 40 category codes of 0x07 SECTION_0 are ascending, hold 48 and not 28, and equal the categories the 0x06 records use, as on 21708."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.2", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0021. Both are 2016 Q4 editions."
 [claim.scope]
 discs = ["21729", "21730"]
@@ -2538,7 +2538,7 @@ id = "ARCH-0099"
 statement = "On DVD 21735 0x07 SECTION_0 is the 40-code list of 21734, with 28 between 47 and 49 and without 48; the 0x06 records use the 40 listed categories plus 48."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.2", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Same finding as ARCH-0059 on 21734. Category 28 is used only by the records added to the image after mastering (ARCH-0105), so the changed code is probably part of that change and not of the edition; no unmodified 21735 is available to check it."
 [claim.scope]
 discs = ["21735"]
@@ -2562,7 +2562,7 @@ id = "ARCH-0100"
 statement = "On DVDs 21729, 21730 and 21735 the 0x17 chain has 958, 958 and 1,076 blocks (308,330, 308,330 and 347,938 location records) in the 13 TMC tables of 21708, and each of the 13 0x18 blocks lists every 0x17 block of its table."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.7", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0036. 21735 has the counts of 21734 (ARCH-0060), 21729 and 21730 have the same counts as each other. The first location code of the UK table is 32000 on 21729 and 21730 and 1 on 21735 (read from the output), so that difference between 21708 and 21734 (ARCH-0066) goes with the edition."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2610,7 +2610,7 @@ id = "ARCH-0101"
 statement = "On DVDs 21729, 21730 and 21735 0x19 holds 92,320, 92,326 and 93,199 records in one chain of 279, 279 and 282 blocks, sorted by key, with every non-null link (132,659, 132,667 and 133,699) on a record start, and 0x1A lists the chain."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.7", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0041."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2640,7 +2640,7 @@ id = "ARCH-0102"
 statement = "On DVDs 21729, 21730 and 21735 the 0x19 key is the 100 m position frame of 21708 (origin 13.5 E, 52.5 N): fitted against the linked 0x00 geometry R = 6,370,932 / 6,370,933 / 6,370,933 m on y and 6,370,958 / 6,370,958 / 6,370,954 m on x, residual sd 1.15 to 1.17 steps."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#4.7", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of ARCH-0042 and ARCH-0062. The fit cannot separate radii within about 70 m."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2670,7 +2670,7 @@ id = "ARCH-0103"
 statement = "On DVDs 21729, 21730 and 21735 every pointer of every block resolves (451,154,624, 364,895,464 and 394,133,874 pointers, none bad); every block of 21729 and 21730 is reachable from the superblock, and on 21735 10,024 blocks are not (5 0x08, 2,114 0x09, 7,905 0x06), all of them of the old 0x06 grid."
 status = "verified"
 docs = ["docs/carindb/13-pointer-catalog.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "discverify lint --pointers: chain, pointers and reachability; the census is printed and not judged (ARCH-0104) and the other subcommands have their own claims. 21735 runs with itself as --baseline, as 21734 does in ARCH-0074. BLOCK_MAP still names the first 0x08 and the first and last 0x06 block of the old grid (6 0x08, 7,907 0x06 blocks), hence 5 and 7,905. That baseline makes the number 10,024 printed, not asserted. A BLOCK_ID that names a wrong but existing block of the right type and length is not seen: lint --selftest misses its 0x09 S1 alteration on 21730 and 21735 for that reason (13-pointer-catalog.md). Two to three minutes per disc."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2700,7 +2700,7 @@ id = "ARCH-0104"
 statement = "The BLOCK_ID census of discverify lint names no column on DVD 21730, 0x00 S4 +0x0E on DVD 21729 (115,384 of 44,980,094 words) and 0x11 S0 +0x02 on DVD 21735 (49,494 of 4,807,773); both are words across two known fields that name existing blocks by chance."
 status = "partial"
 docs = ["docs/carindb/13-pointer-catalog.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Null model: records of one disc read against the block table of another hit as often. Every 200th tile: the 0x00 column of 21735 hits the table of 21729 on 0.205% of its words, 21729 its own on 0.241% (threshold of the census 0.2%). Every third block: the 0x11 column of 21729 hits the table of 21735 on 0.958%, 21735 its own on 1.143%. Partial because no check is attached: full lint exits 1 on these discs and the null model was a one-off script. The census rule was not changed."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
@@ -2712,7 +2712,7 @@ id = "ARCH-0105"
 statement = "The image HIGH_2019_13092018_POI_20210715.iso (CD-ID 21735) was changed after mastering: its volume descriptor holds the signature ULTRAISO and the date 2021-07-15, 16,841 uncompressed blocks (43 0x08, 6,427 0x09, 10,371 0x06; 173,359 sectors) follow the last 0x19 block, the 0x07 directory names the added 0x06 grid (0x68088730) while BLOCK_MAP names the old one (0x26B2EB60), and the added layer holds all 2,806,167 records of the old one plus 33,456 records of category 28 with link 0 and POI_ID 0."
 status = "verified"
 docs = ["docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735", "docs/carindb/02-geo.md#7.3", "evidence/DISC-COVERAGE.md"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "discverify poi-patch. The comparison leaves out the u32 at 0x06 record +0x0C, which differs on 293,914 of the copied records. The date, the category and 'uncompressed' are read from the output. The date of the volume descriptor and the file name are the only dating of the change. The 33,456 points have no detail record and no name; what they probably are is in GEO-0046. Other in-place changes cannot be ruled out without an unmodified 21735."
 [claim.scope]
 discs = ["21735"]
@@ -2730,7 +2730,7 @@ id = "ARCH-0106"
 statement = "DVDs 21729 and 21730 show none of these signs: no UltraISO signature, a 0x19 block is the last block of the disc, BLOCK_MAP and the 0x07 directory name the same 0x06 grid, and no 0x06 record has a zero link."
 status = "verified"
 docs = ["docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735", "docs/carindb/02-geo.md#7.3"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "So on two DVDs as mastered the two pointers to the 0x06 layer agree. The volume descriptors are dated 2017-02-10."
 [claim.scope]
 discs = ["21729", "21730"]
@@ -2766,7 +2766,7 @@ id = "ARCH-0107"
 statement = "The image dataset/High_2019_WE_SC_SL.bin (CD-ID 21734) was changed after mastering in the same way as the image of 21735 (ARCH-0105): the finer 0x06 grid the 0x07 directory names was added after the last 0x19 block, it holds every record of the old grid plus 68,353 records with a zero link, and the old grid is the one BLOCK_MAP still names."
 status = "hypothesis"
 docs = ["evidence/DISC-COVERAGE.md", "docs/carindb/02-geo.md#7.3"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Inferred without the image. 21734 shows what the changed 21735 shows and the unchanged 21729 and 21730 do not: 28 in place of 48 in the 0x07 category list with 48 still in use (ARCH-0059), zero links in 0x06 (GEO-0037), an old 0x06 grid the directory does not name (GEO-0034). Its record count fits: (5,118,481 - 68,353) / 2 = 2,525,064 exactly. The file name has SL, as the text of the changed 21735 has (GEO-0046), and SC, perhaps speed cameras. If it is true, ARCH-0059, GEO-0034, GEO-0035 and GEO-0037 describe the change and not the 2019 edition. To decide it run: discverify poi-patch dataset/High_2019_WE_SC_SL.bin. It prints the volume descriptor, the blocks after the last 0x19 block, the two grid BLOCK_IDs (expected 0x32f1e060 in BLOCK_MAP) and the record comparison. No check is attached, because one that has never run would be a guess about its exit code; if the three signs are there, add the command with --expect patched and set the claim to verified."
 [claim.scope]
 discs = []

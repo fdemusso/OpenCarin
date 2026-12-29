@@ -588,7 +588,7 @@ id = "TMC-0033"
 statement = "On DVDs 21729 and 21735 the TMC references of the 0x00 tiles (section 12, every 100th tile) resolve in the 0x17 tables: 123,009 of 123,118 and 91,888 of 91,888 triples, with the named record a median 0.74 and 0.75 km from the segment (264 and 258 km for a random record of the same table)."
 status = "verified"
 docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of TMC-0012, TMC-0015 and TMC-0016. The check asserts at most 1% unresolved; the counts are read from its output."
 [claim.scope]
 discs = ["21729", "21735"]
@@ -612,7 +612,7 @@ id = "TMC-0034"
 statement = "On DVD 21730 1,726 of 82,500 sampled section 12 triples (2.1%) name a location code their table does not hold, all of them in the Norwegian table 0x31F: they use codes 20476 to 25039 and the table ends at 20362."
 status = "verified"
 docs = ["docs/carindb/03-road-network.md", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Over all tiles 125,013 of 8,355,478 triples, codes 20363 to 25240, again only table 0x31F. 21729 has the same gap below the limit of the check: 28,133 of 11,441,420 triples, codes 20364 to 25239, same table. On 21735 (2017 Q4) 5 of 8,682,742 triples do not resolve. So on the 2016 Q4 discs the road tiles probably refer to a newer Norwegian location list than the one in 0x17 (inferred). The check pins the count (--expect-fail); the split by table and the code ranges are printed."
 [claim.scope]
 discs = ["21730"]
@@ -630,7 +630,7 @@ id = "TMC-0035"
 statement = "On DVDs 21729, 21730 and 21735 82,222, 82,228 and 82,975 of the 0x19 records link to a SECTION_4 segment of a 0x00 tile (7,629, 7,617 and 7,726 tiles) and 10,098, 10,098 and 10,224 have no tile."
 status = "verified"
 docs = ["docs/carindb/01-architecture.md#47-0x170x1b--tmc-location-tables-and-indexes-2026-09-29-2007-cd-2026-10-09", "docs/carindb/09-known-discs.md#dvds-21729-21730-and-21735"]
-source = "karpilin, PR (DVDs 21729 / 21730 / 21735)"
+source = "PR #55"
 notes = "Counterpart of TMC-0009 and TMC-0030."
 [claim.scope]
 discs = ["21729", "21730", "21735"]
