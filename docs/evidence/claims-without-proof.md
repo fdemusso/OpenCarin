@@ -1,6 +1,6 @@
 # Claims without proof
 
-A claim has proof when a `check` evidence passed in `evidence/status.json`.
+`evidence/status.json` not found: proof is judged by declared `check` evidence only.
 
 | id | status | statement |
 |---|---|---|
@@ -12,6 +12,8 @@ A claim has proof when a `check` evidence passed in `evidence/status.json`.
 | ARCH-0049 | partial | A moved block works on a CNI1: the firmware reaches blocks only through BLOCK_IDs, never by chain position, and carindb can grow. |
 | ARCH-0050 | partial | A POI index written from scratch (city section 3 / 5 ranges, 0x11 leaves, two 0x10 copies, 0x06 cell) is accepted by a CNI1 with CD-ID 2952, provided names are in order within each letter leaf. |
 | ARCH-0051 | partial | The CD-i Bridge format of CD-ID 2952 (system id CD-RTOS CD-BRIDGE, Mode 2 Form 1 with 8-byte subheaders, carindb from LBA 2274) and the burning recipe (raw image, EDC/ECC recomputed, cdrdao TRACK MODE2_RAW) produce a disc the CNI1 accepts. |
+| ARCH-0104 | partial | The BLOCK_ID census of discverify lint names no column on DVD 21730, 0x00 S4 +0x0E on DVD 21729 (115,384 of 44,980,094 words) and 0x11 S0 +0x02 on DVD 21735 (49,494 of 4,807,773); both are words across two known fields that name existing blocks by chance. |
+| ARCH-0107 | hypothesis | The image dataset/High_2019_WE_SC_SL.bin (CD-ID 21734) was changed after mastering in the same way as the image of 21735 (ARCH-0105): the finer 0x06 grid the 0x07 directory names was added after the last 0x19 block, it holds every record of the old grid plus 68,353 records with a zero link, and the old grid is the one BLOCK_MAP still names. |
 | CODEC-0007 | unknown | The meaning of the single trailing 1 bit after pass 0x1B and of the +0x18 value 0x10 is not known. |
 | CODEC-0010 | unknown | The meaning of S2 +0x0E of the scale layers, of S1/S2 +4, +0x0A, e4 and of the 8-byte absolute S3 branch (never used on DVD 21708) is not known. |
 | CODEC-0015 | partial | The 42-byte character table of the text decoder (61 65 73 74 72 00 20 64 67 68 69 6c 6e 6f e0 e1 ... fd ac) is identical in CC-93 pbp, Mk2, Mk3 db_pub and RR db_pub. |
@@ -45,6 +47,7 @@ A claim has proof when a `check` evidence passed in `evidence/status.json`.
 | GEO-0028 | hypothesis | The category codes of the scale layers mean 0x00 land, 0x01 water/sea, 0x03 forest, 0x05 built-up, 0x06 industrial, 0x08 island, 0x61 canal, 0x62 river, 0x65 major river, 0x66 railway, 0x67 border, 0x68-0x6A coarse road classes. |
 | GEO-0029 | hypothesis | The six scale layers 0x14, 0x15, 0x16, 0x1C, 0x1D, 0x1E are alternatives for different zoom levels, to be rendered one at a time, not composited. |
 | GEO-0031 | partial | 0x16 anchors and POI positions agree with OpenStreetMap to tens of metres for distinctive names (median 52 m over 28 matches in one CD-ID 21594 parcel); 88.7 % of OSM road vertices of a test area have a decoded 0x00 segment within 40 m on CD-ID 21594. |
+| GEO-0046 | partial | The 33,456 records of category 28 added to the image of DVD 21735 are speed cameras. |
 | ROAD-0009 | partial | S4 +0x0A bits 0-4 are a speed category of roughly km/h divided by 4, and the value 0 means 'no speed stored', not 0 km/h. |
 | ROAD-0010 | partial | S4 +0x0B & 0x0F is the form of way: 0 motorway, 1/8 on-slip, 2/9 off-slip, 3/0xA link, 4 dual carriageway, 0xB/0xC single carriageway. |
 | ROAD-0011 | partial | S4 +0x0B bits 4-5 are the direction restriction: 0 two-way, 1 passable only along start to end, 2 only against it, 3 closed to vehicles. |

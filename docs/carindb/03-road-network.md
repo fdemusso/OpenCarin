@@ -8,7 +8,8 @@
 > `0x0D`/`0x0F`/`0x11` are name tries for letter-by-letter search (not spatial, §6.3.2, ROAD-0050 partial).
 > `0x00`–`0x03` field semantics are in §6.7, most of them only partial (ROAD-0009..ROAD-0036); the older
 > sections 6.1, 6.2, 6.5 and 6.6 below are early readings, with the corrections marked where they stand.
-> Only DVD 21708 is available for re-runs; CD and DVD 21734 numbers are contributors'.
+> Only DVD 21708 is available for re-runs; CD and DVD 21734 numbers are contributors'. The `0x0E` links and the `0x04` blocks were
+> also checked on DVDs 21729, 21730 and 21735 (ROAD-0059, ROAD-0060) and on CDs 21462 and 21486 (ROAD-0056..ROAD-0058).
 >
 > Related: CF=1 decoding for these types →
 > [`04-cf1-codec.md`](04-cf1-codec.md); open goals → [`06-objectives-roadmap.md`](06-objectives-roadmap.md).
@@ -626,6 +627,8 @@ On the 2007 Master CD (DB-REL 34, 512-byte unit; 143 street tiles around Eindhov
 * **`code`** is the location code of a `0x17` record (`01-architecture.md` §4.7). A segment lists point and line locations; **direction 8 names only lines** (all 124,397 resolved direction-8 triples), 6 and 7 name points and lines in about equal numbers. The RoadRunner matcher returns the stored A endpoint for type 6 and the B endpoint for type 7; type 8 can return either, depending on bit 10 and the request direction (FW-0052). That 6 / 7 are the two travel directions and 8 both stays a hypothesis for the disc data (TMC-0017).
 
 Test, `tools/verify/check_tmc_locations.py --s12` (tile parser, every tenth tile, 553,777 triples): 506,202 triples name an existing record, 234 (0.04 %) a code that is not in the table, and the other 47,341 carry table ids with no `0x17` table on the disc, all of them the UK (`0x0AC` 28,350, `0x07C` 18,991; `01-architecture.md` §4.7). For a point location the distance from the nearest vertex of the segment to the nearest of the record's points is 1.5 km (median; p90 8.5 / 8.2 km for directions 6 / 7; 42 % under 1 km). A random point of the same table is 260 km away (median; 0.04 % under 1 km). The segment lies between two TMC points rather than on one, so the distance is not expected to reach 0. 116 of the 2,499 sampled tiles (4.6 %) did not parse with the tile parser and are skipped by this test; the raw count in the first paragraph reads the section descriptor only and covers all 2,499.
+
+**Codes without a record on the 2016 Q4 DVDs (TMC-0034, verified).** On DVD 21730 1,726 of 82,500 sampled triples (2.1%) name a location code that their table does not hold, all in the Norwegian table `0x31F`, which ends at 20362 while the tiles use codes 20476 to 25039. DVD 21729 has the same gap at a lower rate (28,133 of all 11,441,420 triples); on 21735 (2017 Q4) 5 of 8,682,742 do not resolve. Probably the 2016 Q4 tiles refer to a newer Norwegian location list than the `0x17` table (inferred). So a reader must accept a code without a record.
 
 **Open:** the user-visible meaning of bit 12, any other uses of bits 13–15, and how this link relates to the DVD's `0x19` links.
 

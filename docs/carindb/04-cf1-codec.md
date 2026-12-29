@@ -309,6 +309,9 @@ oracle on 149 of 150 tiles); the CD-ID 2952, 21594 and 5944 rows are contributor
 | CD-ID 21708 (DB-REL 34) | 0.02 | 1.00 | 16 bits (subrel 9) |
 | CD-ID 21734 (DB-REL 34) | 0.00 | 1.00 | 16 bits (subrel 9) |
 
+DVDs 21729, 21730 and 21735 also have `+0x22` = `0x0060` and detect subrel 9: the 16-bit width passes all 150 sampled tiles, the 14-bit width
+fails 149, 149 and 150 of them (CODEC-0037, verified).
+
 Superblock `+0x22` is that sub-revision (RR `db_bh_read` loads it and stores it at the global that the width test reads: FW-0009, FW-0010 verified at instruction level; that the buffer is the superblock is not yet shown, FW-0011 partial; roadmap item 9, which makes `CarinVolume.subrel` read `+0x22`). The first data point from a
 disc: CD-ID 5944 has `+0x22` = `0x0008` and `calibrate()` independently picks subrel 8 (daglitch,
 issue #6); the DVDs 21708 / 21734 have `0x0060`, which is >= 9 (16 bits). The value is a version number,
@@ -361,7 +364,7 @@ Cross-check with bbox rules out coincidence.
 **Status**: decoders for all block types that occur as CF=1 on DVD 21708 (CODEC-0003) pass their oracles there; "all routing-relevant block types resolved" was too broad: it was written when only pass `0x14` of `0x00` had been checked, and `0x0E` is only sampled (CODEC-0017 partial).
 - `0x00` (map drawing): decoder verified on 1,200 blocks (1,200/1,200 readable names).
   That check only covers pass `0x14`: passes `0x15`/`0x17` were misaligned until 2026-09-28;
-  now every CF=1 `0x00` block of 21708 and 21734 passes `oracle_type00.py` (§9.11.12).
+  now every CF=1 `0x00` block of 21708 and 21734 passes `oracle_type00.py` (§9.11.12), and of 21729, 21730 and 21735 too (CODEC-0034).
 - `0x0E` (road parcels): decoder + **encoder** (`encode_type0E`) — round-trip oracle 10/10 PASS 2026-09-19.
 - `0x14`–`0x16`, `0x1C`–`0x1E` (scale layers): every block of both DVDs passes the
   structural oracle (§9.11.11). The 2026-09-19 claim "1,958/1,958 records with X/Y in
@@ -507,6 +510,13 @@ last bit read.
 | 21734 | `0x1D` | 40/40 | 44/44 | 103/103 |
 | 21734 | `0x1E` | 38/38 | 1/1 | 14/14 |
 
+**DVDs 21729, 21730 and 21735** (`discverify oracle-scale-layers`). On 21729 every block passes: CF=1 244 / 2,268 / 11,046 / 546 / 104 / 14
+in the order above, and the 8,638 CF=0 and CF=2 blocks (CODEC-0035). On 21730 and 21735 all but two CF=1 `0x16` blocks per disc pass (of
+13,827 and 13,958; CODEC-0036). In each of them one S3 point lies outside the tile box: one 64-unit step past the east edge at
+29.755° E, 50.330° N, and Y = 65533 (-3 read as signed) at the south edge near 31.805° E, 50.186° N. Both decoders of the repo give the
+same points and both editions hold them in the same places, so a decoder error is unlikely. The rule "every S3 point is inside the box" therefore has
+exceptions in real data; a reader should not reject such a tile.
+
 The old check (S1 X/Y inside 20° W–50° E, 25–75° N, `--legacy-eu`) fails on 4,499 of
 10,116 plain `0x16` blocks (CF=0 2,530/6,276 on 21708, 1,969/3,840 on 21734): S1 X/Y
 are points of the whole disc (up to 196° E, 86° N), not of Europe. It was the ~17%
@@ -586,6 +596,9 @@ ranges after the sections and, after the last bit read, one 1 bit and zeros.
 |---|---|---|---|---|
 | 21708 | 858/858 | 4,791/4,791 | 0/86,107 | 86,107/86,107 |
 | 21734 | 809/809 | 6,895/6,895 | 0/91,651 | 91,651/91,651 |
+| 21729 (CODEC-0034) | 815/815 | 5,636/5,636 | - | 90,331/90,331 |
+| 21730 (CODEC-0034) | 3,069/3,069 | 5,730/5,730 | - | 106,800/106,800 |
+| 21735 (CODEC-0034) | 2,895/2,895 | 6,611/6,611 | - | 113,125/113,125 |
 
 **`+0x18` against the plain tiles** (`tools/probe/s4_flag18_stats.py`, plain by default,
 `--cf 1` for the decoder's output; 21708 / 21734):
